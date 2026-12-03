@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Obsimo · Links</title>
-<meta name="description" content="Obsimo: new album 8 days in Sweden with Monoko &amp; Inkkø, listen on every platform, live shows, listening party and shop.">
+<meta name="description" content="Obsimo: new album 8 days in Sweden with Monoko &amp; Inkkø, listen on every platform, live shows and shop.">
 <meta name="theme-color" content="#efefea">
 <meta property="og:title" content="Obsimo">
 <meta property="og:description" content="New album 8 days in Sweden out now. Listen, shows, shop.">
@@ -51,7 +51,7 @@ canvas.on{opacity:1}
 #sheet .in{width:100%;max-width:460px;display:flex;flex-direction:column}
 #stitle{font-family:var(--label);font-size:11px;font-weight:500;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;opacity:0;transition:opacity .4s}
 .pl{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 2px;border-top:1px solid var(--line);
-  color:var(--ink);text-decoration:none;font-family:var(--serif);font-weight:500;letter-spacing:-0.04em;font-size:clamp(28px,8.4vw,38px);line-height:1;
+  color:var(--ink);text-decoration:none;font-family:var(--serif);font-weight:500;letter-spacing:-0.04em;font-size:clamp(24px,min(8.4vw,5.4vh),38px);line-height:1;
   opacity:0;transform:translateY(26px);transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .45s}
 .pl:last-of-type{border-bottom:1px solid var(--line)}
 .pl small{font-family:var(--label);font-size:10px;font-weight:500;letter-spacing:0.14em;text-transform:uppercase;color:#8a7a3e}
@@ -94,7 +94,7 @@ body.open #bubble{opacity:0;pointer-events:none;transition-delay:0s}
   <div class="dots" id="dots"></div>
 </div>
 <div id="sheet" aria-hidden="true"><div class="in"><p id="stitle"></p><nav id="slist" aria-label="Platforms"></nav><button id="close" type="button">Close</button></div></div>
-<canvas id="c" aria-label="Obsimo sitting, with objects orbiting around him: new single, listen, listening party, concert, shop"></canvas>
+<canvas id="c" aria-label="Obsimo sitting, with objects orbiting around him: new album, listen, concerts, shop"></canvas>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -233,7 +233,6 @@ const SINGLE=[
 const items=[
   {latest:true,kick:"New album · with Monoko & Inkkø",title:"8 days in Sweden",cta:"Listen",make:cover,size:0.62,listen:{title:"Listen to 8 days in Sweden on",links:SINGLE}},
   {kick:"Streaming",title:"Listen to my music",cta:"Pick your platform",make:mp3,size:0.6,listen:{title:"Listen to Obsimo on",links:PLATFORMS}},
-  {kick:"Sat 28 Nov · 6 PM · Paris 18",title:"Listening Party",cta:"Book your free spot",url:"https://shotgun.live/events/listening-party-8-days-in-sweden-obsimo-monoko-et-inkko",make:flyer,size:0.6},
   {kick:"On tour",title:"Live shows",cta:"See all shows",url:"https://www.obsimo.com/#tour",make:()=>ticket({city:"Live",date:"See all shows"}),size:0.62},
   {kick:"Vinyl & merch",title:"Shop",cta:"Visit the shop",url:"https://www.obsimo.com/",make:vinyl,size:0.6}
 ].map(it=>{const pivot=new THREE.Group(),spin=new THREE.Group();spin.add(it.make());spin.scale.setScalar(it.size);pivot.add(spin);scene.add(pivot);
@@ -276,7 +275,7 @@ let open=null,focus=0,fv=0;
 const last=()=>{try{return localStorage.getItem("obsimo-platform");}catch(e){return null;}};
 function openSheet(it){
   if(open)return;open=it;const l=last();
-  const links=[...it.listen.links].sort((a,b)=>(b.n===l)-(a.n===l));
+  const links=it.listen.links;
   stitle.textContent=it.listen.title;
   slist.innerHTML=links.map((p,i)=>`<a class="pl" href="${p.u}" target="_blank" rel="noopener" style="--d:${120+i*55}ms" data-n="${p.n}"><span>${p.n}</span><span>${p.n===l?"<small>Your last pick</small> ":""}<span class="ar">→</span></span></a>`).join("");
   document.body.classList.add("open");sheet.setAttribute("aria-hidden","false");
@@ -317,6 +316,7 @@ let prev=performance.now(),t=0;rot=1.2;
 if(/^\/new\/?$/.test(location.pathname)||location.hash==="#new"){
   const L=Math.max(0,items.findIndex(it=>it.latest));rtarget=-L;rot=-L+0.6;
   setTimeout(()=>openSheet(items[L]),700);}
+const sheetIn=document.querySelector("#sheet .in"),UP=new THREE.Vector3(0,1,0),_box=new THREE.Box3();
 function tick(now){
   const dt=Math.min(0.033,(now-prev)/1000);prev=now;t+=dt;
   // tourne tout seul vers l'objet suivant toutes les 4,5 s si personne ne touche
@@ -336,13 +336,21 @@ function tick(now){
     it.spin.rotation.x=-0.12+Math.sin(t*0.6+i)*0.04;
   });
   // en ouvrant le panneau, l'objet choisi monte au-dessus de toi
-  const A=items[a];A.pivot.position.y+=focus*(innerHeight>innerWidth?0.95:0.8);A.pivot.position.z+=focus*0.35;
+  const A=items[a];A.pivot.position.z+=focus*0.35;
+  if(focus>0.001){
+    const top=72,bottom=sheetIn.getBoundingClientRect().top-18,py=v=>(1-v.y)/2*innerHeight;
+    const b=A.pivot.position.clone(),u=py(b.clone().project(camera))-py(b.clone().add(UP).project(camera));
+    const box=_box.setFromObject(A.pivot),hpx=(box.max.y-box.min.y)*u;
+    const k=Math.min(1,(bottom-top)*0.9/Math.max(1,hpx));
+    A.pivot.scale.multiplyScalar(1-focus*(1-k));
+    A.pivot.position.y+=focus*(py(b.clone().project(camera))-(top+bottom)/2)/u;
+  }
   me.material.opacity=1-Math.min(1,focus)*0.82;sh.material.opacity=1-Math.min(1,focus);
   if(!still&&lcdTex){const u=lcdTex.userData;u.off+=dt*60;lcdDraw(u.c.getContext('2d'),420,140,u.off);lcdTex.needsUpdate=true;}
   if(!still){record.rotation.y+=dt*0.8;
-    const p=flyerGeo.attributes.position.array;
+    if(flyerGeo){const p=flyerGeo.attributes.position.array;
     for(let i=0;i<p.length;i+=3){const X=flyerBase[i],Y=flyerBase[i+1];p[i+2]=Math.sin(X*5+t*1.7)*0.035+Math.sin(Y*3.5+t*1.1)*0.03;}
-    flyerGeo.attributes.position.needsUpdate=true;flyerGeo.computeVertexNormals();}
+    flyerGeo.attributes.position.needsUpdate=true;flyerGeo.computeVertexNormals();}}
   renderer.render(scene,camera);requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);requestAnimationFrame(()=>cv.classList.add("on"));
