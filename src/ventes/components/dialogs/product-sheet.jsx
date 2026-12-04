@@ -12,8 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Field, MoneyInput } from '@/components/field'
 import { api } from '@/lib/api'
 import { useStore } from '@/lib/store'
-import { fmt, fromCents, toCents, num } from '@/lib/format'
-import { metrics } from '@/calc.js'
+import { fmt, fromCents, toCents, num, dayLabel } from '@/lib/format'
+import { metrics, SERIES, SERIES_COLOR, seriesOf, nightOf } from '@/calc.js'
+import { ChannelDot } from '@/components/channel'
 
 const CATEGORIES = ['vinyle', 'merch', 'sauce', 'textile', 'autre']
 const EMPTY = { name: '', category: 'merch', price_cents: null, cost_cents: null, investment_cents: null, royalty_cents: null, royalty_after_units: 0, sumup_names: [], shopify_handles: [], components: [], active: true }
@@ -90,6 +91,58 @@ function PackEditor({ value, onChange, products, self }) {
   )
 }
 
+// D'où viennent les ventes d'un produit : une ligne par canal (site, concerts, Bandcamp…) avec une barre de part,
+// le détail des concerts soirée par soirée, et les exemplaires partis dans des packs (en plus des totaux).
+function Sources({ stats }) {
+  const [openNights, setOpenNights] = useState(false)
+  const label = (k) => SERIES.find((x) => x.key === k)?.label || k
+  return (
+    <section className="rounded-lg border p-3 text-sm">
+      <p className="mb-2 text-xs font-medium text-muted-foreground">D’où viennent les ventes</p>
+      <ul className="space-y-2">
+        {stats.sources.map((r) => (
+          <li key={r.key}>
+            <div className="flex items-center gap-2">
+              <ChannelDot series={r.key} />
+              {r.key === 'live' && stats.nights.length > 0 ? (
+                <button type="button" onClick={() => setOpenNights((o) => !o)} className="flex-1 text-left hover:underline" aria-expanded={openNights}>
+                  {label(r.key)} <span className="text-xs text-muted-foreground">· {stats.nights.length} soirée{stats.nights.length > 1 ? 's' : ''} {openNights ? '▴' : '▾'}</span>
+                </button>
+              ) : (
+                <span className="flex-1">{label(r.key)}</span>
+              )}
+              <span className="num text-muted-foreground">{num.format(r.qty)}</span>
+              <span className="num w-20 text-right font-medium">{fmt(r.revenue, true)}</span>
+            </div>
+            <div className="mt-1 ml-4 h-1 overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full" style={{ width: `${stats.qty ? (r.qty / stats.qty) * 100 : 0}%`, background: SERIES_COLOR[r.key] }} />
+            </div>
+            {r.key === 'live' && openNights && (
+              <ul className="mt-2 ml-4 space-y-1 border-l pl-3 text-xs">
+                {stats.nights.map((n) => (
+                  <li key={n.night} className="flex items-baseline gap-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{n.event || 'Concert sans nom'}</span>
+                      <span className="text-muted-foreground">{dayLabel(n.night)}</span>
+                    </span>
+                    <span className="num text-muted-foreground">{num.format(n.qty)}</span>
+                    <span className="num w-16 text-right">{fmt(n.revenue, true)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+      {stats.packTotal > 0 && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          + {num.format(stats.packTotal)} vendu{stats.packTotal > 1 ? 's' : ''} dans des packs ({stats.inPacks.map(([k, n]) => `${num.format(n)} ${k}`).join(', ')}), pas compté{stats.packTotal > 1 ? 's' : ''} ci-dessus.
+        </p>
+      )}
+    </section>
+  )
+}
+
 export function ProductSheet({ id, onClose }) {
   const { data: d, run } = useStore()
   const p = d.products.find((x) => x.id === id) || EMPTY
@@ -105,11 +158,45 @@ export function ProductSheet({ id, onClose }) {
     if (isNew) return null
     let qty = 0
     let revenue = 0
+    // d'où viennent les ventes : par série (site, concerts, Bandcamp…), et pour les concerts, par soirée
+    const bySeries = new Map()
+    const nights = new Map()
+    // packs vendus qui contiennent ce produit (comptés à part, pour ne pas changer les totaux)
+    const packIds = new Map(d.products.filter((x) => x.components.some((c) => c.product_id === id)).map((x) => [x.id, x.components.find((c) => c.product_id === id).qty]))
+    const inPacks = new Map()
     for (const s of d.sales) {
       if (!metrics(s).items) continue
-      for (const l of s.lines) if (l.product_id === id) (qty += l.qty), (revenue += l.qty * l.unit_price_cents)
+      const key = seriesOf(s.channel)
+      for (const l of s.lines) {
+        if (l.product_id === id) {
+          qty += l.qty
+          revenue += l.qty * l.unit_price_cents
+          const r = bySeries.get(key) || { key, qty: 0, revenue: 0 }
+          r.qty += l.qty
+          r.revenue += l.qty * l.unit_price_cents
+          bySeries.set(key, r)
+          if (key === 'live') {
+            const night = nightOf(s.occurred_at)
+            const n = nights.get(night) || { night, event: '', qty: 0, revenue: 0 }
+            n.event ||= s.event || ''
+            n.qty += l.qty
+            n.revenue += l.qty * l.unit_price_cents
+            nights.set(night, n)
+          }
+        } else if (packIds.has(l.product_id)) {
+          inPacks.set(key, (inPacks.get(key) || 0) + l.qty * packIds.get(l.product_id))
+        }
+      }
     }
-    return { qty, revenue }
+    const sources = SERIES.map((x) => bySeries.get(x.key)).filter(Boolean)
+    return {
+      qty,
+      revenue,
+      sources,
+      nights: [...nights.values()].sort((a, b) => (a.night < b.night ? 1 : -1)),
+      inPacks: SERIES.filter((x) => inPacks.get(x.key)).map((x) => [x.label.toLowerCase(), inPacks.get(x.key)]),
+      packTotal: [...inPacks.values()].reduce((a, b) => a + b, 0),
+    }
   }, [d, id, isNew])
 
   async function save(e) {
@@ -170,6 +257,7 @@ export function ProductSheet({ id, onClose }) {
           </SheetHeader>
 
           <div className="flex-1 space-y-5 overflow-y-auto p-5">
+            {stats && (stats.sources.length > 0 || stats.packTotal > 0) && <Sources stats={stats} />}
             <Field label="Nom">{(fid) => <Input id={fid} value={form.name} onChange={set('name')} required autoFocus={isNew} />}</Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Prix de vente">{(fid) => <MoneyInput id={fid} value={form.price} onChange={set('price')} />}</Field>
