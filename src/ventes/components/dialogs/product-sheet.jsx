@@ -194,7 +194,7 @@ export function ProductSheet({ id, onClose }) {
       revenue,
       sources,
       nights: [...nights.values()].sort((a, b) => (a.night < b.night ? 1 : -1)),
-      inPacks: SERIES.filter((x) => inPacks.get(x.key)).map((x) => [x.label.toLowerCase(), inPacks.get(x.key)]),
+      inPacks: SERIES.filter((x) => inPacks.get(x.key)).map((x) => [{ shopify: 'sur le site', live: 'en concert', bandcamp: 'sur Bandcamp', wholesale: 'chez des disquaires' }[x.key] || 'ailleurs', inPacks.get(x.key)]),
       packTotal: [...inPacks.values()].reduce((a, b) => a + b, 0),
     }
   }, [d, id, isNew])
