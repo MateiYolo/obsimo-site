@@ -1,7 +1,7 @@
 // Fiche produit, en panneau latéral : prix, coût (et marge unitaire), reversement, noms en caisse, handles Shopify, chiffres de vente.
 
 import { useMemo, useState } from 'react'
-import { Plus, X } from 'lucide-react'
+import { Plus, Receipt, X } from 'lucide-react'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Field, MoneyInput } from '@/components/field'
 import { api } from '@/lib/api'
 import { useStore } from '@/lib/store'
+import { useUI } from '@/lib/ui'
 import { fmt, fromCents, toCents, num, dayLabel } from '@/lib/format'
 import { metrics, SERIES, SERIES_COLOR, seriesOf, nightOf } from '@/calc.js'
 import { ChannelDot } from '@/components/channel'
@@ -143,8 +144,39 @@ function Sources({ stats }) {
   )
 }
 
+// Frais engagés, poste par poste (pressage, SDRM…), avec un bouton vers l'onglet Coûts de la fiche rapide, seul endroit
+// où on les modifie : le total et le coût par exemplaire en découlent.
+function CostsSummary({ p, items, made, onEdit }) {
+  const total = items.length ? items.reduce((a, x) => a + (x.amount_cents || 0), 0) : p.investment_cents
+  return (
+    <section className="rounded-lg border p-3 text-sm">
+      <div className="mb-2 flex items-baseline justify-between gap-2">
+        <p className="text-xs font-medium text-muted-foreground">Frais engagés (coûts de production)</p>
+        <span className="num font-semibold">{total != null ? fmt(total) : '—'}</span>
+      </div>
+      {items.length > 0 ? (
+        <ul className="space-y-1">
+          {items.map((x, i) => (
+            <li key={i} className="flex justify-between gap-3 text-[13px]">
+              <span className="min-w-0 truncate text-muted-foreground">{x.label || 'Sans nom'}</span>
+              <span className="num">{fmt(x.amount_cents)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-xs text-muted-foreground">{total ? 'Pas encore détaillés poste par poste.' : 'Aucun frais noté pour ce produit.'}</p>
+      )}
+      {made ? <p className="mt-2 text-xs text-muted-foreground">{num.format(made)} exemplaires fabriqués</p> : null}
+      <Button type="button" variant="outline" size="sm" className="mt-3 w-full" onClick={onEdit}>
+        <Receipt /> {items.length ? 'Modifier les coûts' : total ? 'Détailler les coûts' : 'Ajouter des coûts'}
+      </Button>
+    </section>
+  )
+}
+
 export function ProductSheet({ id, onClose }) {
   const { data: d, run } = useStore()
+  const { open } = useUI()
   const p = d.products.find((x) => x.id === id) || EMPTY
   const isNew = !id
   const [form, setForm] = useState({ ...p, price: fromCents(p.price_cents), cost: fromCents(p.cost_cents), investment: fromCents(p.investment_cents), royalty: fromCents(p.royalty_cents), after: String(p.royalty_after_units ?? 0) })
@@ -276,11 +308,12 @@ export function ProductSheet({ id, onClose }) {
                 'Sans coût de revient, la marge de ce produit est surestimée.'
               )}
             </p>
-            {!p.components.length && (
-              <Field label="Frais engagés" hint="Ce que la production a coûté en tout (tirage, SDRM…). Les premières ventes la remboursent ; l’accueil montre combien il en reste à vendre, puis le bonus.">
+            {!p.components.length && isNew && (
+              <Field label="Frais engagés" hint="Ce que la production a coûté en tout (tirage, SDRM…). Tu pourras le détailler poste par poste une fois le produit créé.">
                 {(fid) => <MoneyInput id={fid} value={form.investment} onChange={set('investment')} placeholder="aucun" />}
               </Field>
             )}
+            {!p.components.length && !isNew && <CostsSummary p={p} items={d.costs?.[id]?.items || []} made={d.costs?.[id]?.made} onEdit={() => open('product-panel', { id, tab: 'costs' })} />}
             {!p.components.length && (
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Reversement / ex.">{(fid) => <MoneyInput id={fid} value={form.royalty} onChange={set('royalty')} placeholder="aucun" />}</Field>

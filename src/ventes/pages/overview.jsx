@@ -75,11 +75,11 @@ function Payback() {
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {items.map((g) => (
+          <div key={g.id} className="group flex flex-col rounded-xl border bg-card transition-colors hover:bg-accent/20">
           <button
-            key={g.id}
             type="button"
             onClick={() => open('product-panel', { id: g.id })}
-            className="group block rounded-xl border bg-card p-4 text-left transition-colors hover:bg-accent/40 active:scale-[0.99] active:bg-accent/60 sm:p-5"
+            className="block flex-1 rounded-t-xl p-4 text-left active:bg-accent/60 sm:p-5"
           >
             <div className="flex items-start justify-between gap-3">
               <p className="font-medium leading-snug">{g.name}</p>
@@ -114,15 +114,26 @@ function Payback() {
               {!g.cost ? `${plural(g.units, 'vendu')}, sans frais : tout est du bonus` : g.repaid ? `${fmt(g.cost, true)} de frais remboursés` : `${fmt(g.revenue, true)} rentrés sur ${fmt(g.cost, true)} de frais`}
               {g.product.active && (g.stock > 0 ? ` · ${num.format(g.stock)} en stock` : g.stock < 0 ? ` · ${num.format(-g.stock)} à envoyer (précommandes)` : ' · plus de stock')}
             </p>
-            {g.product.active && (
-              <p className="mt-3 flex gap-3 border-t pt-3 text-xs font-medium text-muted-foreground group-hover:text-foreground">
-                <span>Vendre</span>
-                <span>Donner</span>
-                <span>Coûts</span>
-                <ArrowRight className="ml-auto size-3.5 transition-transform group-hover:translate-x-0.5" />
-              </p>
-            )}
           </button>
+            {g.product.active && (
+              <div className="flex border-t text-xs font-medium text-muted-foreground">
+                {[
+                  ['sell', 'Vendre'],
+                  ['give', 'Donner'],
+                  ['costs', 'Coûts'],
+                ].map(([tab, label]) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => open('product-panel', { id: g.id, tab })}
+                    className="flex-1 py-2.5 hover:bg-accent/50 hover:text-foreground active:bg-accent/70 pointer-coarse:py-3 [&:first-child]:rounded-bl-xl [&:last-child]:rounded-br-xl [&:not(:first-child)]:border-l"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         ))}
       </div>
       <p className="text-xs text-muted-foreground">Les premières ventes remboursent les frais, après c’est du bonus (une fois la part de Matei mise de côté).</p>
