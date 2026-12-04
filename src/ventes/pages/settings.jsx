@@ -28,6 +28,7 @@ export function Settings() {
     <Page title={PAGES.reglages.label} icon={PAGES.reglages.icon} className="mx-auto w-full max-w-3xl space-y-6">
       <PushCard />
       <Royalty />
+      <Ignored />
       <Fees />
 
       <Card className="gap-0 py-0">
@@ -213,5 +214,30 @@ function SinceForm({ defaultValue = '', label, onRun }) {
         {busy ? 'Import…' : label}
       </Button>
     </form>
+  )
+}
+
+// Articles sortis des chiffres (boissons, billets…) : rien n'est effacé, « Rétablir » les fait revenir partout.
+function Ignored() {
+  const { data: d, run } = useStore()
+  const list = d.ignored || []
+  if (!list.length) return null
+  return (
+    <Card className="gap-0 py-0">
+      <CardHeader className="border-b py-5">
+        <CardTitle className="text-sm font-medium">Pas du merch</CardTitle>
+        <CardDescription className="text-xs">Ces articles passés en caisse ne comptent pas dans les chiffres (ventes, CA, marge). Rien n’est effacé : « Rétablir » les fait revenir.</CardDescription>
+      </CardHeader>
+      <CardContent className="divide-y px-0">
+        {list.map((label) => (
+          <div key={label} className="flex items-center justify-between gap-3 px-6 py-3 text-sm">
+            <span>« {label} »</span>
+            <Button size="sm" variant="outline" onClick={() => run(() => api('ignore', { label, on: false }), `« ${label} » rétabli`)}>
+              Rétablir
+            </Button>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
   )
 }

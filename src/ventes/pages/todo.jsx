@@ -119,6 +119,19 @@ function AssignRow({ item }) {
       >
         Associer
       </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        className="text-muted-foreground"
+        disabled={busy}
+        title="Pas du merch (boissons, billets…) : ne compte plus dans les chiffres. Rien n’est effacé, ça se rétablit dans Réglages."
+        onClick={() => {
+          setBusy(true)
+          run(() => api('ignore', { label: item.label }), `« ${item.label} » retiré des chiffres`).catch(() => setBusy(false))
+        }}
+      >
+        Pas du merch
+      </Button>
     </Row>
   )
 }

@@ -6,6 +6,7 @@ import { db, q, products as loadProducts, setting, feeFor, recordSale, setStatus
 import { adminConfigured, ordersSince, syncOrder, pushStock } from './_lib/shopify.js';
 import { sumupConfigured, syncSumup, sumupMessage } from './_lib/sumup.js';
 import { applyPatches } from './_lib/patches.js';
+import { norm } from './_lib/match.js';
 import { vapid, subscribe, unsubscribe, subscribers, notify, saleMessage } from './_lib/push.js';
 
 const json = (data, status = 200, headers = {}) =>
@@ -23,11 +24,33 @@ async function stockMap() {
   return Object.fromEntries(rows.map((r) => [r.product_id, r.qty]));
 }
 
+// Les articles ignorés (pas du merch) disparaissent des ventes renvoyées au dashboard : une vente qui n'en contient
+// que ça disparaît, une vente mélangée perd leur montant (et la part de commission qui va avec). Rien n'est effacé
+// en base : retirer l'article de la liste le fait revenir partout.
+function withoutIgnored(sales, ignored) {
+  if (!ignored.length) return sales;
+  const skip = new Set(ignored.map(norm));
+  const out = [];
+  for (const s of sales) {
+    const lines = s.lines || [];
+    const gone = lines.filter((l) => !l.product_id && skip.has(norm(l.label)));
+    if (!gone.length) {
+      out.push(s);
+      continue;
+    }
+    if (gone.length === lines.length) continue;
+    const cut = gone.reduce((a, l) => a + l.qty * l.unit_price_cents, 0);
+    const total = Math.max(0, s.total_cents - cut);
+    out.push({ ...s, lines: lines.filter((l) => !gone.includes(l)), total_cents: total, fees_cents: s.total_cents ? Math.round((s.fees_cents * total) / s.total_cents) : s.fees_cents });
+  }
+  return out;
+}
+
 const actions = {
   // tout ce que le dashboard affiche, en un appel (quelques milliers de lignes au plus)
   async data() {
     await applyPatches(); // corrections de données en attente (une seule fois chacune)
-    const [products, stock, sales, movements, expenses, fees, royalty, synchros, costs, push, shares] = await Promise.all([
+    const [products, stock, rawSales, movements, expenses, fees, royalty, synchros, costs, push, shares, ignored] = await Promise.all([
       loadProducts(),
       stockMap(),
       q(
@@ -45,7 +68,9 @@ const actions = {
       setting('costs'),
       subscribers(),
       setting('shares'),
+      setting('ignored'),
     ]);
+    const sales = withoutIgnored(rawSales, ignored || []);
     return {
       // prior : ventes d'avant le suivi, comptées d'un bloc (merch_settings.costs)
       products: products.map((p) => ({ ...p, stock: stock[p.id] ?? 0, prior: costs?.[p.id]?.prior || null })),
@@ -58,6 +83,7 @@ const actions = {
       costs: costs || {},
       push,
       shares: shares || {},
+      ignored: ignored || [],
       integrations: {
         shopifyWebhook: !!process.env.SHOPIFY_WEBHOOK_SECRET,
         shopifyAdmin: adminConfigured(),
@@ -172,6 +198,16 @@ const actions = {
     }
     await q(db().from('merch_products').update(row).eq('id', b.id));
     return { id: b.id };
+  },
+
+  // article qui n'est pas du merch (boissons, billets…) : on le sort des chiffres, sans rien effacer. on=false le rétablit.
+  async ignore(b) {
+    const label = String(b.label || '').trim();
+    if (!label) throw new Error('Article manquant');
+    const cur = ((await setting('ignored')) || []).filter((x) => norm(x) !== norm(label));
+    const value = b.on === false ? cur : [...cur, label];
+    await q(db().from('merch_settings').upsert({ key: 'ignored', value }));
+    return { ok: true };
   },
 
   // associe un article inconnu (nom SumUp / Shopify) à un produit, pour toutes ses ventes passées et futures
