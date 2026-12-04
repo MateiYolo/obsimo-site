@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>8 Days in Sweden · rapport financier très sérieux</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#10233F; --muted:#4A5D78; --line:#D5DEEA; --soft:#E3E9F1; --paper:#F7F9FC; --stonks:#1F9D55; --live:#E8742C; --site:#1E5FA8; --bc:#7A5BC4; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#E9EFF6; color:var(--ink); font-family:Inter, system-ui, sans-serif; }
+  .page { max-width:900px; margin:0 auto; background:var(--paper); padding:56px 64px 48px; display:flex; flex-direction:column; gap:40px; min-height:100vh; }
+  h1, h2, .big { font-family:'Space Grotesk', sans-serif; }
+  h1 { margin:0; font-size:60px; line-height:1.02; letter-spacing:-0.02em; }
+  h2 { margin:0; font-size:26px; }
+  p { margin:0; }
+  .num { font-variant-numeric:tabular-nums; }
+  .muted { color:var(--muted); }
+  .top { display:flex; justify-content:space-between; gap:16px; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:600; flex-wrap:wrap; }
+  .rule { height:2px; background:var(--ink); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:20px; padding:28px; display:flex; flex-direction:column; gap:12px; }
+  .kpis { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; }
+  .kpi { background:#fff; border:1px solid var(--line); border-radius:16px; padding:18px; display:flex; flex-direction:column; gap:6px; }
+  .kpi .k { font-size:12px; color:var(--muted); font-weight:600; }
+  .kpi .big { font-size:40px; font-weight:700; }
+  .kpi .s { font-size:12px; color:var(--muted); }
+  svg { width:100%; height:auto; display:block; }
+  .bar { height:14px; background:var(--soft); border-radius:7px; overflow:hidden; }
+  .bar > div { height:100%; border-radius:7px; }
+  .row { display:flex; justify-content:space-between; gap:24px; font-size:15px; }
+  .cost { display:flex; justify-content:space-between; gap:24px; padding:12px 0; border-bottom:1px solid var(--soft); }
+  .cost:last-child { border-bottom:2px solid var(--ink); }
+  .gauge { height:36px; background:var(--soft); border-radius:18px; overflow:hidden; display:flex; font-size:14px; font-weight:700; }
+  .gauge .in { background:var(--stonks); color:#fff; display:flex; align-items:center; padding-left:16px; white-space:nowrap; }
+  .gauge .out { flex:1; display:flex; align-items:center; justify-content:flex-end; padding-right:16px; color:var(--muted); white-space:nowrap; }
+  .dark { background:var(--ink); color:var(--paper); border-radius:20px; padding:28px; display:flex; flex-direction:column; gap:16px; }
+  .dark .muted { color:#C9D6E8; }
+  .split { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; }
+  .split > div { background:#1B3557; border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:4px; }
+  .split .big { font-size:30px; font-weight:700; }
+  footer { display:flex; justify-content:space-between; gap:24px; font-size:12px; color:var(--muted); border-top:1px solid var(--line); padding-top:16px; flex-wrap:wrap; }
+  .error { padding:40px; text-align:center; }
+  @media (max-width: 700px) {
+    .page { padding:32px 20px; gap:32px; }
+    h1 { font-size:40px; }
+    .kpis, .split { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .kpi .big { font-size:32px; }
+  }
+</style>
+</head>
+<body>
+<main class="page" id="app">
+  <header style="display:flex;flex-direction:column;gap:14px">
+    <div class="top"><span>OSR Records · Département des finances très sérieuses</span><span>Confidentiel (lol)</span></div>
+    <div class="rule"></div>
+    <p class="muted" style="font-size:15px;margin-top:8px">Rapport aux actionnaires · Téo (Monoko) &amp; Tim (Inkko)</p>
+    <h1>8 Days in Sweden<br><span style="color:var(--stonks)" id="headline">est en train de stonker.</span></h1>
+    <p style="font-size:17px;line-height:1.5;max-width:680px">Le vinyle (et seulement le vinyle), <span id="asof">chiffres en cours de chargement…</span> Trois amis, un chalet à −10 °C, des galettes pressées. Voici où on en est, avec graphiques, parce que c’est plus sérieux avec des graphiques.</p>
+  </header>
+  <div id="content"><p class="muted">Le cabinet compte les vinyles…</p></div>
+  <footer><span>Source : ventes Obsimo, mises à jour toutes seules. Vinyle 8 Days in Sweden uniquement (et sa part des packs).</span><span>Ceci n’est pas un conseil en investissement.</span></footer>
+</main>
+<script>
+(function () {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const n = (v) => new Intl.NumberFormat('fr-FR').format(v);
+  const eur = (c, dec) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 }).format(c / 100);
+  const date = (d, opts) => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'short', ...(opts || {}) });
+  const city = (ev) => (ev || '').split('·')[0].trim() || 'Concert';
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+
+  // petites légendes du cabinet, selon la place de chaque coût
+  const QUIPS = {
+    fabrication: 'le gros morceau, du plastique très joli',
+    sdrm: 'les droits de reproduction, qui reviendront en partie… à nous',
+    listening: 'investissement marketing de haut niveau (et des bières)',
+    affiche: 'pour que les murs soient au courant',
+  };
+  const quip = (label) => {
+    const l = label.toLowerCase();
+    const k = Object.keys(QUIPS).find((x) => l.includes(x));
+    return k ? QUIPS[k] : 'dépense stratégique, évidemment';
+  };
+
+  function chart(t) {
+    if (!t.length) return '<p class="muted">Pas encore de ventes. Patience, le lac est gelé.</p>';
+    const start = new Date(t[0].date + 'T12:00:00Z');
+    const end = new Date(t[t.length - 1].date + 'T12:00:00Z');
+    const span = Math.max(1, (end - start) / 864e5);
+    const max = Math.max(10, Math.ceil((t[t.length - 1].total * 1.12) / 10) * 10);
+    const X = (d) => 50 + ((new Date(d + 'T12:00:00Z') - start) / 864e5 / span) * 700;
+    const Y = (c) => 270 - (c / max) * 240;
+    let d = `M 50 ${Y(0)}`, prev = 0;
+    for (const p of t) { d += ` L ${X(p.date).toFixed(1)} ${Y(prev).toFixed(1)} L ${X(p.date).toFixed(1)} ${Y(p.total).toFixed(1)}`; prev = p.total; }
+    const area = d + ` L 750 ${Y(prev)} L 750 270 L 50 270 Z`;
+    const step = max / 4;
+    let grid = '';
+    for (let i = 0; i <= 4; i++) {
+      const v = Math.round(step * i), y = Y(v).toFixed(1);
+      grid += `<line x1="50" y1="${y}" x2="750" y2="${y}" stroke="#E3E9F1"/><text x="40" y="${+y + 4}" text-anchor="end">${v}</text>`;
+    }
+    // trois dates sur l'axe : début, milieu, fin
+    const mid = new Date(start.getTime() + (end - start) / 2).toISOString().slice(0, 10);
+    const axis = [[t[0].date, 'start'], [mid, 'middle'], [t[t.length - 1].date, 'end']]
+      .map(([dt, a]) => `<text x="${X(dt).toFixed(1)}" y="292" text-anchor="${a}">${esc(date(dt))}</text>`).join('');
+    // les deux plus gros jours méritent une légende, plus le premier
+    const big = [...t].sort((a, b) => b.qty - a.qty).slice(0, 2);
+    const marks = [t[0], ...big.filter((p) => p !== t[0])];
+    const labels = marks.map((p, i) => {
+      const x = X(p.date), y = Y(p.total);
+      const right = x > 420;
+      const tx = right ? x - 14 : x + 14;
+      const ty = Math.max(24, y - 14);
+      const anchor = right ? 'end' : 'start';
+      const title = p === t[0] ? `${date(p.date)} · le début` : `${date(p.date)} · ${p.event ? city(p.event) : 'grosse journée'}`;
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="#10233F"/>
+        <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anchor}" font-weight="700">${esc(title)}</text>
+        <text x="${tx.toFixed(1)}" y="${(ty + 16).toFixed(1)}" text-anchor="${anchor}">+${n(p.qty)} d’un coup</text>`;
+    }).join('');
+    return `<svg viewBox="0 0 800 310" role="img" aria-label="Courbe des vinyles vendus au total, de ${esc(date(t[0].date))} à ${esc(date(t[t.length - 1].date))} : ${n(prev)} vinyles">
+      <g font-family="Inter, sans-serif" font-size="12" fill="#4A5D78">${grid}${axis}</g>
+      <path d="${area}" fill="#1F9D55" fill-opacity="0.10"/>
+      <path d="${d}" fill="none" stroke="#1F9D55" stroke-width="3" stroke-linejoin="round"/>
+      <g font-family="Inter, sans-serif" font-size="12.5" fill="#10233F">${labels}</g>
+    </svg>`;
+  }
+
+  function render(r) {
+    const price = r.price_cents || 3000;
+    const left = Math.max(0, r.investment_cents - r.revenue_cents);
+    const toSell = Math.ceil(left / price);
+    const done = pct(Math.min(r.revenue_cents, r.investment_cents), r.investment_cents);
+    // les soirées : chaque jour de concert garde son nom pour la courbe
+    const nightByDate = Object.fromEntries(r.nights.map((x) => [x.date, x.event]));
+    const timeline = r.timeline.map((p) => ({ ...p, event: nightByDate[p.date] || '' }));
+    const nightsQty = r.nights.reduce((a, x) => a + x.qty, 0);
+    const top2 = [...r.nights].sort((a, b) => b.qty - a.qty).slice(0, 2);
+    const top2qty = top2.reduce((a, x) => a + x.qty, 0);
+    const src = [
+      ['Concerts', 'SumUp et espèces', r.sources.live, 'var(--live)', r.nights.map((x) => `${city(x.event)} ${date(x.date)} : ${n(x.qty)}`).join(' · ')],
+      ['En ligne', 'site obsimo.com', r.sources.site, 'var(--site)', ''],
+      ['En ligne', 'Bandcamp', r.sources.bandcamp, 'var(--bc)', r.sources.bandcamp < 10 ? 'petit mais fidèle' : ''],
+      ['Autre', 'disquaires, divers', r.sources.other, 'var(--muted)', ''],
+    ].filter((s) => s[2] > 0);
+    const costs = r.costs.length ? r.costs : [{ label: 'Production', cents: r.investment_cents }];
+    // le partage des vinyles restants une fois le pressage remboursé (projection, sans nouveaux dons)
+    let split = '';
+    if (r.share) {
+      const rest = Math.max(0, r.stock - toSell);
+      const label = Math.round((rest * r.share.label_pct) / 100);
+      const each = Math.floor((rest - label) / 3);
+      const people = ['Andreï (Obsimo)', ...r.share.partners.map((p) => (p === 'Téo' ? 'Téo (Monoko)' : p === 'Tim' ? 'Tim (Inkko)' : p))];
+      split = `<section class="dark">
+        <h2>Et après ? Le partage du butin</h2>
+        <p class="muted" style="font-size:15px;line-height:1.5">Une fois les ${eur(r.investment_cents)} remboursés, les vinyles qui restent se partagent : ${r.share.label_pct} % pour le label (vendus sur le shop Obsimo), puis le reste en trois parts égales.</p>
+        <div class="split">
+          <div><span class="muted" style="font-size:12px">OSR (label)</span><span class="big num">~${n(label)}</span></div>
+          ${people.map((p) => `<div><span class="muted" style="font-size:12px">${esc(p)}</span><span class="big num">~${n(each)}</span></div>`).join('')}
+        </div>
+        <p class="muted" style="font-size:13px;line-height:1.5">Projection du cabinet : environ ${n(rest)} vinyles restants si on n’en offre plus d’ici là. Prévoir une étagère, ou des amis.</p>
+      </section>`;
+    }
+
+    document.getElementById('asof').textContent = `au ${new Date(r.updated_at).toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })}.`;
+    if (left === 0) document.getElementById('headline').textContent = 'a remboursé son pressage. Champagne.';
+
+    document.getElementById('content').outerHTML = `
+    <section class="kpis">
+      <div class="kpi"><span class="k">Vinyles partis</span><span class="big num">${n(r.sold)}</span><span class="s">${r.in_packs ? `dont ${n(r.in_packs)} dans un pack` : 'à l’unité'}</span></div>
+      <div class="kpi"><span class="k">Argent rentré</span><span class="big num">${eur(r.revenue_cents)}</span><span class="s">à ${eur(price)} le vinyle</span></div>
+      <div class="kpi"><span class="k">Pressage remboursé</span><span class="big num" style="color:var(--stonks)">${done} %</span><span class="s">${done >= 100 ? 'mission accomplie' : done >= 50 ? 'plus que la moitié, le destin' : 'on y croit'}</span></div>
+      <div class="kpi"><span class="k">En stock</span><span class="big num">${n(r.stock)}</span><span class="s">${r.made ? `sur ${n(r.made)} pressés` : ''}${r.gifts ? ` · ${n(r.gifts)} offerts` : ''}</span></div>
+    </section>
+
+    <section class="card" style="padding-bottom:20px">
+      <h2>Courbe de croissance (stonks)</h2>
+      <p class="muted" style="font-size:14px">Vinyles vendus au total, jour après jour, depuis l’ouverture des précommandes.</p>
+      ${chart(timeline)}
+      ${top2.length ? `<p style="font-size:14px;line-height:1.5"><strong>Note de l’analyste :</strong> ${n(top2qty)} des ${n(r.sold)} vinyles sont partis en ${top2.length > 1 ? 'deux soirées' : 'une soirée'}. Conclusion du cabinet : les gens n’achètent pas un vinyle, ils achètent une soirée avec vous trois. Recommandation : faire plus de soirées.</p>` : ''}
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:16px">
+      <h2>D’où viennent les ventes</h2>
+      ${src.map(([a, b, q, color, sub]) => `
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="row"><span><strong>${a}</strong> · ${b}</span><span class="num"><strong>${n(q)}</strong> vinyles · ${pct(q, r.sold)} %</span></div>
+          <div class="bar"><div style="width:${pct(q, r.sold)}%;background:${color}"></div></div>
+          ${sub ? `<span class="muted" style="font-size:13px">${esc(sub)}</span>` : ''}
+        </div>`).join('')}
+    </section>
+
+    <section class="card">
+      <h2>Les dépenses, au centime près</h2>
+      <div>
+        ${costs.map((c) => `<div class="cost"><span style="display:flex;flex-direction:column;gap:2px"><strong style="font-size:15px">${esc(c.label)}</strong><span class="muted" style="font-size:13px">${esc(quip(c.label))}</span></span><span class="num" style="font-size:16px;font-weight:600;white-space:nowrap">${eur(c.cents, true)}</span></div>`).join('')}
+      </div>
+      <div class="row" style="padding-top:4px"><strong style="font-size:17px">Total à rembourser</strong><span class="big num" style="font-size:24px;font-weight:700">${eur(r.investment_cents, true)}</span></div>
+      ${r.made ? `<p class="muted" style="font-size:13px;line-height:1.5">Soit ${eur(Math.round(r.investment_cents / r.made), true)} par vinyle. Pas comptés dedans : les commissions SumUp, Shopify et Bandcamp${r.gifts ? `, et les ${n(r.gifts)} vinyles offerts aux VIP` : ''}.</p>` : ''}
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:14px">
+      <h2>La jauge du remboursement</h2>
+      <div class="gauge num"><div class="in" style="width:${Math.max(done, 18)}%">${eur(Math.min(r.revenue_cents, r.investment_cents))} remboursés</div><div class="out">${left ? `${eur(left)} à faire` : 'c’est fait !'}</div></div>
+      <p style="font-size:16px;line-height:1.5">${left ? `Il reste <strong>${n(toSell)} vinyles à vendre</strong> avant que le pressage soit remboursé.${toSell === r.sold ? ' Exactement le même nombre que ce qu’on a déjà vendu. Coïncidence ? Oui, totalement.' : toSell < r.sold ? ' Moins que ce qu’on a déjà vendu. Ça sent bon.' : ' On a de la marge pour faire la fête.'}` : '<strong>Le pressage est remboursé.</strong> Tout ce qui se vend maintenant, c’est du bonus.'}</p>
+    </section>
+    ${split}`;
+  }
+
+  fetch('/api/stonks')
+    .then((res) => (res.ok ? res.json() : Promise.reject()))
+    .then(render)
+    .catch(() => {
+      document.getElementById('content').innerHTML = '<p class="error muted">Le cabinet comptable est en pause café. Réessaie dans un instant.</p>';
+    });
+})();
+</script>
+</body>
+</html>

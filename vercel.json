@@ -44,6 +44,11 @@
       "source": "/press",
       "destination": "/suede/",
       "permanent": false
+    },
+    {
+      "source": "/stonks",
+      "destination": "/stonks/",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -92,6 +97,15 @@
     },
     {
       "source": "/suede/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/stonks/(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
