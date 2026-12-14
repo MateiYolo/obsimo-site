@@ -68,21 +68,25 @@ html,body{margin:0;background:var(--page);color:var(--ink);font-family:"Space Mo
 .lp-end{text-align:center;padding:50px 0 70px}
 .lp-end p{font-size:12px;color:var(--mute);margin:14px 0 0;line-height:1.7}
 .lp-end a.inl{color:var(--ink)}
-.ga-drop{position:relative}
-.ga-arrow{display:none;position:absolute;left:-62px;top:-118px;width:230px;height:110px;pointer-events:none;color:var(--acc);transition:opacity .6s}
-.ga-arrow path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:400;stroke-dashoffset:400;animation:gaDraw 1.2s .6s ease-out forwards}
+.ga-wrap{position:relative}
+.ga-drop{position:relative;max-width:480px;margin:28px auto 0}
+#ga-loops{margin-top:0}
+.ga-arrow{display:none;position:absolute;pointer-events:none;color:var(--acc);transition:opacity .6s}
+.ga-arrow path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:600;stroke-dashoffset:600;animation:gaDraw 1.2s .6s ease-out forwards}
 .ga-arrow path+path{animation-delay:1.7s;animation-duration:.4s}
-.ga-arrow span{position:absolute;left:44px;top:-6px;white-space:nowrap;font:600 24px/1 Caveat,"Bradley Hand","Segoe Print",cursive;transform:rotate(-3deg);opacity:0;animation:gaFade .5s .3s forwards}
+.ga-arrow span{position:absolute;white-space:nowrap;font:600 24px/1 Caveat,"Bradley Hand","Segoe Print",cursive;transform:rotate(-3deg);opacity:0;animation:gaFade .5s .3s forwards}
+.ga-arrow.up{left:calc(100% - 4px);top:-150px;width:200px;height:240px}
+.ga-arrow.up span{left:-10px;top:236px}
+.ga-arrow.left{left:-62px;top:-118px;width:230px;height:110px}
+.ga-arrow.left span{left:44px;top:-6px}
 @keyframes gaDraw{to{stroke-dashoffset:0}}@keyframes gaFade{to{opacity:1}}
 .ga-used .ga-arrow{opacity:0}
-@media (min-width:1180px){
- .ga-wrap{max-width:1240px;display:grid;grid-template-columns:minmax(0,860px) 300px;column-gap:40px;justify-content:center;align-items:start}
- .ga-plug,.ga-bar,.ga-hint{grid-column:1}
- .ga-drop{grid-column:2;grid-row:1;align-self:center;margin-top:60px}
- #ga-loops{margin-top:0}
+@media (min-width:1040px){.ga-arrow.up{display:block}}
+@media (min-width:1620px){
+ .ga-drop{position:absolute;left:calc(100% + 24px);top:150px;width:300px;margin:0}
  .fw-head,.fw-row{grid-template-columns:30px 1fr 50px}
  .fw-head span:nth-child(3),.fw-row .k:not(.ln){display:none}
- .ga-arrow{display:block}}
+ .ga-arrow.up{display:none}.ga-arrow.left{display:block}}
 .lp-watch{font:inherit;font-size:12px;color:var(--ink);background:none;border:0;border-bottom:1px solid currentColor;padding:0;cursor:pointer;margin-left:8px}
 .lp-modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:20px}
 .lp-modal[hidden]{display:none}
@@ -111,7 +115,7 @@ html,body{margin:0;background:var(--page);color:var(--ink);font-family:"Space Mo
   <button class="ga-pill" id="ga-bed">BACKING TRACK OFF</button>
  </div>
  <div class="ga-hint">Press PLAY, browse presets (◂ ▸), drag the sliders. FX OFF lets you hear the track without the gate; BACKING TRACK adds the rest of the song.</div>
- <div class="ga-drop"><div class="ga-arrow"><span>drag a loop onto the plugin!</span><svg viewBox="0 0 230 110" width="230" height="110" aria-hidden="true"><path d="M196 104 C 176 58, 100 34, 16 52"/><path d="M36 36 L14 52 L36 68"/></svg></div>
+ <div class="ga-drop"><div class="ga-arrow left"><span>drag a loop onto the plugin!</span><svg viewBox="0 0 230 110" width="230" height="110" aria-hidden="true"><path d="M196 104 C 176 58, 100 34, 16 52"/><path d="M36 36 L14 52 L36 68"/></svg></div><div class="ga-arrow up"><span>drag a loop onto the plugin!</span><svg viewBox="0 0 200 240" width="200" height="240" aria-hidden="true"><path d="M6 220 C 70 226, 140 200, 156 150 C 170 104, 150 60, 120 18"/><path d="M114 42 L119 16 L142 30"/></svg></div>
  <div id="ga-loops"><div class="fw-top"><span class="fw-dots"><i></i><i></i><i></i></span><svg viewBox="0 0 16 13" width="16" height="13" aria-hidden="true"><path d="M0 2a1 1 0 0 1 1-1h5l1.5 1.5H15a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1z" fill="#5aa9f5"/></svg>Drum Loops</div>
   <div class="fw-head"><span></span><span>Name</span><span>Kind</span><span>Length</span></div><div id="ga-files"></div>
   <div class="fw-foot">5 items — drag a file onto Gate Away to use its rhythm</div></div>
