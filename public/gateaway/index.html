@@ -93,6 +93,18 @@ html,body{margin:0;background:var(--page);color:var(--ink);font-family:"Space Mo
 .lp-mbox{position:relative;width:min(1100px,100%)}
 .lp-mbox video{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px}
 .lp-x{position:absolute;right:0;top:-40px;font:inherit;font-size:26px;line-height:1;color:#fff;background:none;border:0;cursor:pointer}
+.ga-rot,.t-tch{display:none}
+@media (hover:none),(pointer:coarse){
+ .t-ptr{display:none}.t-tch{display:inline}.ga-arrow{display:none!important}
+ .ga-rot{display:block;margin-top:12px;font-size:10px;line-height:1.5;color:var(--acc);text-align:center}
+ .ga-pill,.fw-row .pv{touch-action:manipulation}
+ .ga-pill{padding:7px 13px}
+ .fw-row{height:40px}.fw-row .pv{width:28px;height:28px}
+ .fw-head,.fw-row{grid-template-columns:40px 1fr 54px}.fw-head span:nth-child(3),.fw-row .k:not(.ln){display:none}}
+@media (hover:none) and (orientation:landscape),(pointer:coarse) and (orientation:landscape){
+ .ga-rot{display:none}
+ .ga-wrap{max-width:min(900px,calc((100svh - 64px) * 2 + 32px))}}
+@media (max-width:640px) and (orientation:portrait){.ga-wrap{padding-left:6px;padding-right:6px}.ga-bar{padding:0 10px}.ga-hint,.ga-drop{margin-left:10px;margin-right:10px}}
 @media (max-width:640px){.lp-sec{grid-template-columns:1fr;gap:10px}.ga-wrap{padding:20px 0 30px}#ga-loops{max-width:none}.fw-head,.fw-row{grid-template-columns:30px 1fr 70px 50px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -108,17 +120,18 @@ html,body{margin:0;background:var(--page);color:var(--ink);font-family:"Space Mo
 </div>
 <div class="ga-wrap" id="try">
  <div class="ga-plug"><canvas id="ga-canvas"></canvas></div>
+ <div class="ga-rot">↻ Turn your phone sideways for a bigger plugin · no sound? switch off silent mode</div>
  <div class="ga-bar">
   <button class="ga-pill" id="ga-play">▶ PLAY</button>
   <div class="ga-group"><span class="lbl">TRACK</span><span class="ga-group" id="ga-songs"></span></div>
   <button class="ga-pill on" id="ga-fx">FX ON</button>
   <button class="ga-pill" id="ga-bed">BACKING TRACK OFF</button>
  </div>
- <div class="ga-hint">Press PLAY, browse presets (◂ ▸), drag the sliders. FX OFF lets you hear the track without the gate; BACKING TRACK adds the rest of the song.</div>
+ <div class="ga-hint">Press PLAY, browse presets (◂ ▸), drag the sliders (works with a finger too). FX OFF lets you hear the track without the gate; BACKING TRACK adds the rest of the song.</div>
  <div class="ga-drop"><div class="ga-arrow left"><span>drag a loop onto the plugin!</span><svg viewBox="0 0 230 110" width="230" height="110" aria-hidden="true"><path d="M196 104 C 176 58, 100 34, 16 52"/><path d="M36 36 L14 52 L36 68"/></svg></div><div class="ga-arrow up"><span>drag a loop onto the plugin!</span><svg viewBox="0 0 200 240" width="200" height="240" aria-hidden="true"><path d="M6 220 C 70 226, 140 200, 156 150 C 170 104, 150 60, 120 18"/><path d="M114 42 L119 16 L142 30"/></svg></div>
  <div id="ga-loops"><div class="fw-top"><span class="fw-dots"><i></i><i></i><i></i></span><svg viewBox="0 0 16 13" width="16" height="13" aria-hidden="true"><path d="M0 2a1 1 0 0 1 1-1h5l1.5 1.5H15a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1z" fill="#5aa9f5"/></svg>Drum Loops</div>
   <div class="fw-head"><span></span><span>Name</span><span>Kind</span><span>Length</span></div><div id="ga-files"></div>
-  <div class="fw-foot">5 items — drag a file onto Gate Away to use its rhythm</div></div>
+  <div class="fw-foot"><span class="t-ptr">5 items — drag a file onto Gate Away to use its rhythm</span><span class="t-tch">5 items — tap a file to load its rhythm into Gate Away</span></div></div>
  </div>
  <input type="file" id="ga-file" accept="audio/*" hidden>
 </div>
