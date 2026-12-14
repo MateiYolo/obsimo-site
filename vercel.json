@@ -49,6 +49,11 @@
       "source": "/stonks",
       "destination": "/stonks/",
       "permanent": true
+    },
+    {
+      "source": "/gateaway",
+      "destination": "/gateaway/",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -106,6 +111,15 @@
     },
     {
       "source": "/stonks/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/gateaway/(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
