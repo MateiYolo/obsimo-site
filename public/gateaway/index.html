@@ -69,15 +69,26 @@ html,body{margin:0;background:var(--page);color:var(--ink);font-family:"Space Mo
 .lp-end p{font-size:12px;color:var(--mute);margin:14px 0 0;line-height:1.7}
 .lp-end a.inl{color:var(--ink)}
 .ga-drop{position:relative}
-.ga-arrow{position:absolute;left:476px;top:-128px;width:250px;height:240px;pointer-events:none;color:var(--acc);transition:opacity .6s}
-.ga-arrow path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:600;stroke-dashoffset:600;animation:gaDraw 1.4s .6s ease-out forwards}
-.ga-arrow path+path{animation-delay:1.9s;animation-duration:.4s}
-.ga-arrow span{position:absolute;left:22px;top:214px;white-space:nowrap;font:600 24px/1 Caveat,"Bradley Hand","Segoe Print",cursive;transform:rotate(-4deg);opacity:0;animation:gaFade .5s .3s forwards}
+.ga-arrow{display:none;position:absolute;left:-62px;top:-118px;width:230px;height:110px;pointer-events:none;color:var(--acc);transition:opacity .6s}
+.ga-arrow path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:400;stroke-dashoffset:400;animation:gaDraw 1.2s .6s ease-out forwards}
+.ga-arrow path+path{animation-delay:1.7s;animation-duration:.4s}
+.ga-arrow span{position:absolute;left:44px;top:-6px;white-space:nowrap;font:600 24px/1 Caveat,"Bradley Hand","Segoe Print",cursive;transform:rotate(-3deg);opacity:0;animation:gaFade .5s .3s forwards}
 @keyframes gaDraw{to{stroke-dashoffset:0}}@keyframes gaFade{to{opacity:1}}
 .ga-used .ga-arrow{opacity:0}
-.lp-video{max-width:900px;margin:10px auto 0;padding:0 16px}
-.lp-video video{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;box-shadow:0 18px 40px rgba(0,0,0,.18)}
-@media (max-width:899px){.ga-arrow{display:none}}
+@media (min-width:1180px){
+ .ga-wrap{max-width:1240px;display:grid;grid-template-columns:minmax(0,860px) 300px;column-gap:40px;justify-content:center;align-items:start}
+ .ga-plug,.ga-bar,.ga-hint{grid-column:1}
+ .ga-drop{grid-column:2;grid-row:1;align-self:center;margin-top:60px}
+ #ga-loops{margin-top:0}
+ .fw-head,.fw-row{grid-template-columns:30px 1fr 50px}
+ .fw-head span:nth-child(3),.fw-row .k:not(.ln){display:none}
+ .ga-arrow{display:block}}
+.lp-watch{font:inherit;font-size:12px;color:var(--ink);background:none;border:0;border-bottom:1px solid currentColor;padding:0;cursor:pointer;margin-left:8px}
+.lp-modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:20px}
+.lp-modal[hidden]{display:none}
+.lp-mbox{position:relative;width:min(1100px,100%)}
+.lp-mbox video{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px}
+.lp-x{position:absolute;right:0;top:-40px;font:inherit;font-size:26px;line-height:1;color:#fff;background:none;border:0;cursor:pointer}
 @media (max-width:640px){.lp-sec{grid-template-columns:1fr;gap:10px}.ga-wrap{padding:20px 0 30px}#ga-loops{max-width:none}.fw-head,.fw-row{grid-template-columns:30px 1fr 70px 50px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -88,7 +99,7 @@ html,body{margin:0;background:var(--page);color:var(--ink);font-family:"Space Mo
   <h1>GATE AWAY</h1>
   <p class="tag">Turn any rhythm into a gate.</p>
   <p class="sub">Drop a rhythmic sample in. Gate Away keeps only its groove and gates your track with it, locked to your DAW's tempo.<br>Try it right here, then take it home.</p>
-  <div class="lp-cta"><a class="lp-buy" href="https://obsimo.gumroad.com/l/gateaway">BUY GATE AWAY</a><span class="lp-price">Pay what you want, from €9</span></div>
+  <div class="lp-cta"><a class="lp-buy" href="https://obsimo.gumroad.com/l/gateaway">BUY GATE AWAY</a><span class="lp-price">Pay what you want, from €9</span><button class="lp-watch" id="lp-watch">▶ Watch the video</button></div>
  </header>
 </div>
 <div class="ga-wrap" id="try">
@@ -100,14 +111,18 @@ html,body{margin:0;background:var(--page);color:var(--ink);font-family:"Space Mo
   <button class="ga-pill" id="ga-bed">BACKING TRACK OFF</button>
  </div>
  <div class="ga-hint">Press PLAY, browse presets (◂ ▸), drag the sliders. FX OFF lets you hear the track without the gate; BACKING TRACK adds the rest of the song.</div>
- <div class="ga-drop"><div class="ga-arrow"><span>drag a loop onto the plugin!</span><svg viewBox="0 0 250 240" width="250" height="240" aria-hidden="true"><path d="M6 200 C 60 214, 150 206, 196 168 C 236 134, 232 78, 214 14"/><path d="M196 34 L213 12 L232 36"/></svg></div>
+ <div class="ga-drop"><div class="ga-arrow"><span>drag a loop onto the plugin!</span><svg viewBox="0 0 230 110" width="230" height="110" aria-hidden="true"><path d="M196 104 C 176 58, 100 34, 16 52"/><path d="M36 36 L14 52 L36 68"/></svg></div>
  <div id="ga-loops"><div class="fw-top"><span class="fw-dots"><i></i><i></i><i></i></span><svg viewBox="0 0 16 13" width="16" height="13" aria-hidden="true"><path d="M0 2a1 1 0 0 1 1-1h5l1.5 1.5H15a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1z" fill="#5aa9f5"/></svg>Drum Loops</div>
   <div class="fw-head"><span></span><span>Name</span><span>Kind</span><span>Length</span></div><div id="ga-files"></div>
   <div class="fw-foot">5 items — drag a file onto Gate Away to use its rhythm</div></div>
  </div>
  <input type="file" id="ga-file" accept="audio/*" hidden>
 </div>
-<div class="lp-video"><video src="gate-away-video.mp4" poster="video-poster.jpg" controls playsinline preload="none"></video></div>
+<div class="lp-modal" id="lp-modal" hidden><div class="lp-mbox"><button class="lp-x" id="lp-x" aria-label="Close">×</button><video id="lp-vid" src="gate-away-video.mp4" poster="video-poster.jpg" controls playsinline preload="none"></video></div></div>
+<script>(()=>{const m=document.getElementById('lp-modal'),v=document.getElementById('lp-vid');
+const open=()=>{m.hidden=false;v.play().catch(()=>{})},close=()=>{v.pause();m.hidden=true};
+document.getElementById('lp-watch').onclick=open;document.getElementById('lp-x').onclick=close;
+m.onclick=e=>{if(e.target===m)close()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.hidden)close()});})();</script>
 <div class="lp">
  <section class="lp-sec"><h2>HOW IT WORKS</h2><div>
   <p>Load a rhythmic sample: a drum loop, a vocal chop, a field recording. Gate Away extracts its envelope and uses it to gate your track, synced to your DAW's tempo.</p>
@@ -820,7 +835,7 @@ App.init = (canvas, presetList) => {
   const resize = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.width * dpr / 2); };
   new ResizeObserver(resize).observe(cv); resize();
   cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('dblclick', dbl); cv.addEventListener('wheel', wheel, { passive: false });
+  cv.addEventListener('dblclick', dbl);
   cv.addEventListener('pointerleave', () => { hoverK = ''; hoverLoad = hoverLock = false; hoverIcon = 0; });
   cv.addEventListener('dragover', e => { e.preventDefault(); dragging = true; });
   cv.addEventListener('dragleave', () => { dragging = false; });
