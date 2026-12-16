@@ -69,7 +69,8 @@ p{margin:0}.mut{color:var(--mut)}
   <div><p class="mut" data-t="with">A joué en première partie de</p><p class="names">Rone<br>Thylacine<br>Weval<br>French 79<br>Myd<br>Mezerg</p></div>
   <dl>
     <div><dt data-t="f3">Festivals</dt><dd>La Douve Blanche, Pete the Monkey, Printemps de Bourges, En Nord Beat</dd></div>
-    <div><dt data-t="f4">Nouvel album fin 2027</dt><dd data-t="f4d">et une tournée dans la foulée</dd></div>
+    <div><dt data-t="f2">Deux albums en deux ans</dt><dd>Life Balance (2025), 8 Days in Sweden (2026)</dd></div>
+    <div><dt data-t="f4">Singles et album en 2027</dt><dd data-t="f4d">singles dès le premier semestre, album et tournée en fin d’année</dd></div>
     <div><dt><a href="https://www.obsimo.com/link" target="_blank" rel="noopener" data-t="f1">230 000 auditeurs par mois</a></dt><dd data-t="f1d">sur Spotify</dd></div>
   </dl>
   <ol class="line"><li><span>2025</span><b>Popup du Label</b><em>sold out</em></li><li><span>2026</span><b>Point Éphémère</b><em data-t="s2">sold out un mois avant</em></li><li class="next"><span>2027</span><b>La Maroquinerie</b><em data-t="s1">annonce bientôt</em></li></ol>
@@ -115,7 +116,7 @@ p{margin:0}.mut{color:var(--mut)}
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const T=[['bxlpar','BXLPAR','#7fe8d2',1],['love','Love Balance','#ffb25e'],['walls','The Walls Hold A Sound','#ff6a55',1]];
-const EN={h1:'Live electronic machines',s1:'to be announced soon',s2:'sold out a month ahead',f3:'Festivals',f4:'New album in late 2027',f4d:'with a tour to follow',f1:'230,000 monthly listeners',f1d:'on Spotify',with:'Has opened for',tp:'Three on the road: Andreï on machines, Antoine on lights, Matei as tour manager. Obsimo brings his own stage design.',tb:'Technical rider',c1:'Tour manager'};
+const EN={h1:'Live electronic machines',s1:'to be announced soon',s2:'sold out a month ahead',f3:'Festivals',f2:'Two albums in two years',f4:'Singles and an album in 2027',f4d:'singles from the first half of the year, album and tour in late 2027',f1:'230,000 monthly listeners',f1d:'on Spotify',with:'Has opened for',tp:'Three on the road: Andreï on machines, Antoine on lights, Matei as tour manager. Obsimo brings his own stage design.',tb:'Technical rider',c1:'Tour manager'};
 const FR={};$$('[data-t]').forEach(e=>FR[e.dataset.t]=e.textContent);
 const ex={fr:'exclu, single 2027',en:'unreleased, 2027 single'};let L='fr',cur=null;const v=$('#v');
 T.forEach(([id,n,c,x])=>{const b=document.createElement('button');b.id='t-'+id;b.style.setProperty('--c',c);b.setAttribute('aria-pressed','false');b.innerHTML='<i></i><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17"/><path class="pl" d="M14.5 11.5v13l10-6.5z"/><path class="pa" d="M13 12h3.6v12H13zM19.4 12H23v12h-3.6z"/></svg><span><b></b>'+(x?'<em></em>':'')+'</span>';b.querySelector('b').textContent=n;b.onclick=()=>pick(id);$('#tracks').append(b)});
