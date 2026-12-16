@@ -54,6 +54,11 @@
       "source": "/gateaway",
       "destination": "/gateaway/",
       "permanent": true
+    },
+    {
+      "source": "/live2027",
+      "destination": "/live2027/",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -93,6 +98,15 @@
     },
     {
       "source": "/live/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/live2027/(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

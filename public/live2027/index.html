@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Obsimo, live 2027</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Live machines électronique. La scéno 2027 et trois extraits.">
+<meta name="theme-color" content="#0b0b0c">
+<meta property="og:title" content="Obsimo, live 2027">
+<meta property="og:description" content="Live machines électronique. La scéno 2027 et trois extraits.">
+<meta property="og:image" content="https://www.obsimo.com/live2027/poster.jpg">
+<link rel="icon" href="https://www.obsimo.com/favicon.ico">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0c;--ink:#eceae4;--mut:#a09e97;--line:#2a2a2c;--led:#7fe8d2;--g:clamp(18px,4vw,56px)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Space Grotesk",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left;padding:0}
+:focus-visible{outline:2px solid var(--led);outline-offset:3px}
+h2{font-size:clamp(28px,4vw,46px);line-height:1.08;letter-spacing:-.03em;font-weight:500;margin:0;text-wrap:balance}
+p{margin:0}.mut{color:var(--mut)}
+.in{max-width:1240px;margin:0 auto;padding:clamp(56px,8vw,112px) var(--g)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{position:relative;min-height:100svh;display:flex;flex-direction:column;background:#020303}
+.top{position:absolute;z-index:3;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;padding:22px var(--g)}
+.top img{display:block;width:clamp(112px,13vw,168px);height:auto}
+.lang button{padding:10px 8px;font-size:14px;color:var(--mut)}.lang button[aria-pressed=true]{color:var(--ink)}
+.screen{position:relative;flex:1;overflow:hidden;min-height:52svh}
+.screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px 48px;flex-wrap:wrap;padding:20px var(--g) 26px}
+.bar h1{font-size:clamp(20px,2vw,26px);line-height:1.2;letter-spacing:-.02em;font-weight:500;margin:0}
+.tracks{display:flex;flex-wrap:wrap;gap:8px 34px}
+.tracks button{position:relative;display:flex;align-items:center;gap:10px;min-height:44px}
+.tracks i{position:absolute;left:38px;right:0;bottom:1px;height:2px;transform:scaleX(0);transform-origin:0 0;background:var(--c)}
+.tracks svg{flex:none;width:28px;height:28px}
+.tracks circle{fill:none;stroke:var(--c);stroke-width:1.8;transition:fill .2s}.tracks path{fill:var(--c)}
+.tracks [aria-pressed=true] circle{fill:var(--c)}.tracks [aria-pressed=true] path{fill:#0b0b0c}
+.tracks .pa{display:none}.tracks [aria-pressed=true] .pa{display:block}.tracks [aria-pressed=true] .pl{display:none}
+.tracks b{font-weight:500;font-size:15px}.tracks em{font-style:normal;font-size:13px;color:var(--mut);margin-left:8px}
+.for{display:none}.for.on{display:block;color:var(--led)}
+@media(min-width:761px){.screen video{inset:0 auto auto 50%;transform:translateX(-50%);width:auto;aspect-ratio:2.03;max-width:100%;object-position:50% 60%;-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}}
+@media(max-width:760px){.tracks{display:grid;gap:2px}.bar{align-content:start}.screen{min-height:56svh}}
+</style>
+<header class="hero">
+  <div class="top"><img src="logo.png" alt="Obsimo" width="600" height="388"><div class="lang"><button data-l="fr" aria-pressed="true">FR</button><button data-l="en" aria-pressed="false">EN</button></div></div>
+  <div class="screen"><video id="v" src="loop.mp4" poster="poster.jpg" muted loop autoplay playsinline aria-label="Visuel 3D de la scéno 2027 : Obsimo en silhouette aux machines, sous deux barres LED"></video></div>
+  <div class="bar"><h1><span class="for" id="for"></span><span data-t="h1">Live machines électronique</span></h1><div class="tracks" id="tracks"></div></div>
+</header>
+
+<style>
+.facts{display:grid;grid-template-columns:1.1fr 1fr;gap:56px clamp(32px,7vw,112px);align-items:start}
+.facts dl{margin:0;display:grid;gap:26px}.facts dt{font-size:clamp(26px,3vw,38px);line-height:1.1;letter-spacing:-.03em;font-weight:500}.facts dd{margin:4px 0 0;color:var(--mut)}
+.names{font-size:clamp(34px,5.4vw,68px);line-height:1.06;letter-spacing:-.04em;font-weight:500;margin-top:14px}
+@media(max-width:820px){.facts{grid-template-columns:1fr}}
+</style>
+<section class="in facts">
+  <div><p class="mut" data-t="with">A joué en première partie de</p><p class="names">Rone<br>Thylacine<br>Weval<br>French 79<br>Myd<br>Mezerg</p></div>
+  <dl>
+    <div><dt>La Maroquinerie</dt><dd data-t="s1">2027, annonce bientôt</dd></div>
+    <div><dt>Point Éphémère</dt><dd data-t="s2">2026, sold out un mois avant</dd></div>
+    <div><dt>Popup du Label</dt><dd data-t="s3">2025, sold out</dd></div>
+    <div><dt data-t="f3">Festivals</dt><dd>La Douve Blanche, Pete the Monkey, Printemps de Bourges, En Nord Beat</dd></div>
+    <div><dt data-t="f4">Nouvel album fin 2027</dt><dd data-t="f4d">et une tournée dans la foulée</dd></div>
+    <div><dt><a href="https://www.obsimo.com/link" target="_blank" rel="noopener" data-t="f1">230 000 auditeurs par mois</a></dt><dd data-t="f1d">sur Spotify</dd></div>
+  </dl>
+</section>
+
+<style>
+.real{background:#17110a;color:#f6e6cf;text-align:center}
+.real img{display:block;width:100%;height:min(92svh,64vw);object-fit:cover;object-position:50% 62%}
+.reel{display:flex;justify-content:safe center;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px;scrollbar-width:none}
+.reel button{flex:none;width:clamp(200px,19vw,290px);scroll-snap-align:center;text-align:left}
+.reel video{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;background:#000}
+.reel span{display:flex;justify-content:space-between;gap:10px;padding:10px 2px 12px;font-size:14px}.reel em{font-style:normal;opacity:.7}
+@media(min-width:900px){.reel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:1320px;margin:0 auto}.reel button{width:auto}}
+@media(max-width:760px){.real img{height:110vw}}
+</style>
+<section class="real"><img src="silhouette.jpg" width="1066" height="950" loading="lazy" alt="Obsimo en silhouette devant ses machines, en concert"><div class="reel" id="reel"></div></section>
+
+<style>
+.tech{display:flex;justify-content:space-between;align-items:center;gap:28px 64px;flex-wrap:wrap}
+.tech p{font-size:clamp(19px,2vw,24px);line-height:1.45;max-width:40ch;letter-spacing:-.01em}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border:1px solid currentColor;border-radius:999px;text-decoration:none;font-weight:500}
+.btn:hover{background:var(--ink);color:var(--bg)}
+</style>
+<section class="in tech">
+  <p data-t="tp">On tourne à trois : Andreï aux machines, Antoine à la lumière, Matei tour manager. On vient avec notre scéno.</p>
+  <a class="btn" id="rider" href="https://www.obsimo.com/rider/fr/" target="_blank" rel="noopener" data-t="tb">Fiche technique</a>
+</section>
+
+<style>
+.ct{border-top:1px solid var(--line)}.ct .in{padding-block:clamp(40px,5vw,64px)}
+.ct ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:28px clamp(32px,7vw,112px)}.ct a{display:inline-block;padding:3px 0;overflow-wrap:anywhere}.ct b{font-weight:500;font-size:20px}
+</style>
+<footer class="ct"><div class="in">
+  <ul>
+    <li><b>Matei</b> <span class="mut" data-t="c1">Tour manager</span><br><a href="mailto:matei.convard@gmail.com">matei.convard@gmail.com</a><br><a href="tel:+33651295582">+33 6 51 29 55 82</a></li>
+    <li><b>Andreï</b> <span class="mut">Obsimo</span><br><a href="mailto:obsimomusic@gmail.com">obsimomusic@gmail.com</a><br><a href="tel:+33689818900">+33 6 89 81 89 00</a></li>
+    <li><a href="https://open.spotify.com/artist/3zHiZOMFJFL3GjWwsmYEJy" target="_blank" rel="noopener">Spotify</a> &nbsp; <a href="https://www.instagram.com/obsimo_music/" target="_blank" rel="noopener">Instagram</a> &nbsp; <a href="https://www.youtube.com/c/ObsimoMusic" target="_blank" rel="noopener">YouTube</a></li>
+  </ul>
+</div></footer>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const T=[['bxlpar','BXLPAR','#7fe8d2',1],['love','Love Balance','#ffb25e'],['walls','The Walls Hold A Sound','#ff6a55',1]];
+const EN={h1:'Live electronic machines',s1:'2027, to be announced soon',s2:'2026, sold out a month ahead',s3:'2025, sold out',f3:'Festivals',f4:'New album in late 2027',f4d:'with a tour to follow',f1:'230,000 monthly listeners',f1d:'on Spotify',with:'Has opened for',tp:'We tour as three: Andreï on machines, Antoine on lights, Matei as tour manager. We bring our own stage design.',tb:'Technical rider',c1:'Tour manager'};
+const FR={};$$('[data-t]').forEach(e=>FR[e.dataset.t]=e.textContent);
+const ex={fr:'exclu, single 2027',en:'unreleased, 2027 single'};let L='fr',cur=null;const v=$('#v');
+T.forEach(([id,n,c,x])=>{const b=document.createElement('button');b.id='t-'+id;b.style.setProperty('--c',c);b.setAttribute('aria-pressed','false');b.innerHTML='<i></i><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17"/><path class="pl" d="M14.5 11.5v13l10-6.5z"/><path class="pa" d="M13 12h3.6v12H13zM19.4 12H23v12h-3.6z"/></svg><span><b></b>'+(x?'<em></em>':'')+'</span>';b.querySelector('b').textContent=n;b.onclick=()=>pick(id);$('#tracks').append(b)});
+const btn=id=>$('#t-'+id);
+function ui(){T.forEach(([id])=>{btn(id).setAttribute('aria-pressed',id===cur&&!v.paused);if(id!==cur)btn(id).querySelector('i').style.transform='scaleX(0)'});const t=T.find(x=>x[0]===cur);document.documentElement.style.setProperty('--led',t?t[2]:'#7fe8d2')}
+function idle(){cur=null;v.loop=true;v.muted=true;v.src='loop.mp4';v.play().catch(()=>{});ui()}
+function pick(id){cards.forEach(k=>k[1].muted=true);label();if(cur===id){v.paused?v.play().catch(()=>{}):v.pause();return}cur=id;v.loop=false;v.muted=false;v.src=id+'.mp4';v.play().catch(()=>{});ui()}
+v.onplay=v.onpause=ui;v.onended=()=>{const i=T.findIndex(x=>x[0]===cur);i>=0&&i<T.length-1?pick(T[i+1][0]):idle()};
+(function tick(){if(cur&&v.duration)btn(cur).querySelector('i').style.transform='scaleX('+v.currentTime/v.duration+')';requestAnimationFrame(tick)})();
+const V=[['merci-paris','Paris, octobre 2026','Paris, October 2026'],['vert','Point Éphémère'],['botanique','Botanique, Bruxelles, avec Weval','Botanique, Brussels, with Weval'],['douve-blanche','La Douve Blanche'],['manarem','Paris, octobre 2026','Paris, October 2026'],['botanique-foule','Botanique, Bruxelles, avec Weval','Botanique, Brussels, with Weval'],['point-ephemere','Point Éphémère'],['poitiers','Confort Moderne, Poitiers']];
+const snd={fr:['son','couper'],en:['sound','mute']},cards=[];
+const label=()=>cards.forEach(([b,c,x])=>{b.querySelector('b').textContent=L==='en'&&x[2]||x[1];b.querySelector('em').textContent=snd[L][c.muted?0:1];b.setAttribute('aria-pressed',!c.muted)});
+V.forEach(x=>{const b=document.createElement('button'),c=document.createElement('video'),t=document.createElement('span');c.src='live-'+x[0]+'.mp4';c.poster='live-'+x[0]+'.jpg';c.muted=c.loop=c.playsInline=true;c.preload='none';t.innerHTML='<b style="font-weight:500"></b><em></em>';b.append(c,t);b.onclick=()=>{const on=c.muted;cards.forEach(k=>k[1].muted=true);if(on){if(cur)v.pause();c.muted=false;c.currentTime=0}c.play().catch(()=>{});label()};cards.push([b,c,x]);$('#reel').append(b)});
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const eye=new IntersectionObserver(es=>es.forEach(e=>{const c=e.target;if(e.isIntersecting){if(!calm)c.play().catch(()=>{})}else{c.pause();c.muted=true;label()}}),{threshold:.35});cards.forEach(k=>eye.observe(k[1]));
+function lang(l){L=l;document.documentElement.lang=l;const D=l==='en'?EN:FR;$$('[data-t]').forEach(e=>e.textContent=D[e.dataset.t]);$$('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));label();$$('#tracks em').forEach(e=>e.textContent=ex[l]);$('#rider').href='https://www.obsimo.com/rider/'+l+'/';
+const f=new URLSearchParams(location.search).get('f');if(f&&/^[\p{L}\p{N} .'’&-]{2,40}$/u.test(f)){$('#for').textContent=(l==='en'?'For ':'Pour ')+f;$('#for').classList.add('on')}}
+$$('.lang button').forEach(b=>b.onclick=()=>lang(b.dataset.l));
+lang(new URLSearchParams(location.search).get('lang')==='en'?'en':'fr');
+if(matchMedia('(prefers-reduced-motion:reduce)').matches){v.autoplay=false;v.pause()}
+}
+</script>
+</body>
+</html>
