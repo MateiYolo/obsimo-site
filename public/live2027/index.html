@@ -125,7 +125,7 @@ function idle(){cur=null;v.loop=true;v.muted=true;v.src='loop.mp4';v.play().catc
 function pick(id){loud=false;sync();if(cur===id){v.paused?v.play().catch(()=>{}):v.pause();return}cur=id;v.loop=false;v.muted=false;v.src=id+'.mp4';v.play().catch(()=>{});ui()}
 v.onplay=v.onpause=ui;v.onended=()=>{const i=T.findIndex(x=>x[0]===cur);i>=0&&i<T.length-1?pick(T[i+1][0]):idle()};
 (function tick(){if(cur&&v.duration)btn(cur).querySelector('i').style.transform='scaleX('+v.currentTime/v.duration+')';requestAnimationFrame(tick)})();
-const V=[['merci-paris','Paris, octobre 2026','Paris, October 2026'],['vert','Point Éphémère'],['botanique','Botanique, Bruxelles, avec Weval','Botanique, Brussels, with Weval'],['douve-blanche','La Douve Blanche'],['manarem','Paris, octobre 2026','Paris, October 2026'],['botanique-foule','Botanique, Bruxelles, avec Weval','Botanique, Brussels, with Weval'],['point-ephemere','Point Éphémère'],['poitiers','Confort Moderne, Poitiers']];
+const V=[['vert','Point Éphémère'],['merci-paris','Paris, octobre 2026','Paris, October 2026'],['botanique','Botanique, Bruxelles, avec Weval','Botanique, Brussels, with Weval'],['douve-blanche','La Douve Blanche'],['manarem','Paris, octobre 2026','Paris, October 2026'],['botanique-foule','Botanique, Bruxelles, avec Weval','Botanique, Brussels, with Weval'],['point-ephemere','Point Éphémère'],['poitiers','Confort Moderne, Poitiers']];
 const snd={fr:['mettre le son','couper le son'],en:['sound on','sound off']},N=V.length,reel=$('#reel');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,mod=i=>((i%N)+N)%N;
 let pos=0,to=0,act=0,seen=false,loud=false,raf=0;
