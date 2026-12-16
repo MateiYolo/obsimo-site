@@ -74,11 +74,11 @@ p{margin:0}.mut{color:var(--mut)}
 <style>
 .real{background:#17110a;color:#f6e6cf;text-align:center}
 .real img{display:block;width:100%;height:min(92svh,64vw);object-fit:cover;object-position:50% 62%}
-.reel{display:flex;justify-content:safe center;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px;scrollbar-width:none}
+.reel{display:flex;align-items:flex-start;justify-content:safe center;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px;scrollbar-width:none}
 .reel button{flex:none;width:clamp(200px,19vw,290px);scroll-snap-align:center;text-align:left}
 .reel video{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;background:#000}
 .reel span{display:flex;justify-content:space-between;gap:10px;padding:10px 2px 12px;font-size:14px}.reel em{font-style:normal;opacity:.7}
-@media(min-width:900px){.reel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:1320px;margin:0 auto}.reel button{width:auto}}
+@media(min-width:900px){.reel{display:grid;align-items:start;grid-template-columns:repeat(4,minmax(0,1fr));max-width:1320px;margin:0 auto}.reel button{width:auto}}
 @media(max-width:760px){.real img{height:110vw}}
 </style>
 <section class="real"><img src="silhouette.jpg" width="1066" height="950" loading="lazy" alt="Obsimo en silhouette devant ses machines, en concert"><div class="reel" id="reel"></div></section>
