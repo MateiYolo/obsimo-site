@@ -735,8 +735,9 @@ export function buildGift(p) {
 // ---------- laptop (audio plugin) ----------
 // A plain laptop of our own design, in cm, running a music session with the plugin open over it. The screen is a
 // canvas: the session and the plugin's interface (a capture of the real one) stay still, the loop curve and the two
-// playheads move. The lid opens as the object comes into focus. It keeps facing the viewer and sways a little; turned
-// around, the lid wears the plugin's globe. Model field: ui (the capture of the plugin, 2:1).
+// playheads move. The lid opens as the object comes into focus. It faces the viewer, swaying a little, and in the
+// shop makes a full turn now and then to show the sticker on its back. Model fields: ui (the capture of the plugin,
+// 2:1), sticker (the sticker cut out: black ink on white, white = bare foil).
 const LAPTOP = { w: 30.4, d: 21, t: 1.05, lid: 0.5, r: 1.5, screen: [28.8, 18] };
 
 function slab(w, h, t, r, mat) {
@@ -853,23 +854,26 @@ export function buildLaptop(p) {
   hinge.position.set(0, 0.12, -L.d / 2 + 0.3);
   const lid = new THREE.Group();
   lid.position.y = L.d / 2;
-  lid.add(slab(L.w, L.d, L.lid, L.r, metal));
+  // duller than the base: its back faces the key light straight on when it turns
+  lid.add(slab(L.w, L.d, L.lid, L.r, new THREE.MeshStandardMaterial({ color: '#8f908f', metalness: 0.6, roughness: 0.6 })));
   const bezel = slab(L.w - 0.5, L.d - 0.5, 0.04, L.r - 0.25, dark);
   bezel.position.z = L.lid / 2;
   const scr = pluginScreen(p.model.ui);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(...L.screen), new THREE.MeshBasicMaterial({ map: scr.tx, toneMapped: false }));
   face.position.set(0, 0.45, L.lid / 2 + 0.05);
-  const globe = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshStandardMaterial({
-    color: '#1d1d1e', roughness: 0.4, transparent: true,
-    map: canvasTex(256, 256, (g) => {
-      g.strokeStyle = '#fff'; g.lineWidth = 13;
-      g.beginPath(); g.arc(128, 128, 112, 0, 7); g.stroke();
-      g.beginPath(); g.ellipse(128, 128, 112, 52, 0, 0, 7); g.stroke();
-      g.beginPath(); g.moveTo(128, 16); g.lineTo(128, 128); g.moveTo(128, 180); g.lineTo(128, 240); g.stroke();
-    }),
-  }));
-  globe.rotation.y = Math.PI; globe.position.z = -L.lid / 2 - 0.02;
-  lid.add(bezel, face, globe);
+  lid.add(bezel, face);
+  // Obsimo's holographic sticker on the back, 4 cm, in the top left corner as on Andreï's own laptop
+  if (p.model.sticker) {
+    const foil = holoLabel(p.model.sticker, { flat: true });
+    foil.alphaTest = 0.5; // die-cut outline
+    foil.clearcoat = 0; // keeps the ink black in the light
+    foil.envMapIntensity = 1.8;
+    foil.specularIntensity = 0.15;
+    const sticker = new THREE.Mesh(new THREE.PlaneGeometry(3.75, 4), foil);
+    sticker.rotation.set(0, Math.PI, 0.02);
+    sticker.position.set(L.w / 2 - 1.4 - 2, L.d / 2 - 1.6 - 2, -L.lid / 2 - 0.03);
+    lid.add(sticker);
+  }
   hinge.add(lid);
   body.add(hinge);
   const OPEN = -0.3, SHUT = 1.0; // the lid's lean: back a little when open, over the keys when not in focus
@@ -877,7 +881,8 @@ export function buildLaptop(p) {
   body.rotation.x = 0.3; // seen from a little above: the keys show and the open screen faces the viewer
   const root = normalise(inner);
   hinge.rotation.x = SHUT;
-  let t = 0, open = 0;
+  const WAIT = 5, TURN = 7; // seconds facing the viewer, then for the full turn
+  let t = 0, open = 0, cycle = 0;
   return {
     root,
     kind: 'laptop',
@@ -887,7 +892,13 @@ export function buildLaptop(p) {
       const want = Math.max(s.detail, Math.min(1, s.focus * 1.3));
       open += (want - open) * (1 - Math.exp(-4 * dt));
       hinge.rotation.x = SHUT + (OPEN - SHUT) * open;
-      inner.rotation.y = Math.sin(t * 0.55) * 0.42 * (1 - 0.7 * s.detail);
+      // the turn only starts in the middle of the list; one already started always finishes, faster if the page opens
+      if (cycle > WAIT) cycle += dt * (1 + 5 * s.detail);
+      else if (s.focus > 0.5 && s.detail < 0.05) cycle += dt;
+      if (cycle >= WAIT + TURN) cycle = 0;
+      const k = Math.max(0, (cycle - WAIT) / TURN);
+      const turn = 2 * Math.PI * k - 0.75 * Math.sin(2 * Math.PI * 2 * k) * 0.5; // lingers on the back
+      inner.rotation.y = turn + Math.sin(t * 0.55) * 0.42 * (1 - 0.7 * s.detail);
       if (open > 0.05) scr.tick(t);
     },
   };

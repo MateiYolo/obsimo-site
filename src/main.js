@@ -297,8 +297,11 @@ function openDetail(i, push = true) {
   // the kicker (« Vinyle · Marbre blanc · Édition limitée ») becomes tags above the title
   $('#d-kicker').innerHTML = String(p.kicker || '').split('·').map((k) => k.trim()).filter(Boolean).map((k) => `<span class="tag-pill">${esc(k)}</span>`).join('');
   $('#d-title').textContent = p.title;
+  $('#d-title').classList.toggle('fit', !!p.buyUrl); // « Gate Away » stays on one line: smaller in narrow windows
   $('#d-lead').textContent = p.blurb;
+  $('#d-lead').hidden = !p.blurb;
   $('#d-desc').textContent = p.description;
+  if (p.tryUrl) $('#d-desc').innerHTML = esc(p.description).replace('obsimo.com/gateaway', `<a href="${p.tryUrl}">$&</a>`);
   showOptions(p);
   showPreorder(p);
   $('#d-try').hidden = !p.tryUrl;

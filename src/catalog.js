@@ -282,16 +282,14 @@ const GA_TEXT = {
   fr: {
     title: 'Plugin\u00a0: Gate\u00a0Away',
     kicker: 'Plugin audio · VST3 / AU · macOS',
-    blurb: "Transforme n'importe quel rythme en gate.",
     description:
-      "Charge un sample rythmique : une boucle de batterie, une voix découpée, un enregistrement. Gate Away n'en garde que le groove et l'applique à ta piste, calé sur le tempo de ton logiciel.\n- Agit sur le volume, le filtre, ou les deux\n- 25 presets d'usine, et tu peux enregistrer les tiens\n- Aide intégrée en français et en anglais\n\nVST3 et AU pour macOS (Apple Silicon et Intel), testé dans Ableton Live. Version Windows à venir. Téléchargement et paiement sur Gumroad.",
+      "Charge un sample rythmique : une boucle de batterie, une voix découpée, un enregistrement. Gate Away n'en garde que le groove et l'applique à ta piste, calé sur le tempo de ton logiciel.\n\nTeste-le en ligne avant d'acheter : obsimo.com/gateaway\n\n- Agit sur le volume, le filtre, ou les deux\n- 25 presets d'usine, et tu peux enregistrer les tiens\n- Aide intégrée en français et en anglais\n\nVST3 et AU pour macOS (Apple Silicon et Intel), testé dans Ableton Live. Version Windows à venir. Téléchargement et paiement sur Gumroad.",
   },
   en: {
     title: 'Plugin: Gate\u00a0Away',
     kicker: 'Audio plugin · VST3 / AU · macOS',
-    blurb: 'Turn any rhythm into a gate.',
     description:
-      "Load a rhythmic sample: a drum loop, a vocal chop, a field recording. Gate Away keeps only its groove and gates your track with it, locked to your DAW's tempo.\n- Works on the volume, the filter, or both\n- 25 factory presets, and you can save your own\n- Built-in help in English and French\n\nVST3 and AU for macOS (Apple Silicon and Intel), tested in Ableton Live. Windows version coming. Download and payment on Gumroad.",
+      "Load a rhythmic sample: a drum loop, a vocal chop, a field recording. Gate Away keeps only its groove and gates your track with it, locked to your DAW's tempo.\n\nTry it online before you buy: obsimo.com/gateaway\n\n- Works on the volume, the filter, or both\n- 25 factory presets, and you can save your own\n- Built-in help in English and French\n\nVST3 and AU for macOS (Apple Silicon and Intel), tested in Ableton Live. Windows version coming. Download and payment on Gumroad.",
   },
 };
 export const GATE_AWAY = {
@@ -299,6 +297,7 @@ export const GATE_AWAY = {
   handle: 'gate-away',
   kind: 'laptop',
   ...GA_TEXT[lang],
+  blurb: '', // no tagline, on purpose
   details: [],
   price: 15,
   priceFrom: true, // pay what you want, from this price
@@ -306,7 +305,7 @@ export const GATE_AWAY = {
   variantId: null,
   accent: '#0f7a46',
   audio: null,
-  model: { ui: A('gateaway/ui.webp') },
+  model: { ui: A('gateaway/ui.webp'), sticker: A('gateaway/sticker.webp') },
   buyUrl: 'https://obsimo.gumroad.com/l/gateaway',
   tryUrl: '/gateaway/',
   images: [A('gateaway/photo-ui.webp')],
