@@ -130,7 +130,7 @@ p{margin:0}.mut{color:var(--mut)}
     </dl>
   </div>
   <div class="g">
-    <p class="k rv" data-t="with">A joué en première partie de</p>
+    <p class="k rv" data-t="with">A partagé la scène avec</p>
     <p class="names rv" style="--d:.06s"><span>Rone</span><span>Thylacine</span><span>Weval</span><span>French 79</span><span>Myd</span><span>Mezerg</span></p>
   </div>
 </section>
@@ -200,7 +200,7 @@ if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&'IntersectionObserver
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const T=[['bxlpar','BXLPAR','#7fe8d2',1],['love','Love Balance','#ffb25e'],['walls','The Walls Hold A Sound','#ff6a55',1]];
-const EN={h1:'Live electronic machines',s1:'to be announced soon',s2:'sold out a month ahead',f3:'Festivals',f2:'Two albums in two years',f4:'Singles and an album in 2027',f4d:'singles from the first half of the year, album and tour in late 2027',f1:'monthly listeners',pk:'Headlining in Paris',ppl:'people',f1d:'on Spotify',with:'Has opened for',tp:'Three on the road: Andreï on machines, Antoine on lights, Matei as tour manager. Obsimo brings his own stage design.',tb:'Technical rider',c1:'Tour manager'};
+const EN={h1:'Live electronic machines',s1:'to be announced soon',s2:'sold out a month ahead',f3:'Festivals',f2:'Two albums in two years',f4:'Singles and an album in 2027',f4d:'singles from the first half of the year, album and tour in late 2027',f1:'monthly listeners',pk:'Headlining in Paris',ppl:'people',f1d:'on Spotify',with:'Has shared the stage with',tp:'Three on the road: Andreï on machines, Antoine on lights, Matei as tour manager. Obsimo brings his own stage design.',tb:'Technical rider',c1:'Tour manager'};
 const FR={};$$('[data-t]').forEach(e=>FR[e.dataset.t]=e.textContent);
 const ex={fr:'exclu, single 2027',en:'unreleased, 2027 single'};let L='fr',cur=null;const v=$('#v');
 T.forEach(([id,n,c,x])=>{const b=document.createElement('button');b.id='t-'+id;b.style.setProperty('--c',c);b.setAttribute('aria-pressed','false');b.innerHTML='<i></i><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17"/><path class="pl" d="M14.5 11.5v13l10-6.5z"/><path class="pa" d="M13 12h3.6v12H13zM19.4 12H23v12h-3.6z"/></svg><span><b></b>'+(x?'<em></em>':'')+'</span>';b.querySelector('b').textContent=n;b.onclick=()=>pick(id);$('#tracks').append(b)});
