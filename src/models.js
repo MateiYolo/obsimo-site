@@ -732,11 +732,173 @@ export function buildGift(p) {
   };
 }
 
+// ---------- laptop (audio plugin) ----------
+// A plain laptop of our own design, in cm, running a music session with the plugin open over it. The screen is a
+// canvas: the session and the plugin's interface (a capture of the real one) stay still, the loop curve and the two
+// playheads move. The lid opens as the object comes into focus. It keeps facing the viewer and sways a little; turned
+// around, the lid wears the plugin's globe. Model field: ui (the capture of the plugin, 2:1).
+const LAPTOP = { w: 30.4, d: 21, t: 1.05, lid: 0.5, r: 1.5, screen: [28.8, 18] };
+
+function slab(w, h, t, r, mat) {
+  const s = new THREE.Shape();
+  const x = w / 2, y = h / 2, b = 0.12;
+  s.moveTo(-x + r, -y).lineTo(x - r, -y).absarc(x - r, -y + r, r, -Math.PI / 2, 0)
+    .lineTo(x, y - r).absarc(x - r, y - r, r, 0, Math.PI / 2)
+    .lineTo(-x + r, y).absarc(-x + r, y - r, r, Math.PI / 2, Math.PI)
+    .lineTo(-x, -y + r).absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5);
+  const g = new THREE.ExtrudeGeometry(s, { depth: t - 2 * b, bevelEnabled: true, bevelSize: b, bevelOffset: -b, bevelThickness: b, bevelSegments: 3, curveSegments: 12 });
+  g.translate(0, 0, b - t / 2);
+  return new THREE.Mesh(g, mat);
+}
+
+function pluginScreen(url) {
+  const W = 1280, H = 800;
+  const still = document.createElement('canvas'), c = document.createElement('canvas');
+  still.width = c.width = W; still.height = c.height = H;
+  const g = c.getContext('2d'), s = still.getContext('2d');
+  const UI = { x: 70, y: 128, w: 1140, h: 571 }; // the plugin's window
+  const TRACKS = ['#0f7a46', '#d9d6cc', '#7fc4d8', '#0f7a46', '#e0a24a', '#d9d6cc', '#3dbb6c', '#8d8a82', '#7fc4d8', '#0f7a46'];
+  const rnd = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+  const session = () => {
+    s.fillStyle = '#1b1b1c'; s.fillRect(0, 0, W, H);
+    s.fillStyle = '#29292b'; s.fillRect(0, 0, W, 44);
+    s.fillStyle = '#0f7a46'; s.beginPath(); s.moveTo(628, 13); s.lineTo(650, 22); s.lineTo(628, 31); s.fill();
+    s.fillStyle = '#77756f'; s.fillRect(590, 14, 16, 16);
+    s.font = '500 17px "Space Grotesk", sans-serif'; s.fillText('128.00', 24, 28);
+    TRACKS.forEach((col, i) => {
+      const y = 52 + i * 75, h = 68;
+      s.fillStyle = '#232325'; s.fillRect(0, y, W, h);
+      for (let x = 0, k = 0; x < W - 130; k++) {
+        const w = 90 + Math.floor(rnd(i * 9 + k) * 4) * 70;
+        if (rnd(i * 31 + k * 7) > 0.25) {
+          s.globalAlpha = 0.85; s.fillStyle = col; s.fillRect(x, y, w - 3, h);
+          s.globalAlpha = 0.45; s.fillStyle = '#111';
+          for (let j = 4; j < w - 8; j += 4) { const a = (0.15 + 0.85 * rnd(i + k * 3 + j)) * (1 - ((j / 4) % 8) / 9) * 24; s.fillRect(x + j, y + 40 - a, 2, 2 * a); }
+          s.globalAlpha = 1;
+        }
+        x += w;
+      }
+      s.fillStyle = '#313134'; s.fillRect(W - 126, y, 126, h);
+      s.fillStyle = col; s.fillRect(W - 126, y, 8, h);
+    });
+  };
+  const tx = new THREE.CanvasTexture(c);
+  tx.colorSpace = THREE.SRGBColorSpace;
+  tx.anisotropy = 8;
+  // the envelope of a bar of drums, 0..1 over the loop
+  const HITS = [[0, 1], [0.125, 0.45], [0.1875, 0.6], [0.25, 0.95], [0.375, 0.5], [0.4375, 0.75], [0.5, 0.9], [0.625, 0.7], [0.75, 1], [0.8125, 0.5], [0.875, 0.65], [0.9375, 0.4]];
+  const env = (u) => { let v = 0; for (const [at, a] of HITS) { const d = (u - at + 1) % 1; v = Math.max(v, a * Math.exp(-d * 26) * Math.min(1, d * 160)); } return v; };
+  // the curve's own outline: 56 sharp hits around the loop, like a busy break
+  const N = 1400, curve = Float32Array.from({ length: N + 1 }, (_, i) => {
+    let v = 0;
+    for (let j = 0; j < 56; j++) { const d = Math.abs((((i / N) * 56 - j + 84) % 56) - 28); v = Math.max(v, (0.35 + 0.65 * rnd(j + 5)) * Math.max(0, 1 - d * 1.5)); }
+    return v;
+  });
+  const draw = (time) => {
+    g.drawImage(still, 0, 0);
+    const beat = (time / 1.875) % 1; // a bar at 128 bpm
+    g.fillStyle = '#f2f1ec'; g.fillRect((time * 38) % (W - 130), 44, 2, H);
+    if (!ready) return;
+    g.drawImage(ready, UI.x, UI.y, UI.w, UI.h);
+    // the live part: the middle of the interface, drawn again
+    const k = UI.w / 1736, cx = UI.x + 862 * k, cy = UI.y + 475 * k, R = 205 * k;
+    g.fillStyle = '#ecebe7'; g.fillRect(cx - 262 * k, cy - 240 * k, 524 * k, 480 * k);
+    const pulse = 1 + 0.1 * env(beat);
+    const at = (i) => { const a = (i / N) * 2 * Math.PI, r = R * pulse * (0.52 + 0.52 * curve[i]); return [cx + r * Math.sin(3 * a), cy + r * Math.sin(2 * a)]; };
+    g.strokeStyle = '#111'; g.lineWidth = 2.4; g.lineJoin = 'round';
+    g.beginPath(); for (let i = 0; i <= N; i++) g.lineTo(...at(i)); g.stroke();
+    g.fillStyle = '#0f7a46'; g.beginPath(); g.arc(...at(Math.floor(beat * N)), 8, 0, 7); g.fill();
+  };
+  let ready = null;
+  session(); draw(0);
+  image(url).then((img) => {
+    if (!img) return;
+    const u = document.createElement('canvas'); // window with its corners cut and a shadow under it
+    u.width = img.naturalWidth; u.height = img.naturalHeight;
+    const q = u.getContext('2d');
+    q.beginPath(); q.roundRect(4, 4, u.width - 8, u.height - 8, 26); q.clip(); q.drawImage(img, 0, 0);
+    s.save(); s.shadowColor = 'rgba(0,0,0,.65)'; s.shadowBlur = 46; s.shadowOffsetY = 18;
+    s.drawImage(u, UI.x, UI.y, UI.w, UI.h); s.restore();
+    ready = u; draw(0); tx.needsUpdate = true;
+  });
+  let last = -1;
+  return { tx, tick(time) { if (time - last < 0.05) return; last = time; draw(time); tx.needsUpdate = true; } };
+}
+
+export function buildLaptop(p) {
+  const L = LAPTOP, inner = new THREE.Group(), body = new THREE.Group();
+  const metal = new THREE.MeshStandardMaterial({ color: '#b9bab8', metalness: 0.85, roughness: 0.38 });
+  const dark = new THREE.MeshStandardMaterial({ color: '#141415', roughness: 0.62 });
+  inner.add(body);
+  // base, lying flat: top face at y = 0, hinge along z = -d/2
+  const base = slab(L.w, L.d, L.t, L.r, metal);
+  base.rotation.x = -Math.PI / 2; base.position.y = -L.t / 2;
+  body.add(base);
+  const well = slab(26.6, 10.6, 0.3, 0.5, dark);
+  well.rotation.x = -Math.PI / 2; well.position.set(0, -0.13, -3.4);
+  body.add(well);
+  // keys: five rows of the same key, the space bar in the last one
+  const keyMat = new THREE.MeshStandardMaterial({ color: '#2b2b2d', roughness: 0.55 });
+  const slots = [];
+  for (let r = 0; r < 5; r++) for (let k = 0; k < 14; k++) if (r < 4 || k < 4 || k > 9) slots.push([-12.15 + k * 1.87, -7.55 + r * 2.05]);
+  const keys = new THREE.InstancedMesh(new THREE.BoxGeometry(1.62, 0.16, 1.78), keyMat, slots.length);
+  slots.forEach(([x, z], i) => keys.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 0.1, z)));
+  const space = new THREE.Mesh(new THREE.BoxGeometry(10.95, 0.16, 1.78), keyMat);
+  space.position.set(0, 0.1, 0.65);
+  const pad = slab(11.4, 6.6, 0.06, 0.5, new THREE.MeshStandardMaterial({ color: '#a6a7a5', metalness: 0.7, roughness: 0.5 }));
+  pad.rotation.x = -Math.PI / 2; pad.position.set(0, 0, 6.2);
+  body.add(keys, space, pad);
+  // lid, turning on the hinge: closed at 0, upright at 90°
+  const hinge = new THREE.Group();
+  hinge.position.set(0, 0.12, -L.d / 2 + 0.3);
+  const lid = new THREE.Group();
+  lid.position.y = L.d / 2;
+  lid.add(slab(L.w, L.d, L.lid, L.r, metal));
+  const bezel = slab(L.w - 0.5, L.d - 0.5, 0.04, L.r - 0.25, dark);
+  bezel.position.z = L.lid / 2;
+  const scr = pluginScreen(p.model.ui);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(...L.screen), new THREE.MeshBasicMaterial({ map: scr.tx, toneMapped: false }));
+  face.position.set(0, 0.45, L.lid / 2 + 0.05);
+  const globe = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshStandardMaterial({
+    color: '#1d1d1e', roughness: 0.4, transparent: true,
+    map: canvasTex(256, 256, (g) => {
+      g.strokeStyle = '#fff'; g.lineWidth = 13;
+      g.beginPath(); g.arc(128, 128, 112, 0, 7); g.stroke();
+      g.beginPath(); g.ellipse(128, 128, 112, 52, 0, 0, 7); g.stroke();
+      g.beginPath(); g.moveTo(128, 16); g.lineTo(128, 128); g.moveTo(128, 180); g.lineTo(128, 240); g.stroke();
+    }),
+  }));
+  globe.rotation.y = Math.PI; globe.position.z = -L.lid / 2 - 0.02;
+  lid.add(bezel, face, globe);
+  hinge.add(lid);
+  body.add(hinge);
+  const OPEN = -0.3, SHUT = 1.0; // the lid's lean: back a little when open, over the keys when not in focus
+  hinge.rotation.x = OPEN;
+  body.rotation.x = 0.3; // seen from a little above: the keys show and the open screen faces the viewer
+  const root = normalise(inner);
+  hinge.rotation.x = SHUT;
+  let t = 0, open = 0;
+  return {
+    root,
+    kind: 'laptop',
+    faceFront: true,
+    update(dt, s) {
+      t += dt;
+      const want = Math.max(s.detail, Math.min(1, s.focus * 1.3));
+      open += (want - open) * (1 - Math.exp(-4 * dt));
+      hinge.rotation.x = SHUT + (OPEN - SHUT) * open;
+      inner.rotation.y = Math.sin(t * 0.55) * 0.42 * (1 - 0.7 * s.detail);
+      if (open > 0.05) scr.tick(t);
+    },
+  };
+}
+
 export function buildModel(p) {
   if (p.kind === 'vinyl') return buildVinyl(p);
   if (p.kind === 'postcard') return buildPostcard(p);
   if (p.kind === 'bundle') return buildBundle(p);
   if (p.kind === 'gift') return buildGift(p);
   if (p.kind === 'sauce') return buildSauce(p);
+  if (p.kind === 'laptop') return buildLaptop(p);
   return buildCard(p);
 }

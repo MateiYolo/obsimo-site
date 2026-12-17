@@ -578,3 +578,9 @@ body.detail #snow-front, body.on-page #snow-front { opacity: 0; }
 .d-opts .chip[aria-pressed='true'] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .d-opts .chip[disabled] { opacity: 0.4; cursor: default; text-decoration: line-through; }
 .d-opts .chip i { font-style: normal; font-size: 11px; text-decoration: none; }
+
+/* audio plugin: link to its playable demo, "from" before a minimum price */
+.d-try { display: inline-block; margin-top: 18px; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; color: var(--fg); text-decoration: none; }
+.d-try[hidden] { display: none; }
+.d-try:hover { border-color: color-mix(in srgb, var(--fg) 45%, transparent); }
+.price small { font-size: 0.55em; color: var(--muted); }

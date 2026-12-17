@@ -1,6 +1,6 @@
 import { Stage } from './scene.js';
 import { manager, prefetch } from './models.js';
-import { demoCatalog, placeholderPhotos, sortProducts, dedupe, isLifeBalance, localize } from './catalog.js';
+import { demoCatalog, placeholderPhotos, sortProducts, dedupe, isLifeBalance, localize, GATE_AWAY } from './catalog.js';
 import { shopifyEnabled, fetchProducts, checkout } from './shopify.js';
 import { Cart } from './cart.js';
 import { Player } from './audio.js';
@@ -62,6 +62,7 @@ async function boot() {
   const live = products !== demoCatalog;
   products = sortProducts(dedupe(products));
   if (live) products = products.map(localize); // after the sort and dedupe, which read Shopify's titles
+  products = [...products, GATE_AWAY]; // sold on Gumroad, last in the shop
   products.forEach((p) => { if (!p.images.length) p.images = placeholderPhotos(p); });
 
   // files 0–80, then the GPU uploads and shader compile up to 99; 100 is only shown once everything is ready
@@ -300,6 +301,8 @@ function openDetail(i, push = true) {
   $('#d-desc').textContent = p.description;
   showOptions(p);
   showPreorder(p);
+  $('#d-try').hidden = !p.tryUrl;
+  if (p.tryUrl) $('#d-try').href = p.tryUrl;
   gallery.set(p.images, p.title);
   $('#acc').innerHTML = p.details
     .map((d, j) => `<details${j === 0 ? ' open' : ''}><summary>${d.title}</summary><div class="acc-body">${d.body}</div></details>`)
@@ -351,7 +354,7 @@ function showPrice(p) {
   const pct = on ? Math.round((1 - p.price / p.compareAt) * 100) : 0;
   $('#d-price').innerHTML = on
     ? `<s class="was" aria-label="${esc(money(p.compareAt, p.currency))}">${money(p.compareAt, p.currency)}</s> ${money(p.price, p.currency)}`
-    : money(p.price, p.currency);
+    : `${p.priceFrom ? `<small>${t('detail.from')}</small> ` : ''}${money(p.price, p.currency)}`;
   line.hidden = !on;
   if (!on) return;
   line.innerHTML = `<span class="pr-pill">${t('promo.save', pct)}</span><span>${t('promo.endsOn', endDay())}</span><span class="pr-left"><i>${t('promo.ends')}</i> <b></b></span>`;
@@ -371,7 +374,8 @@ function showPreorder(p) {
   const box = $('#d-pre');
   const on = isPreorder(p);
   box.hidden = !on;
-  $('#d-add span').textContent = t(on ? 'detail.preorder' : 'detail.add');
+  $('#d-add span').textContent = t(p.buyUrl ? 'detail.buy' : on ? 'detail.preorder' : 'detail.add');
+  $('#d-add b').textContent = p.buyUrl ? '↗' : '+';
   if (!on) return;
   const release = Date.parse(p.preorder.release);
   const day = new Date(release).toLocaleDateString(locale, { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
@@ -425,6 +429,7 @@ attachRotate($('#d-drag'), () => current);
 
 function addToCart(btn) {
   const p = products[current];
+  if (p.buyUrl) return void window.open(p.buyUrl, '_blank', 'noopener');
   cart.add(p, 1, chosen?.id || p.variantId);
   const label = btn.querySelector('span');
   const old = label.textContent;
