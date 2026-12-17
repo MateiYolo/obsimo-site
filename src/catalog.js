@@ -280,12 +280,14 @@ export const demoCatalog = [
 // products (src/main.js). `buyUrl` sends the buy button there instead of the cart, `tryUrl` is the playable demo.
 const GA_TEXT = {
   fr: {
+    title: 'Plugin\u00a0: Gate Away',
     kicker: 'Plugin audio · VST3 / AU · macOS',
     blurb: "Transforme n'importe quel rythme en gate.",
     description:
       "Charge un sample rythmique : une boucle de batterie, une voix découpée, un enregistrement. Gate Away n'en garde que le groove et l'applique à ta piste, calé sur le tempo de ton logiciel.\n- Agit sur le volume, le filtre, ou les deux\n- 25 presets d'usine, et tu peux enregistrer les tiens\n- Aide intégrée en français et en anglais\n\nVST3 et AU pour macOS (Apple Silicon et Intel), testé dans Ableton Live. Version Windows à venir. Téléchargement et paiement sur Gumroad.",
   },
   en: {
+    title: 'Plugin: Gate Away',
     kicker: 'Audio plugin · VST3 / AU · macOS',
     blurb: 'Turn any rhythm into a gate.',
     description:
@@ -296,7 +298,6 @@ export const GATE_AWAY = {
   id: 'gate-away',
   handle: 'gate-away',
   kind: 'laptop',
-  title: 'Gate Away',
   ...GA_TEXT[lang],
   details: [],
   price: 15,
