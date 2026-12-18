@@ -93,7 +93,7 @@ body.open #bubble{opacity:0;pointer-events:none;transition-delay:0s}
 </head>
 <body>
 <div class="ui top">Obsimo</div>
-<a id="bubble" href="/#play" aria-label="We made a game: play 8 Days in Sweden"><span class="b"><b>We made a game!</b><small>8 Days in Sweden ↗</small></span></a>
+<a id="bubble" href="/gateaway/" aria-label="I made a music plugin: Gate Away"><span class="b"><b>I made a music plugin!</b><small>Gate Away ↗</small></span></a>
 <div class="ui foot">
   <span id="kick" class="fade"></span>
   <span id="title" class="fade"></span>
@@ -255,7 +255,7 @@ function layout(){
   const d=Math.max((needW/2)/(Math.tan(vF/2)*camera.aspect),(needH/2)/Math.tan(vF/2));
   const cy=w/h<0.8?-0.3:-0.15;camera.position.set(0,cy,d);camera.lookAt(0,cy,0);camera.updateProjectionMatrix();
 }
-// bulle du jeu, accrochée près de la tête
+// bulle du plugin Gate Away, accrochée près de la tête
 const bubble=document.getElementById("bubble");
 function placeBubble(){const v=new THREE.Vector3(0.12,ME_Y+ME_H/2+0.1,0.05).project(camera);
   let x=Math.round((v.x+1)/2*innerWidth);const y=Math.round((1-v.y)/2*innerHeight),bw=bubble.offsetWidth;
