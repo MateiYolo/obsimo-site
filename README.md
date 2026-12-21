@@ -114,6 +114,10 @@ le stock, et les comptes (CA, commissions, coût de revient, marge, dépenses) p
   « Sync SumUp ». Chaque article de la caisse est associé à un produit par son nom (« Vinyle », « Hot Sauce »…) ; un
   nom inconnu apparaît dans « À traiter » pour être associé une fois pour toutes. Le concert du soir est retrouvé
   dans les dates Bandsintown.
+- **Gumroad** (plugin Gate Away) : les ventes sont importées tous les matins (cron Vercel, 7 h 15 UTC) ou avec le
+  bouton « Synchro » Gumroad. L'API Gumroad donne les montants en dollars : ils sont remis dans la monnaie du produit
+  (euros) avec le taux appliqué par Gumroad. Le CA est hors TVA (Gumroad l'encaisse et la reverse), la commission
+  Gumroad est la vraie, vente par vente. Les remboursements (même partiels) sont repris sur 30 jours.
 - **Bandcamp, espèces, le reste** : bouton « Nouvelle vente » (ou la touche N).
 - **Packs** : un pack vendu sort ses composants du stock (le bundle sort les deux vinyles).
 - **Stock** : commencer par un « Inventaire » de chaque produit (ce qu'il reste vraiment), puis « Réassort » à chaque
@@ -144,6 +148,9 @@ dernières ventes. Le détail des comptes (CA, marge, résultat, canaux, reverse
   dû, versé, reste) et ne sont pas déduits une deuxième fois du résultat.
 - **Disquaires** (ex. Hark) : canal « Disquaire » de la saisie, au prix consenti, sans commission ; les vinyles
   archivés y sont proposés.
+- **Plugin Gate Away** : produit numérique (catégorie « plugin ») : pas de stock, pas de coût par exemplaire,
+  absent des pages Stock et des alertes de stock. 100 € de frais engagés : l'accueil affiche « Encore N à vendre »
+  jusqu'à ce qu'ils soient remboursés (comme pour les vinyles, sans compter la commission Gumroad).
 - **Dons** : bouton « Don » de la page Stock (produit, quantité, destinataire).
 - **Bandcamp** : au prix Shopify, sans commission (les prix Bandcamp sont majorés pour la compenser), taxes exclues.
 - **Page Matei** (menu → Matei) : son ardoise complète. Dû = départ + vinyles + synchros ; moins les versements
@@ -192,7 +199,8 @@ avec les variables de `.env.local`.
 | `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API Keys → clé secrète (`sb_secret_…`), ou l'ancienne `service_role` |
 | `SHOPIFY_WEBHOOK_SECRET` | la clé de signature des webhooks (voir ci-dessous) |
 | `SUMUP_API_KEY` | SumUp → Profil → Développeurs → clé API secrète (`sup_sk_…`) |
-| `CRON_SECRET` | n'importe quelle longue chaîne aléatoire : protège l'import automatique SumUp |
+| `CRON_SECRET` | n'importe quelle longue chaîne aléatoire : protège les imports automatiques SumUp et Gumroad |
+| `GUMROAD_ACCESS_TOKEN` | Gumroad → Settings → Advanced → Applications → « Generate access token » (type Sensitive sur Vercel) |
 | `SHOPIFY_ADMIN_TOKEN` *(facultatif)* | jeton Admin API (`shpat_…`), ou `SHOPIFY_CLIENT_ID` + `SHOPIFY_CLIENT_SECRET` d'une app du Dev Dashboard : import de l'historique des commandes et envoi du stock vers Shopify (droits `read_orders`, `read_products`, `read_inventory`, `write_inventory`, `read_locations`) |
 
 ### Webhook Shopify

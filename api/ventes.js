@@ -5,6 +5,7 @@ import { checkPassword, sessionCookie, logoutCookie, isLoggedIn } from './_lib/a
 import { db, q, products as loadProducts, setting, feeFor, recordSale, setStatus } from './_lib/db.js';
 import { adminConfigured, ordersSince, syncOrder, pushStock } from './_lib/shopify.js';
 import { sumupConfigured, syncSumup, sumupMessage } from './_lib/sumup.js';
+import { gumroadConfigured, syncGumroad, gumroadMessage } from './_lib/gumroad.js';
 import { applyPatches } from './_lib/patches.js';
 import { norm } from './_lib/match.js';
 import { vapid, subscribe, unsubscribe, subscribers, notify, saleMessage } from './_lib/push.js';
@@ -88,6 +89,7 @@ const actions = {
         shopifyWebhook: !!process.env.SHOPIFY_WEBHOOK_SECRET,
         shopifyAdmin: adminConfigured(),
         sumup: sumupConfigured(),
+        gumroad: gumroadConfigured(),
       },
     };
   },
@@ -286,6 +288,13 @@ const actions = {
     if (!sumupConfigured()) throw new Error('SUMUP_API_KEY n’est pas configurée');
     const out = await syncSumup({ since: b.since });
     if (out.created) await notify(sumupMessage(out), { exceptDevice: b.device });
+    return out;
+  },
+
+  async 'sync-gumroad'(b) {
+    if (!gumroadConfigured()) throw new Error('GUMROAD_ACCESS_TOKEN n’est pas configurée');
+    const out = await syncGumroad({ since: b.since });
+    if (out.created) await notify(gumroadMessage(out), { exceptDevice: b.device });
     return out;
   },
 

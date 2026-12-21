@@ -13,7 +13,7 @@ import { Field, MoneyInput } from '@/components/field'
 import { Keys } from '@/components/shortcut'
 import { api, dropQueued } from '@/lib/api'
 import { useStore } from '@/lib/store'
-import { useTonight, isPack, LIVE, LOW_STOCK } from '@/lib/derived'
+import { useTonight, isPack, isDigital, LIVE, LOW_STOCK } from '@/lib/derived'
 import { fmt, fromCents, localInput, toCents } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -135,7 +135,7 @@ export function SaleDialog({ onClose }) {
                       </div>
                       <button type="button" className="min-w-0 flex-1 self-stretch py-1 text-left text-sm leading-snug" onClick={() => step(p.id, 1)}>
                         <span className="line-clamp-2">{p.name}</span>
-                        {!isPack(p) && <Left stock={p.stock} n={n} />}
+                        {!isPack(p) && !isDigital(p) && <Left stock={p.stock} n={n} />}
                       </button>
                       <MoneyInput className="w-20 shrink-0 sm:w-24" value={price[p.id]} onChange={(e) => setPrice((x) => ({ ...x, [p.id]: e.target.value }))} aria-label={`Prix ${p.name}`} />
                     </li>

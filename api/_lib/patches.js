@@ -93,6 +93,31 @@ const PATCHES = [
       return 'appliquée';
     },
   },
+  {
+    // Plugin Gate Away (21 déc. 2026), vendu sur Gumroad (import api/_lib/gumroad.js). Produit numérique : catégorie
+    // « plugin », sans stock ni coût par exemplaire. 100 € de frais engagés : « Encore N à vendre » jusqu'à ce qu'ils
+    // soient remboursés. Les noms Gumroad (titre du produit, lien court) servent d'alias pour rattacher les ventes.
+    // Le canal « gumroad » demande supabase/migrations/20261221000000_gumroad.sql (contrainte sur merch_sales.channel).
+    id: '2026-12-21-gate-away',
+    async run() {
+      const aliases = ['GATE AWAY by Obsimo - Rhythmic Gate Plugin (VST3/AU)', 'gateaway', 'Gate Away'];
+      const found = await q(db().from('merch_products').select('id, sumup_names').ilike('name', '%gate away%').limit(1));
+      const id = found[0]?.id || 'gate-away';
+      const row = { category: 'plugin', price_cents: 1500, cost_cents: 0, investment_cents: 10000, royalty_cents: null, royalty_after_units: 0 };
+      if (found[0]) {
+        const names = [...new Set([...(found[0].sumup_names || []), ...aliases])];
+        await update(id, { ...row, sumup_names: names });
+      } else {
+        await q(db().from('merch_products').insert({ id, name: 'Plugin / Gate Away', ...row, sumup_names: aliases, sort: 90 }));
+      }
+      const costs = (await setting('costs')) || {};
+      costs[id] = { ...costs[id], items: [{ label: 'Frais engagés', amount_cents: 10000 }], made: null };
+      await set('costs', costs);
+      // ventes déjà importées avant ce patch (nom inconnu à ce moment-là) : rattachées maintenant
+      for (const lbl of aliases) await q(db().rpc('merch_assign_label', { lbl, pid: id }));
+      return 'appliquée';
+    },
+  },
 ];
 
 // À appeler avant de lire les données. Rapide quand tout est déjà fait (une seule requête).

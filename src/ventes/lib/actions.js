@@ -8,6 +8,9 @@ const s = (n, one, many) => `${n} ${n > 1 ? many : one}`
 export const syncSumup = (since) => api('sync-sumup', since ? { since } : {})
 export const sumupMessage = (o) => `SumUp : ${s(o.created, 'nouvelle vente', 'nouvelles ventes')}${o.updated ? `, ${s(o.updated, 'mise à jour', 'mises à jour')}` : ''}`
 
+export const syncGumroad = (since) => api('sync-gumroad', since ? { since } : {})
+export const gumroadMessage = (o) => `Gumroad : ${s(o.created, 'nouvelle vente', 'nouvelles ventes')}${o.updated ? `, ${s(o.updated, 'mise à jour', 'mises à jour')}` : ''}`
+
 export const syncShopify = (since) => api('sync-shopify', { since })
 export const shopifyMessage = (o) => `Shopify : ${s(o.created, 'commande importée', 'commandes importées')}, ${s(o.updated, 'mise à jour', 'mises à jour')}`
 

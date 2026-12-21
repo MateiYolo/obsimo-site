@@ -148,12 +148,19 @@
     },
     "api/cron/sumup.js": {
       "maxDuration": 300
+    },
+    "api/cron/gumroad.js": {
+      "maxDuration": 300
     }
   },
   "crons": [
     {
       "path": "/api/cron/sumup",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/gumroad",
+      "schedule": "15 7 * * *"
     }
   ]
 }

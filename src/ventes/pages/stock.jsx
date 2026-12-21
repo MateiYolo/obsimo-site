@@ -14,7 +14,7 @@ import { Hint } from '@/components/shortcut'
 import { api } from '@/lib/api'
 import { useStore } from '@/lib/store'
 import { useUI } from '@/lib/ui'
-import { isPack, LOW_STOCK, useRoyalties } from '@/lib/derived'
+import { isPack, isDigital, LOW_STOCK, useRoyalties } from '@/lib/derived'
 import { payback, byProfit } from '@/calc.js'
 import { usePref } from '@/lib/prefs'
 import { pushStock, pushMessage } from '@/lib/actions'
@@ -35,7 +35,7 @@ export function Stock() {
   const physical = useMemo(
     () =>
       d.products
-        .filter((p) => !isPack(p))
+        .filter((p) => !isPack(p) && !isDigital(p))
         .sort((a, b) => {
           const ga = groups.get(a.id)
           const gb = groups.get(b.id)

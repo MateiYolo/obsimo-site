@@ -14,7 +14,7 @@ import { CHANNELS } from '@/calc.js'
 import { api } from '@/lib/api'
 import { useStore } from '@/lib/store'
 import { useUI } from '@/lib/ui'
-import { syncShopify, shopifyMessage, syncSumup, sumupMessage } from '@/lib/actions'
+import { syncShopify, shopifyMessage, syncSumup, sumupMessage, syncGumroad, gumroadMessage } from '@/lib/actions'
 import { PAGES } from '@/lib/nav'
 import { PushCard } from '@/components/push-card'
 import { fromCents, toCents, dateMedium } from '@/lib/format'
@@ -34,7 +34,7 @@ export function Settings() {
       <Card className="gap-0 py-0">
         <CardHeader className="border-b py-5">
           <CardTitle className="text-sm font-medium">Connexions</CardTitle>
-          <CardDescription className="text-xs">Les ventes du site et de la caisse arrivent toutes seules.</CardDescription>
+          <CardDescription className="text-xs">Les ventes du site, de la caisse et de Gumroad arrivent toutes seules.</CardDescription>
         </CardHeader>
         <CardContent className="divide-y px-0">
           <Integration channel="shopify" title="Shopify · ventes du site en direct" on={i.shopifyWebhook} detail="Webhooks « Paiement de commande » et « Mise à jour de commande » vers /api/webhooks/shopify." />
@@ -43,6 +43,9 @@ export function Settings() {
           </Integration>
           <Integration channel="sumup" title="SumUp · caisse des concerts" on={i.sumup} detail={i.sumup ? 'Import automatique tous les matins. Réimporter depuis une date :' : 'Clé API SumUp (SUMUP_API_KEY).'}>
             {i.sumup && <SinceForm label="Réimporter" onRun={(since) => run(() => syncSumup(since), sumupMessage)} />}
+          </Integration>
+          <Integration channel="gumroad" title="Gumroad · plugin Gate Away" on={i.gumroad} detail={i.gumroad ? 'Import automatique tous les matins. Réimporter depuis une date :' : 'Jeton Gumroad (GUMROAD_ACCESS_TOKEN).'}>
+            {i.gumroad && <SinceForm label="Réimporter" onRun={(since) => run(() => syncGumroad(since), gumroadMessage)} />}
           </Integration>
         </CardContent>
       </Card>

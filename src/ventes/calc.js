@@ -16,10 +16,11 @@ export const SERIES = [
   { key: 'live', label: 'Concerts', channels: ['sumup', 'cash'] },
   { key: 'bandcamp', label: 'Bandcamp', channels: ['bandcamp'] },
   { key: 'wholesale', label: 'Disquaires', channels: ['wholesale'] },
+  { key: 'gumroad', label: 'Gumroad', channels: ['gumroad'] },
   { key: 'other', label: 'Autre', channels: ['other'] },
 ];
 // couleur de chaque série (variables du thème, voir index.css)
-export const SERIES_COLOR = { shopify: 'var(--chart-1)', live: 'var(--chart-2)', bandcamp: 'var(--chart-3)', wholesale: 'var(--chart-5)', other: 'var(--chart-4)' };
+export const SERIES_COLOR = { shopify: 'var(--chart-1)', live: 'var(--chart-2)', bandcamp: 'var(--chart-3)', wholesale: 'var(--chart-5)', gumroad: 'var(--chart-6)', other: 'var(--chart-4)' };
 export const seriesOf = (channel) => SERIES.find((s) => s.channels.includes(channel))?.key || 'other';
 
 export const CHANNELS = {
@@ -28,6 +29,7 @@ export const CHANNELS = {
   cash: 'Concert (espèces)',
   bandcamp: 'Bandcamp',
   wholesale: 'Disquaire',
+  gumroad: 'Gumroad (plugin)',
   other: 'Autre',
 };
 

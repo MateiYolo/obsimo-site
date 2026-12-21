@@ -16,7 +16,7 @@ import { payback } from '@/calc.js'
 import { api, dropQueued } from '@/lib/api'
 import { useData, useStore } from '@/lib/store'
 import { useUI } from '@/lib/ui'
-import { useRoyalties } from '@/lib/derived'
+import { useRoyalties, isDigital } from '@/lib/derived'
 import { fmt, fromCents, localInput, num, plural, toCents } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -39,7 +39,7 @@ export function ProductPanel({ id, tab: initial = 'sell', onClose }) {
         <SheetHeader className="border-b p-5 pb-4">
           <SheetTitle className="pr-8 text-lg leading-snug">{p.name}</SheetTitle>
           <SheetDescription className="num">
-            {p.stock > 0 ? `${num.format(p.stock)} en stock` : p.stock < 0 ? `${num.format(-p.stock)} précommandes à envoyer` : 'plus de stock'}
+            {isDigital(p) ? 'Numérique, sans stock' : p.stock > 0 ? `${num.format(p.stock)} en stock` : p.stock < 0 ? `${num.format(-p.stock)} précommandes à envoyer` : 'plus de stock'}
             {p.price_cents != null && ` · ${fmt(p.price_cents)} pièce`}
           </SheetDescription>
           <Potential p={p} />
@@ -137,7 +137,7 @@ function Sell({ p, onDone }) {
   return (
     <form onSubmit={submit}>
       <div className="space-y-5 p-5">
-        <Stepper value={qty} onChange={setQty} max={p.components.length ? null : p.stock} />
+        <Stepper value={qty} onChange={setQty} max={p.components.length || isDigital(p) ? null : p.stock} />
         <ToggleGroup type="single" variant="outline" value={how} onValueChange={(v) => v && setHow(v)} className="w-full">
           <ToggleGroupItem value="cash" className="flex-1 text-[13px] data-[state=on]:bg-accent data-[state=on]:text-foreground">
             Espèces
@@ -187,6 +187,7 @@ function Give({ p, onDone }) {
   }
 
   if (p.components.length) return <p className="p-5 text-sm text-muted-foreground">Un pack ne se donne pas tel quel : donne plutôt chacun des produits qu’il contient.</p>
+  if (isDigital(p)) return <p className="p-5 text-sm text-muted-foreground">Un plugin n’a pas de stock : rien à noter pour un don (une licence offerte ne coûte rien).</p>
 
   return (
     <form onSubmit={submit}>
