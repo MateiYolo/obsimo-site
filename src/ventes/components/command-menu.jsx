@@ -8,8 +8,8 @@ import { NAV, PAGES } from '@/lib/nav'
 import { navigate } from '@/lib/router'
 import { useStore } from '@/lib/store'
 import { useUI } from '@/lib/ui'
-import { usePeriod } from '@/lib/derived'
-import { downloadCsv, syncSumup, sumupMessage } from '@/lib/actions'
+import { usePeriod, isDigital } from '@/lib/derived'
+import { downloadCsv, syncSumup, sumupMessage, syncGumroad, gumroadMessage } from '@/lib/actions'
 import { fmt, dateShort } from '@/lib/format'
 import { metrics } from '@/calc.js'
 
@@ -49,6 +49,11 @@ export function CommandMenu() {
               <RefreshCw /> Synchroniser SumUp
             </CommandItem>
           )}
+          {d.integrations.gumroad && (
+            <CommandItem onSelect={go(() => run(() => syncGumroad(), gumroadMessage))}>
+              <RefreshCw /> Synchroniser Gumroad
+            </CommandItem>
+          )}
           <CommandItem onSelect={go(() => downloadCsv(`obsimo-ventes-${p.period}.csv`, p.sales, d.products))}>
             <Download /> Exporter les ventes en CSV <span className="text-muted-foreground">· {p.label}</span>
           </CommandItem>
@@ -75,7 +80,7 @@ export function CommandMenu() {
           {d.products.map((x) => (
             <CommandItem key={x.id} value={`produit ${x.name} ${x.sumup_names.join(' ')}`} onSelect={go(() => open('product', { id: x.id }))}>
               <Package /> {x.name}
-              {!x.components.length && <span className="num ml-auto text-xs text-muted-foreground">{x.stock} en stock</span>}
+              {!x.components.length && !isDigital(x) && <span className="num ml-auto text-xs text-muted-foreground">{x.stock} en stock</span>}
             </CommandItem>
           ))}
         </CommandGroup>

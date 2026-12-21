@@ -1,6 +1,6 @@
 // Canaux de vente : pastille de couleur (celle du graphique), icône et libellé court.
 
-import { Globe, Ticket, Banknote, Disc3, Store, Shapes } from 'lucide-react'
+import { Globe, Ticket, Banknote, Disc3, Store, Shapes, AudioWaveform } from 'lucide-react'
 import { SERIES_COLOR, seriesOf } from '@/calc.js'
 import { cn } from '@/lib/utils'
 
@@ -10,6 +10,7 @@ export const CHANNEL_META = {
   cash: { label: 'Espèces', long: 'Concert · espèces', icon: Banknote },
   bandcamp: { label: 'Bandcamp', long: 'Bandcamp', icon: Disc3 },
   wholesale: { label: 'Disquaire', long: 'Disquaire (vente en gros)', icon: Store },
+  gumroad: { label: 'Gumroad', long: 'Gumroad (plugin)', icon: AudioWaveform },
   other: { label: 'Autre', long: 'Autre', icon: Shapes },
 }
 

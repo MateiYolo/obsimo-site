@@ -14,7 +14,7 @@ import { byBucket, metrics, payback, rangeOf } from '@/calc.js'
 import { Last30 } from '@/components/last-30'
 import { useData } from '@/lib/store'
 import { useUI } from '@/lib/ui'
-import { useRoyalties, useTodo, useTonight } from '@/lib/derived'
+import { useRoyalties, useTodo, useTonight, isDigital } from '@/lib/derived'
 import { href } from '@/lib/router'
 import { PAGES } from '@/lib/nav'
 import { fmt, num, plural, dateShort, time } from '@/lib/format'
@@ -112,7 +112,7 @@ function Payback() {
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
               {!g.cost ? `${plural(g.units, 'vendu')}, sans frais : tout est du bonus` : g.repaid ? `${fmt(g.cost, true)} de frais remboursés` : `${fmt(g.revenue, true)} rentrés sur ${fmt(g.cost, true)} de frais`}
-              {g.product.active && (g.stock > 0 ? ` · ${num.format(g.stock)} en stock` : g.stock < 0 ? ` · ${num.format(-g.stock)} à envoyer (précommandes)` : ' · plus de stock')}
+              {g.product.active && !isDigital(g.product) && (g.stock > 0 ? ` · ${num.format(g.stock)} en stock` : g.stock < 0 ? ` · ${num.format(-g.stock)} à envoyer (précommandes)` : ' · plus de stock')}
             </p>
           </button>
             {g.product.active && (

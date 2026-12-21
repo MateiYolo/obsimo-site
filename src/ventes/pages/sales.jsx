@@ -25,7 +25,7 @@ import { useUI } from '@/lib/ui'
 import { usePeriod } from '@/lib/derived'
 import { useRoute } from '@/lib/router'
 import { useHotkeys } from '@/lib/hotkeys'
-import { downloadCsv, syncSumup, sumupMessage } from '@/lib/actions'
+import { downloadCsv, syncSumup, sumupMessage, syncGumroad, gumroadMessage } from '@/lib/actions'
 import { PAGES } from '@/lib/nav'
 import { fmt, time, dayLabel, num } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -103,9 +103,20 @@ export function Sales() {
       actions={
         <>
           {!night && <PeriodSelect />}
-          {d.integrations.sumup && (
-            <Hint label="Importer les dernières ventes SumUp">
-              <Button variant="ghost" size="icon-sm" className="text-muted-foreground" onClick={(e) => run(() => syncSumup(), sumupMessage)} aria-label="Synchroniser SumUp">
+          {(d.integrations.sumup || d.integrations.gumroad) && (
+            <Hint label={`Importer les dernières ventes ${[d.integrations.sumup && 'SumUp', d.integrations.gumroad && 'Gumroad'].filter(Boolean).join(' et ')}`}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground"
+                onClick={() =>
+                  run(
+                    async () => [d.integrations.sumup && sumupMessage(await syncSumup()), d.integrations.gumroad && gumroadMessage(await syncGumroad())].filter(Boolean),
+                    (msgs) => msgs.join(' · '),
+                  )
+                }
+                aria-label="Importer les dernières ventes"
+              >
                 <RefreshCw />
               </Button>
             </Hint>

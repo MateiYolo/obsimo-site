@@ -7,6 +7,9 @@ import { monthOf, rangeOf, inRange, unmapped, PRESETS, nightOf, byNight, royalti
 
 export const LOW_STOCK = 5
 export const isPack = (p) => p.components.length > 0
+// produit numérique (plugin vendu sur Gumroad) : pas de stock, rien à envoyer, ne se donne pas
+export const DIGITAL = 'plugin'
+export const isDigital = (p) => p?.category === DIGITAL
 
 // [valeur, libellé, libellé court] : les raccourcis puis chaque année où il y a eu des ventes
 export function periodOptions(sales) {
@@ -50,7 +53,7 @@ export function useTodo() {
   return useMemo(() => {
     if (!d) return { unmapped: [], noCost: [], stock: [], count: 0 }
     const sold = new Set(d.sales.flatMap((s) => s.lines.map((l) => l.product_id)))
-    const physical = d.products.filter((p) => p.active && !isPack(p))
+    const physical = d.products.filter((p) => p.active && !isPack(p) && !isDigital(p))
     const out = {
       unmapped: unmapped(d.sales),
       noCost: physical.filter((p) => p.cost_cents == null),

@@ -16,8 +16,9 @@ import { useUI } from '@/lib/ui'
 import { fmt, fromCents, toCents, num, dayLabel } from '@/lib/format'
 import { metrics, SERIES, SERIES_COLOR, seriesOf, nightOf } from '@/calc.js'
 import { ChannelDot } from '@/components/channel'
+import { isDigital } from '@/lib/derived'
 
-const CATEGORIES = ['vinyle', 'merch', 'sauce', 'textile', 'autre']
+const CATEGORIES = ['vinyle', 'merch', 'sauce', 'textile', 'plugin', 'autre']
 const EMPTY = { name: '', category: 'merch', price_cents: null, cost_cents: null, investment_cents: null, royalty_cents: null, royalty_after_units: 0, sumup_names: [], shopify_handles: [], components: [], active: true }
 
 // Saisie de plusieurs valeurs : Entrée ou virgule ajoute une étiquette, retour arrière retire la dernière.
@@ -277,7 +278,7 @@ export function ProductSheet({ id, onClose }) {
                 {[
                   ['Vendus (total)', num.format(stats.qty)],
                   ['CA (total)', fmt(stats.revenue, true)],
-                  [p.components.length ? 'Stock' : 'En stock', p.components.length ? '—' : num.format(p.stock)],
+                  [p.components.length || isDigital(p) ? 'Stock' : 'En stock', p.components.length || isDigital(p) ? '—' : num.format(p.stock)],
                 ].map(([k, v]) => (
                   <div key={k} className="bg-background px-3 py-2">
                     <dt className="text-xs text-muted-foreground">{k}</dt>

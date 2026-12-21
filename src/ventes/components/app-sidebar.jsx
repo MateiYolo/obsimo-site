@@ -30,7 +30,7 @@ import { href, useRoute } from '@/lib/router'
 import { useStore } from '@/lib/store'
 import { useUI } from '@/lib/ui'
 import { useTodo } from '@/lib/derived'
-import { syncSumup, sumupMessage } from '@/lib/actions'
+import { syncSumup, sumupMessage, syncGumroad, gumroadMessage } from '@/lib/actions'
 
 export function AppSidebar() {
   const { page } = useRoute()
@@ -127,6 +127,21 @@ export function AppSidebar() {
                     const b = e.currentTarget
                     b.disabled = true
                     run(() => syncSumup(), sumupMessage).finally(() => (b.disabled = false))
+                  }}
+                >
+                  <RefreshCw className="size-3" /> Synchro
+                </button>
+              )}
+            </div>
+            <div className="flex items-center justify-between">
+              <Integration on={data.integrations.gumroad} label="Gumroad" />
+              {data.integrations.gumroad && (
+                <button
+                  className="inline-flex items-center gap-1 rounded px-1 hover:text-foreground pointer-coarse:-my-3 pointer-coarse:px-2 pointer-coarse:py-3"
+                  onClick={(e) => {
+                    const b = e.currentTarget
+                    b.disabled = true
+                    run(() => syncGumroad(), gumroadMessage).finally(() => (b.disabled = false))
                   }}
                 >
                   <RefreshCw className="size-3" /> Synchro

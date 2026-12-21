@@ -9,7 +9,7 @@ import { FormDialog } from './form-dialog'
 import { api } from '@/lib/api'
 import { useStore } from '@/lib/store'
 import { localInput } from '@/lib/format'
-import { isPack } from '@/lib/derived'
+import { isPack, isDigital } from '@/lib/derived'
 import { toast } from 'sonner'
 
 const KINDS = {
@@ -20,7 +20,7 @@ const KINDS = {
 
 export function MoveDialog({ id, reason: initial = 'restock', onClose }) {
   const { data: d, run } = useStore()
-  const physical = d.products.filter((p) => !isPack(p) && p.active)
+  const physical = d.products.filter((p) => !isPack(p) && !isDigital(p) && p.active)
   const [productId, setProductId] = useState(id || physical[0]?.id)
   const [kind, setKind] = useState(initial === 'loss' ? 'gift' : initial)
   const [out, setOut] = useState(initial === 'loss' ? 'loss' : 'gift')
