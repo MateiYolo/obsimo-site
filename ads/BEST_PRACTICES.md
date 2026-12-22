@@ -92,3 +92,13 @@ Un lien par vidéo, avec l'identifiant de la pub dans `utm_content` :
 
 `utm_medium` : `paid` pour une pub, `organic` pour un post. `utm_source` : `tiktok` ou `instagram`.
 Les ventes se lisent dans Gumroad ; elles ne sont pas reliées automatiquement à une vidéo.
+
+## Angle « le producteur derrière le morceau »
+
+- Ouvrir sur le passage le plus connu d'un morceau d'Obsimo, avec le nombre d'écoutes affiché, puis montrer le plugin.
+- Ne dire « fait avec Gate Away » que si le plugin est vraiment dans le morceau. Sinon : « le producteur de X a créé un
+  plugin » ou « je refais mon morceau avec mon plugin ».
+- Dire que c'est son plugin : c'est plus crédible, et la pub reste transparente.
+- Chiffre d'écoutes exact et vérifiable sur Spotify le jour de la mise en ligne.
+- Vérifier les droits pub du morceau : label, distributeur, coauteurs, samples.
+- Prix : pas de fausse promo. Une réduction doit partir d'un prix réellement pratiqué.
