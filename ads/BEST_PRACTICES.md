@@ -63,3 +63,14 @@ Structure d'environ 15 s :
   nos pubs entre elles. [Source](https://billo.app/blog/hook-rate/)
 - Ensuite : coût par essai de la démo, puis coût par vente. À partir de 15 € la vente, la marge est faible.
 - Ventes : Gumroad accepte le pixel Meta. [Source](https://gumroad.com/help/article/174-third-party-analytics)
+
+## Premier test payant avec un petit budget
+
+- D'abord TikTok gratuit, pour ne payer que 2 ou 3 vidéos déjà choisies.
+- Une seule plateforme et un seul groupe de pubs : couper un petit budget en deux empêche de conclure.
+- Seuil de rentabilité = coût du clic / prix de vente. À 0,40 € le clic et 15 € la vente : 2,7 %, soit 1 vente pour
+  37 clics, hors frais Gumroad.
+- 0 vente sur 300 clics : le vrai taux est très probablement sous 1 %, donc non rentable tel quel.
+- Quelques ventes ne donnent pas un taux précis : regarder aussi la part de visiteurs qui lancent la démo et qui
+  cliquent sur « Buy ».
+- Avant de payer : mesurer clic sur la pub, lecture de la démo, clic sur « Buy » et vente. Un lien UTM par vidéo.
