@@ -109,14 +109,24 @@ html,body{margin:0;background:var(--page);color:var(--ink);font-family:"Space Mo
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style><script defer src="https://cloud.umami.is/script.js" data-website-id="1d9c38e3-5698-4786-ab14-2f679701b935" data-domains="obsimo.com,www.obsimo.com"></script>
 </head><body>
+<script>// Umami events for the ads, each counted once per visit of the page. Never blocks the page if Umami is missing or blocked.
+const gaSeen = new Set();
+function gaTrack(name, data) {
+  if (gaSeen.has(name)) return;
+  try { if (window.umami) { gaSeen.add(name); Promise.resolve(umami.track(name, data)).catch(() => {}); } } catch (e) {}
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[data-buy]');
+  if (a) gaTrack('gateaway-buy-click', { button: a.dataset.buy });
+});</script>
 <div class="lp">
- <div class="lp-top"><a href="/">OBSIMO</a><a href="https://obsimo.gumroad.com/l/gateaway">BUY →</a></div>
+ <div class="lp-top"><a href="/">OBSIMO</a><a data-buy="top" href="https://obsimo.gumroad.com/l/gateaway">BUY →</a></div>
  <header class="lp-hero">
   <div class="lp-kick">AUDIO PLUGIN · VST3 / AU · macOS</div>
   <h1>GATE AWAY</h1>
   <p class="tag">Turn any rhythm into a gate.</p>
   <p class="sub">Drop a rhythmic sample in. Gate Away keeps only its groove and gates your track with it, locked to your DAW's tempo.<br>Try it right here, then take it home.</p>
-  <div class="lp-cta"><a class="lp-buy" href="https://obsimo.gumroad.com/l/gateaway">BUY GATE AWAY</a><span class="lp-price">Pay what you want, from €15</span><button class="lp-watch" id="lp-watch">▶ Watch the video</button></div>
+  <div class="lp-cta"><a class="lp-buy" data-buy="hero" href="https://obsimo.gumroad.com/l/gateaway">BUY GATE AWAY</a><span class="lp-price">Pay what you want, from €15</span><button class="lp-watch" id="lp-watch">▶ Watch the video</button></div>
  </header>
 </div>
 <div class="ga-wrap" id="try">
@@ -138,7 +148,7 @@ html,body{margin:0;background:var(--page);color:var(--ink);font-family:"Space Mo
 </div>
 <div class="lp-modal" id="lp-modal" hidden><div class="lp-mbox"><button class="lp-x" id="lp-x" aria-label="Close">×</button><video id="lp-vid" src="gate-away-video.mp4" poster="video-poster.jpg" controls playsinline preload="none"></video></div></div>
 <script>(()=>{const m=document.getElementById('lp-modal'),v=document.getElementById('lp-vid');
-const open=()=>{m.hidden=false;v.play().catch(()=>{})},close=()=>{v.pause();m.hidden=true};
+const open=()=>{gaTrack('gateaway-video-open');m.hidden=false;v.play().catch(()=>{})},close=()=>{v.pause();m.hidden=true};
 document.getElementById('lp-watch').onclick=open;document.getElementById('lp-x').onclick=close;
 m.onclick=e=>{if(e.target===m)close()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.hidden)close()});})();</script>
 <div class="lp">
@@ -161,7 +171,7 @@ m.onclick=e=>{if(e.target===m)close()};document.addEventListener('keydown',e=>{i
   <li>If macOS blocks it: System Settings → Privacy &amp; Security → Open Anyway.</li>
   <li>Rescan plugins in your DAW.</li></ol><p style="margin-top:10px">Full steps are in the READ ME included with the download.</p></div></section>
  <div class="lp-end">
-  <a class="lp-buy" href="https://obsimo.gumroad.com/l/gateaway">BUY GATE AWAY — FROM €15</a>
+  <a class="lp-buy" data-buy="bottom" href="https://obsimo.gumroad.com/l/gateaway">BUY GATE AWAY — FROM €15</a>
   <p>Made by Obsimo, independent electronic artist from Paris.<br><a class="inl" href="/link">obsimo.com/link</a></p>
  </div>
 </div>
@@ -1005,6 +1015,7 @@ async function start() {
   node.port.postMessage({ bpm: s.bpm, t0 });
   gateSrc.start(t0); bedSrc.start(t0);
   playing = true; render();
+  gaTrack('gateaway-demo-play');
 }
 function stopSong(silent) {
   for (const s of [gateSrc, bedSrc]) if (s) { try { s.stop(); } catch (e) {} s.disconnect(); }
@@ -1029,6 +1040,7 @@ async function useLoop(i) {
   loopIdx = i;
   GateApp.loadBuffer(b, DRUM_LOOPS[i].name);
   render();
+  gaTrack('gateaway-demo-loop', { loop: DRUM_LOOPS[i].name });
 }
 
 function render() {
