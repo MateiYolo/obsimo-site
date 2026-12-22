@@ -74,3 +74,21 @@ Structure d'environ 15 s :
 - Quelques ventes ne donnent pas un taux précis : regarder aussi la part de visiteurs qui lancent la démo et qui
   cliquent sur « Buy ».
 - Avant de payer : mesurer clic sur la pub, lecture de la démo, clic sur « Buy » et vente. Un lien UTM par vidéo.
+
+## Suivi avec Umami
+
+Événements de la page `/gateaway/`, comptés une fois par chargement de page, sur obsimo.com uniquement :
+
+| Événement | Quand |
+|---|---|
+| `gateaway-demo-play` | le son de la démo démarre |
+| `gateaway-demo-loop` | une boucle est chargée dans le plugin (`loop`) |
+| `gateaway-video-open` | la vidéo est ouverte |
+| `gateaway-buy-click` | clic vers Gumroad (`button` : `top`, `hero` ou `bottom`) |
+
+Un lien par vidéo, avec l'identifiant de la pub dans `utm_content` :
+
+    https://www.obsimo.com/gateaway/?utm_source=tiktok&utm_medium=paid&utm_campaign=test1&utm_content=bypass-a
+
+`utm_medium` : `paid` pour une pub, `organic` pour un post. `utm_source` : `tiktok` ou `instagram`.
+Les ventes se lisent dans Gumroad ; elles ne sont pas reliées automatiquement à une vidéo.
