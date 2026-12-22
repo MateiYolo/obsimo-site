@@ -1,0 +1,51 @@
+# Ce qui fait une bonne pub Gate Away
+
+Étude de décembre 2026, à partir de résumés de recherche web (articles non lus en entier). Ce sont des pistes à tester,
+pas des preuves. Rien de fiable trouvé sur les pubs de plugins audio en particulier, ni sur le rythme des coupes.
+
+## Constats sourcés
+
+L'étude Meta/Toluna porte sur une centaine de pubs Reels. Les multiplicateurs sont des chances d'être dans le top 20 %
+en intention d'achat : des corrélations, pas des ventes. [Source](https://ppc.land/meta-and-toluna-study-finds-emojis-lift-reels-purchase-intent-2-5x/)
+
+- Marque et message principal dans les 5 premières secondes : 1,7×
+- Dire ce que fait le produit et ce qu'il a d'unique : 5,3×
+- Montrer le produit plusieurs fois (pubs de conversion) : 2,7×
+- Vraies personnes et situations familières, plutôt qu'un contenu abstrait : 1,5×
+- Accroche visuelle et sonore à la fois : 1,5×
+- Voix + musique : 2,1×
+
+Autres :
+- Changer seulement l'accroche est une itération, pas un nouveau concept : varier l'idée, l'image et le format.
+  [Source](https://jfrost.co/meta-ad-creative-best-practices/)
+- Textes dans la zone sûre des Reels : rien d'important dans les 14 % du haut ni les 35 % du bas
+  (ici : entre y = 270 et y = 1248). À vérifier dans Ads Manager.
+
+## Nos choix (à valider par les tests)
+
+Structure d'environ 15 s :
+1. 0-2 s : la prod qui claque, interface et nom du plugin visibles
+2. 2-5 s : plugin coupé, le son redevient plat
+3. 5-10 s : on glisse une boucle de batterie, ça repart
+4. 10-15 s : une phrase claire, puis « Try it in your browser »
+
+- Concepts : plugin on/off en pleine prod ; 1 son, 5 grooves ; démo filmée au téléphone dans Ableton
+- Avant/après honnête : le vrai moteur, le même gain sur toute la vidéo, jamais de triche sur le volume
+- Dire « macOS » dans la pub, pour ne pas payer des clics Windows
+- N'utiliser que des sons dont on a les droits pour de la pub
+
+## Tester sans publier sur le profil
+
+- **Pubs créées dans Ads Manager** (« dark posts ») : elles n'apparaissent pas sur le profil.
+  [Source](https://influee.co/blog/dark-post-on-instagram)
+- **Exclure les abonnés** : pas de bouton dédié, il faut créer une audience personnalisée à partir du compte Instagram
+  puis l'exclure. [Source](https://theautomate.ai/blog/meta-ads-exclusions/)
+- **Trial reels** : montrés d'abord aux non-abonnés, hors de la grille. Il faudrait 200 abonnés pour un compte pro, mais
+  les sources divergent ; un abonné peut quand même tomber dessus. [Source](https://outfeed.ai/blog/instagram-trial-reels/)
+
+## Lire les résultats
+
+- Hook rate = vues de 3 s / impressions. Moyenne d'environ 25 % selon Billo, les sources divergent : comparer surtout
+  nos pubs entre elles. [Source](https://billo.app/blog/hook-rate/)
+- Ensuite : coût par essai de la démo, puis coût par vente. À partir de 15 € la vente, la marge est faible.
+- Ventes : Gumroad accepte le pixel Meta. [Source](https://gumroad.com/help/article/174-third-party-analytics)
