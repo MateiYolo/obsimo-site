@@ -34,7 +34,21 @@ Structure d'environ 15 s :
 - Dire « macOS » dans la pub, pour ne pas payer des clics Windows
 - N'utiliser que des sons dont on a les droits pour de la pub
 
-## Tester sans publier sur le profil
+## TikTok pour tester, Instagram pour les gagnantes
+
+1. Publier toutes les variantes sur TikTok, un vrai concept différent à chaque fois.
+2. Sponsoriser les meilleures en **Spark Ads** : le post existant devient la pub et garde ses vues et ses likes. Minimum
+   annoncé : plus de 20 $ par jour et par groupe, 50 $ si on fixe un budget de campagne ; à vérifier dans TikTok Ads
+   Manager. [Source](https://reloop.so/blog/article/tiktok-spark-ads/)
+3. Lancer les gagnantes sur Instagram en pubs hors profil (section suivante).
+
+- Exporter depuis Remotion pour chaque plateforme : pas de filigrane TikTok sur Instagram, zones sûres différentes.
+- Accroche et promesse dans les 3 premières secondes. [Source](https://selzee.com/blog/tiktok-ads-best-practices)
+- Musique : seulement des sons dont Obsimo a tous les droits, publiés en son original. TikTok peut demander une
+  confirmation de droits. [Source](https://audiodrome.net/for-creators/music-for-tiktok-ads/)
+- Une vidéo qui marche sur TikTok est un bon signe, pas une garantie qu'elle vende sur Instagram.
+
+## Instagram : tester sans publier sur le profil
 
 - **Pubs créées dans Ads Manager** (« dark posts ») : elles n'apparaissent pas sur le profil.
   [Source](https://influee.co/blog/dark-post-on-instagram)
