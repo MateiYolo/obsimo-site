@@ -234,11 +234,9 @@ details[open]:not(.membres details) > summary::after { rotate: 45deg; }
 
 /* ---------- Connexion et atelier ---------- */
 .seuil { min-height: calc(100svh - var(--bandeau)); display: grid; grid-template-rows: 1fr auto; }
-.devanture { position: relative; display: grid; place-items: center; overflow: hidden; padding: 20px 0 58px; min-height: 330px; }
+.devanture { position: relative; display: grid; place-items: center; overflow: hidden; padding: 24px 0; min-height: 300px; }
 .devanture .soleil { --r: min(40vw, 22svh, 210px); }
 .devanture h1 { font-size: calc(var(--r) * .58); line-height: .92; }
-.devanture .foule { position: absolute; inset: auto 0 0; height: 84px; }
-.devanture .foule .tete { width: 98px; }
 .seuil form { background: var(--p); padding: 24px max(18px, calc(50vw - 220px)) max(28px, env(safe-area-inset-bottom)); display: grid; gap: 14px; animation: arrive .4s var(--rebond); }
 .accroche { font: 400 22px/1.15 var(--titre); text-wrap: balance; }
 .champ { display: grid; gap: 5px; align-content: start; }

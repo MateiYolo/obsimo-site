@@ -1,9 +1,6 @@
 import { useState } from 'react';
-import { Champ, Erreur, Foule, Soleil, useEnvoi } from '../commun.jsx';
+import { Champ, Erreur, Soleil, useEnvoi } from '../commun.jsx';
 import { api } from '../outils.js';
-
-const COMITE = [[4, 1, 0], [0, 0, 1], [2, 2, 2], [6, 3, 0], [3, 5, 3], [1, 1, 4], [5, 2, 0]]
-  .map(([type, couleur, yeux], id) => ({ id, monstre: { type, couleur, motif: 0, yeux, bouche: id % 5, pose: 0, acc: 0 } }));
 
 export function Connexion({ entrer }) {
   const [email, setEmail] = useState('');
@@ -24,7 +21,6 @@ export function Connexion({ entrer }) {
     <main className="seuil">
       <div className="devanture">
         <Soleil><h1>Pile<br />Poil</h1></Soleil>
-        <Foule joueurs={COMITE} palette={0} />
       </div>
       {!etape ? (
         <form key="mail" onSubmit={(e) => { e.preventDefault(); demande.lancer(); }}>
