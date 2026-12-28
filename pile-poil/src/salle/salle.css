@@ -96,3 +96,4 @@
 @media (min-width: 760px) { .pp-tag > span { font-size: 14px; } .pp-tag em { font-style: normal; max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
 .pp-tag b { font-size: 17px; } .pp-legende { min-height: 140px; } }
 @media (prefers-reduced-motion: reduce) { .pp *, .pp *::before { animation: none !important; transition: none !important; } }
+.pp-panne { padding: 40px 20px; font-weight: 700; text-align: center; }

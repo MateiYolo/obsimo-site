@@ -66,4 +66,4 @@ serrés seraient illisibles.
 - `moules/` : les monstres sculptés d'avance. Après une retouche de `anatomie.js` ou `pate.js` :
   `node src/salle/outils/cuire-moules.mjs`
 
-`pas(dt)` et `dessiner()`, renvoyés par les deux fonctions, servent à avancer l'animation à la main (tests, captures).
+`pas(dt)` et `dessiner()`, renvoyés par `creerPari` et `creerRevelation`, servent à avancer l'animation à la main (tests, captures).
