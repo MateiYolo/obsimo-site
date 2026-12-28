@@ -6,13 +6,14 @@ fonctions sans framework. La version actuelle est volontairement plate : remplac
 Page d'essai sans serveur ni compte : `npm run dev`, puis `/pile-poil/demo` (données inventées dans `demo.js`).
 
 ```js
-ouvrirPari(el, { concert, moi, valeur }, { surChange(pari), surValider(pari) })  → { detruire() }
+ouvrirPari(el, { concert, moi, valeur }, { surChange(pari), surValider(pari), surScelle() })  → { detruire() }
 ouvrirRevelation(el, { concert, vendus, complet, duree, moiId, joueurs, rumeurs }, { surFin() }) → { detruire() }
 ```
 
 `el` est vide et occupe tout l'écran sous l'en-tête (pari) ou tout l'écran (révélation). `surValider` renvoie une
 promesse : elle échoue si le serveur refuse (réseau, ou clôture passée entre-temps) avec un `message` à afficher tel
-quel, donc l'enveloppe ne se ferme qu'une fois la promesse tenue. Un pari peut être changé jusqu'à la clôture : `valeur`
+quel, donc l'enveloppe ne se ferme qu'une fois la promesse tenue. Appeler ensuite
+`surScelle` quand l'animation est finie : l'app passe à l'écran « pari posé ». Un pari peut être changé jusqu'à la clôture : `valeur`
 est alors le pari déjà enregistré. Après `surFin`, l'app affiche le tableau des points et le classement, avec un bouton
 pour rejouer.
 

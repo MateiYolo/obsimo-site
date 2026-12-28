@@ -5,7 +5,7 @@ import './salle.css';
 const RANGS = 10, COLS = 20;
 const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function ouvrirPari(el, { concert, valeur }, { surChange, surValider }) {
+export function ouvrirPari(el, { concert, valeur }, { surChange, surValider, surScelle }) {
   let pari = { montant: 0, complet: false, duree: null, ...valeur };
   let envoi = false, vivant = true;
   el.innerHTML = `
@@ -49,7 +49,7 @@ export function ouvrirPari(el, { concert, valeur }, { surChange, surValider }) {
     e.preventDefault();
     if (bouton.disabled) return;
     envoi = true; erreur.textContent = ''; montrer();
-    try { await surValider(pari); } catch (x) { if (vivant) erreur.textContent = x.message; }
+    try { await surValider(pari); surScelle?.(); } catch (x) { if (vivant) erreur.textContent = x.message; }
     envoi = false;
     if (vivant) montrer();
   };
