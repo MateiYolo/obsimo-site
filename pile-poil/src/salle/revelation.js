@@ -294,8 +294,6 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
         plein = g.complet && complet,
         pile = !plein && pilePoil(ecart, vendus),
         un = gagnants.length === 1,
-        // une égalité peut se jouer de part et d'autre du chiffre : même écart, mais pas tout à fait les mêmes points
-        gains = [...new Set(gagnants.map((a) => a.j.points))].map((x) => `+${nb(x)}`).join(' et '),
         distance = plein ? 'complet, avec la bonne durée' : ecart ? `à ${billets(ecart)} près` : 'au billet près';
       acteurs.forEach((a) => {
         a.moral = a.j.gagnant ? 0 : 0.35;
@@ -321,7 +319,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
               : gagnants.length === n
                 ? 'Tout le monde à égalité !'
                 : `${gagnants.length} à égalité !`,
-        `${pile || gagnants.length > 2 ? `${noms(gagnants)}, ` : ''}${distance}. ${gains}${un || gains.includes(' ') ? '' : ' chacun'}`,
+        `${pile || gagnants.length > 2 ? `${noms(gagnants)}, ` : ''}${distance}. +${nb(g.points)}${un ? '' : ' chacun'}`,
         true,
       );
       for (let i = 0; i < 3; i++) {

@@ -35,7 +35,7 @@ export function Classement({ moi }) {
             {devant && <p className="objectif">{devant.moyenne > mienne.moyenne ? <><strong>{pluriel(devant.moyenne - mienne.moyenne, 'point')}</strong> et tu rattrapes {devant.joueur.pseudo}.</> : <>Autant de points que {devant.joueur.pseudo}, qui a gagné plus souvent.</>}</p>}
             <details>
               <summary>Comment ça compte ?</summary>
-              <p>C’est la moyenne de tes paris, sur 1 000. Le plus proche de chaque concert gagne 100 points en plus, et en cas d’égalité chacun les prend. Tu peux rater un concert sur quatre, ensuite chaque oubli vaut 0. Il faut 5 paris dans le trimestre pour prétendre au trophée.</p>
+              <p>C’est la moyenne de tes paris, sur 1 000. Tout se joue en proportion : 10 billets d’écart coûtent cher dans un club, presque rien dans un Zénith. Le plus proche de chaque concert gagne 100 points en plus, et ceux qui ont dit le même chiffre les prennent chacun. Tu peux rater un concert sur quatre, ensuite chaque oubli vaut 0. Il faut 5 paris dans le trimestre pour prétendre au trophée.</p>
             </details>
           </div>
         </>
