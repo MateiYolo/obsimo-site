@@ -120,24 +120,26 @@ export function Chiffre({ c, recharger }) {
   );
 }
 
-// Après chaque publication, une seule chose à faire : prévenir l'équipe.
+// Après chaque publication, une seule chose à faire : prévenir l'équipe. L'affiche mène au concert, les onglets au reste.
 export function Pret({ c, concerts }) {
   const ouvert = c.etat === 'ouvert';
-  const reste = concerts.filter((x) => x.etat === 'ferme' && x.releve <= jourParis()).sort((a, b) => a.releve.localeCompare(b.releve));
-  // les autres publiés du même jour partent dans le même message
-  const lot = concerts.filter((x) => (ouvert ? x.etat === 'ouvert' : x.etat === 'revele' && x.releve === c.releve));
+  const suivant = !ouvert && concerts.filter((x) => x.etat === 'ferme' && x.releve <= jourParis()).sort((a, b) => a.releve.localeCompare(b.releve))[0];
+  // les chiffres publiés le même jour partent dans le même message
+  const lot = concerts.filter((x) => x.etat === 'revele' && x.releve === c.releve);
+  const message = ouvert ? invitation(c) : lot.length > 1 ? annonces(lot) : annonce(c);
+  const prevenir = ouvert ? 'Envoyer le lien à l’équipe' : lot.length > 1 ? `Prévenir pour les ${lot.length} résultats` : 'Prévenir l’équipe';
   return (
     <main className="page pret">
       <h1>{ouvert ? 'Les paris sont ouverts' : 'La révélation est prête'}</h1>
-      {!ouvert && reste.length > 0 && <Lien className="gros-bouton" vers={`/billetterie/${reste[0].id}/chiffre`}>Chiffre suivant : {reste[0].artiste}<Icone nom="suite" /></Lien>}
-      <div className="modele"><Affiche c={{ ...c, vu: false, monPari: null }} seule /></div>
-      <p>{ouvert ? 'Envoie le lien à l’équipe, avec l’heure de fermeture dedans.' : 'Préviens l’équipe. Le message ne donne pas le chiffre.'}</p>
-      <Partager className="gros-bouton" texte={ouvert ? invitation(c) : annonce(c)}>{ouvert ? 'Envoyer le lien' : 'Prévenir l’équipe'}</Partager>
-      <div className="boutons">
-        {lot.length > 1 && <Partager texte={ouvert ? invitations(lot) : annonces(lot)}>{ouvert ? `Un message pour les ${lot.length} paris` : `Un message pour les ${lot.length} résultats`}</Partager>}
-        {ouvert && <><Lien className="bouton" vers={`/billetterie/nouveau/${c.id}`}>Même artiste, autre salle</Lien><Lien className="bouton" vers="/billetterie/nouveau">Ajouter un autre concert</Lien></>}
-        <Lien className="bouton" vers={`/concert/${c.id}`}>{ouvert ? 'Parier' : 'Regarder la révélation'}</Lien><Lien className="bouton" vers="/billetterie">Billetterie</Lien>
-      </div>
+      <Lien className="lien-affiche" vers={`/concert/${c.id}`}><Affiche c={{ ...c, vu: false, monPari: null }} /></Lien>
+      {suivant && <Lien className="gros-bouton" vers={`/billetterie/${suivant.id}/chiffre`}>Chiffre suivant : {suivant.artiste}<Icone nom="suite" /></Lien>}
+      <Partager className={suivant ? 'bouton' : 'gros-bouton'} texte={message}>{prevenir}</Partager>
+      {ouvert && (
+        <section>
+          <h2>Un autre concert à ajouter ?</h2>
+          <div className="duo"><Lien className="bouton" vers={`/billetterie/nouveau/${c.id}`}>Même artiste</Lien><Lien className="bouton" vers="/billetterie/nouveau">Autre artiste</Lien></div>
+        </section>
+      )}
     </main>
   );
 }
