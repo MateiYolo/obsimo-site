@@ -25,7 +25,7 @@ function bande(larg, rayon, r0, r1, bas, haut) {
   return new THREE.ExtrudeGeometry(s, { depth: haut - bas, bevelEnabled: false }).rotateX(-PI / 2).translate(0, bas, 0);
 }
 
-// Combien de billets représente un monstre : un chiffre rond, pour que la salle reste lisible de 50 à 20 000 places.
+// Combien de billets représente un ticket : un chiffre rond, pour que la salle reste lisible de 50 à 20 000 places.
 export function echelle(jauge) {
   const par = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find((n) => jauge / n <= 60) ?? Math.ceil(jauge / 60);
   return { par, places: Math.max(1, Math.ceil(jauge / par)) };

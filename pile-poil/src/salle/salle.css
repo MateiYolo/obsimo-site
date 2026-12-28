@@ -6,10 +6,10 @@
 .pp.pret .pp-attente { display: none; }
 
 /* Le chiffre, posé sur le soleil (position et taille calculées en 3D) */
-.pp-chiffre { position: absolute; left: 0; top: 0; width: 0; height: 0; display: grid; place-items: center; color: var(--d); font-family: var(--titre); pointer-events: none; will-change: transform; }
-.pp-compteur { --n: 1; position: relative; display: grid; place-items: center; font-size: min(calc(var(--r) * .84px), calc(var(--r) * 1.86px / var(--n))); line-height: 1; white-space: nowrap; }
+.pp-chiffre { position: absolute; left: 0; top: 0; width: 0; height: 0; display: grid; place-content: center; place-items: center; color: var(--d); font-family: var(--titre); pointer-events: none; will-change: transform; }
+.pp-compteur { --n: 1; position: relative; display: grid; place-items: center; font-size: min(calc(var(--r) * .84px), calc(var(--r) * 1.66px / var(--n))); line-height: 1; white-space: nowrap; }
 .pp-rouleaux { display: flex; }
-.pp-rouleaux > span { display: block; width: .86em; height: 1em; overflow: hidden; }
+.pp-rouleaux > span { display: block; width: .94em; height: 1em; overflow: hidden; }
 .pp-rouleaux > .mille { margin-left: .22em; }
 .pp-rouleaux b { display: block; font-weight: 400; will-change: transform; }
 .pp-rouleaux i { display: grid; place-items: center; height: 1em; font-style: normal; }
@@ -18,7 +18,7 @@
 .secret .pp-rouleaux > span:nth-child(2) b { transition-delay: .07s; }
 .secret .pp-rouleaux > span:nth-child(3) b { transition-delay: .14s; }
 .secret .pp-rouleaux > span:nth-child(n + 4) b { transition-delay: .21s; }
-.pp-mot { display: none; font-size: calc(var(--r) * .345px); }
+.pp-mot { display: none; font-size: calc(var(--r) * .31px); }
 .en-mots .pp-mot { display: block; animation: pp-tampon .4s cubic-bezier(.2, 1.5, .4, 1) both; }
 .en-mots .pp-rouleaux { display: none; }
 .pp-sous { font: 600 clamp(13px, calc(var(--r) * .15px), 26px)/1.2 'Figtree Variable', system-ui, sans-serif; white-space: nowrap; margin-top: .35em; }

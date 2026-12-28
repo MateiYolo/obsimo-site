@@ -11,7 +11,6 @@ const FICHIERS = [
   new URL('./moules/monstre-5.bin', import.meta.url),
   new URL('./moules/monstre-6.bin', import.meta.url),
 ];
-const FOULE = new URL('./moules/foule.bin', import.meta.url);
 
 // Précision de rangement : positions au 1/8000e, normales sur un octet, poids sur 16 bits.
 const FORMATS = {
@@ -20,7 +19,6 @@ const FORMATS = {
   skinIndex: [Uint8Array, 1, Uint16Array],
   skinWeight: [Uint16Array, 65535, Float32Array],
   aTip: [Uint8Array, 255, Float32Array],
-  aRole: [Uint8Array, 1, Float32Array],
   index: [Uint16Array, 1, Uint16Array],
 };
 const pair = (n) => n + ((4 - (n % 4)) % 4);
@@ -77,7 +75,6 @@ const charge = async (url) => {
 
 const moules = new Map(),
   attente = new Map();
-let foule = null;
 
 export function inscrireMoule(type, { peau, poils }) {
   moules.set(type, { ...anatomie(type), g: peau, fur: poils });
@@ -96,11 +93,4 @@ export function chargerMonstres(types) {
       return attente.get(t);
     }),
   );
-}
-export function chargerFoule() {
-  foule ??= charge(FOULE).catch((e) => {
-    foule = null;
-    throw e;
-  });
-  return foule;
 }

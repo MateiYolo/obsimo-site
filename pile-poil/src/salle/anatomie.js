@@ -153,8 +153,8 @@ const FICHES = [
 ];
 const NB = { arm: 5, leg: 3, tent: 5, stalk: 4 };
 
-// Volumes, chaînes d'os et relief d'un modèle. `low` : version simplifiée, sans doigts ni orteils, pour la foule.
-export function anatomie(t, low) {
+// Volumes, chaînes d'os et relief d'un modèle.
+export function anatomie(t) {
   const s = FICHES[t],
     parts = [...s.body],
     chains = [];
@@ -184,13 +184,12 @@ export function anatomie(t, low) {
         c = chain('arm', [A, Z], a.r, a.k, { side: q }),
         h = a.r[1] * 1.5;
       c.end([Z[0] + q * 0.06, Z[1], Z[2]], [h * 1.15, h * 1.05, h * 0.85], 0.1);
-      if (!low)
-        for (const [an, l] of [
-          [0.62, 1.5],
-          [0.08, 1.85],
-          [-0.5, 1.6],
-        ])
-          c.end([Z[0] + q * Math.cos(an) * h * l, Z[1] + Math.sin(an) * h * l, Z[2]], [h * 0.46, h * 0.4, h * 0.42], 0.1);
+      for (const [an, l] of [
+        [0.62, 1.5],
+        [0.08, 1.85],
+        [-0.5, 1.6],
+      ])
+        c.end([Z[0] + q * Math.cos(an) * h * l, Z[1] + Math.sin(an) * h * l, Z[2]], [h * 0.46, h * 0.4, h * 0.42], 0.1);
     }
     if (s.legs) {
       const l = s.legs,
@@ -205,13 +204,12 @@ export function anatomie(t, low) {
           { side: q },
         );
       c.end([q * (l.x + 0.03), 0.12, 0.12], [l.foot * 0.82, 0.15, l.foot * 1.15], 0.12);
-      if (!low)
-        for (const d of [-1, 0, 1])
-          c.end(
-            [q * (l.x + 0.03) + d * l.foot * 0.5, 0.1, 0.12 + l.foot * (0.98 - Math.abs(d) * 0.12)],
-            [0.085, 0.09, 0.1],
-            0.06,
-          );
+      for (const d of [-1, 0, 1])
+        c.end(
+          [q * (l.x + 0.03) + d * l.foot * 0.5, 0.1, 0.12 + l.foot * (0.98 - Math.abs(d) * 0.12)],
+          [0.085, 0.09, 0.1],
+          0.06,
+        );
     }
   }
   if (s.tent)

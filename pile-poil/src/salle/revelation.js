@@ -6,14 +6,14 @@ import { Acteur } from './acteurs.js';
 import { Compteur } from './compteur.js';
 import { colonnes, creerDecor } from './decor.js';
 import { ink, setInk, U } from './encres.js';
-import { Confettis, Foule } from './foule.js';
-import { chargerFoule, chargerMonstres } from './moules.js';
+import { chargerMonstres } from './moules.js';
 import { Plateau } from './plateau.js';
+import { Confettis, Tickets } from './tickets.js';
 
 const borner = (x, a, b) => Math.min(b, Math.max(a, x)),
   V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const PLACES = 56;
-const FOULE = ['#c43c40', '#17866f', '#ee9a2a', '#8d78e4']; // un ton sous le fond : la foule se fait oublier derrière les joueurs
+const TICKETS = ['#c43c40', '#17866f', '#ee9a2a', '#8d78e4']; // un ton sous le fond : les tickets se font oublier derrière les joueurs
 const liste = (noms) => (noms.length < 2 ? noms.join('') : `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}`);
 const billets = (n) => `${nb(n)} billet${n > 1 ? 's' : ''}`;
 
@@ -70,7 +70,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
     fini = false,
     plateau,
     decor,
-    foule,
+    tickets,
     confettis,
     acteurs = [],
     jeu = null,
@@ -261,7 +261,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
     v = vendus;
     nuit(false);
     eteindre();
-    foule.energie = calme ? 0 : 0.5;
+    tickets.energie = calme ? 0 : 0.5;
     chiffre.classList.remove('tampon');
     void chiffre.offsetWidth;
     chiffre.classList.add('tampon');
@@ -270,7 +270,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       $('.pp-sous').textContent = 'guichets fermés';
     }
     if (!calme) plateau.secousse = 1.2;
-    foule.ola(V(0, 0, 0), 20);
+    tickets.ola(V(0, 0, 0), 20);
     dire(
       complet ? 'Complet !' : billets(vendus),
       complet && duree ? NOM_DUREE[duree] : `vendu${vendus > 1 ? 's' : ''}. C’est officiel.`,
@@ -295,7 +295,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
         a.m.mood = 3;
         a.tag.classList.add('tete');
       }
-      foule.energie = calme ? 0 : 0.7;
+      tickets.energie = calme ? 0 : 0.7;
       fete = true;
       if (!calme) for (const a of gagnants) confettis.tirer(a.pos.clone().add(V(0, 1.2, -2.6)), { large: 5, force: 11 });
       dire(
@@ -315,7 +315,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       yield 2.4;
     }
     fete = false;
-    foule.energie = 0;
+    tickets.energie = 0;
     eteindre();
     // 5. La plantade, et son cône.
     const plantes = acteurs.filter((a) => a.j.plantade && !a.j.gagnant);
@@ -411,7 +411,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       suivre();
     }
     compteur.mettre(compte ? v : Math.round(v));
-    foule.remplir(v > 0 ? Math.ceil(complet && v >= vendus ? PLACES : plan.place(v)) : 0);
+    tickets.remplir(v > 0 ? Math.ceil(complet && v >= vendus ? PLACES : plan.place(v)) : 0);
     const but = fete || (complet && v >= vendus && v > 0) ? 1 : 0;
     rayons += (but - rayons) * (1 - Math.exp(-dt * 6));
     decor.rayons.scale.setScalar(Math.max(0.001, rayons));
@@ -443,7 +443,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
         a.m.cone.position.y = a.m.cone.userData.y + Math.max(0, c.y);
       }
     }
-    foule.avancer(dt);
+    tickets.avancer(dt);
     confettis.avancer(dt);
     plateau.avancer(dt);
     poser();
@@ -465,19 +465,19 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
   const poser = () => {
     const p = plateau.ecran(decor.soleil.position),
       r = decor.R / plateau.upp;
-    chiffre.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y - r * 0.2).toFixed(1)}px)`;
+    chiffre.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y - r * 0.04).toFixed(1)}px)`;
     boite.style.setProperty('--r', r.toFixed(1));
     for (const a of acteurs)
       if (a.tag) {
         if (a.cone) a.tete.y += 1.15 * a.taille;
         const e = plateau.ecran(a.tete),
-          l = a.large / 2 + 6;
+          l = (a.large / 2) * 1.22 + 4;
         a.tag.style.transform = `translate(${borner(e.x, l, plateau.W - l).toFixed(1)}px,${(e.y - 3).toFixed(1)}px)`;
       }
   };
 
-  const pret = Promise.all([chargerFoule(), chargerMonstres(joueurs.map((j) => j.monstre.type))])
-    .then(([moules]) => {
+  const pret = chargerMonstres(joueurs.map((j) => j.monstre.type))
+    .then(() => {
       if (!vivant) return;
       setInk(concert.palette);
       U.uDot.value = 1.7;
@@ -491,9 +491,10 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
         decor.sieges,
         Math.max((decor.largeur + 0.3) / plateau.W, decor.vues.salle.h / (plateau.H - 190)) * (plateau.W >= 760 ? 1.3 : 1),
       );
-      foule = new Foule(plateau.scene, moules, decor.sieges, {
-        taille: 0.6,
-        couleurs: [FOULE[concert.palette] ?? FOULE[0]],
+      tickets = new Tickets(plateau.scene, decor.sieges, {
+        taille: 0.85,
+        couleur: TICKETS[concert.palette] ?? TICKETS[0],
+        encre: ink.d,
         libres: new Set(plan.sieges),
       });
       confettis = new Confettis(plateau.scene, 160);
@@ -551,7 +552,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
     pas,
     dessiner: () => plateau.dessiner(),
     get interne() {
-      return { plateau, decor, foule, acteurs };
+      return { plateau, decor, tickets, acteurs };
     },
   };
 }

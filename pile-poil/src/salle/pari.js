@@ -1,14 +1,13 @@
-// Le pari : on fait glisser le doigt, la salle se remplit, et notre monstre court en tête de la foule.
+// Le pari : on fait glisser le doigt, la salle se remplit, et notre monstre court en tête.
 import * as THREE from 'three';
 import { DUREES, NOM_DUREE, nb } from '../outils.js';
 import { Acteur, Enveloppe } from './acteurs.js';
 import { Compteur } from './compteur.js';
 import { colonnes, creerDecor, echelle } from './decor.js';
 import { ink, setInk, U } from './encres.js';
-import { Confettis, Foule } from './foule.js';
-import { pairs } from './monstres.js';
-import { chargerFoule, chargerMonstres } from './moules.js';
+import { chargerMonstres } from './moules.js';
 import { Plateau } from './plateau.js';
+import { Confettis, Tickets } from './tickets.js';
 
 const borner = (x, a, b) => Math.min(b, Math.max(a, x)),
   V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -38,7 +37,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     vivant = true;
   let plateau,
     decor,
-    foule,
+    tickets,
     heros,
     confettis,
     envol = null,
@@ -143,12 +142,12 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
   const feter = () => {
     if (!heros) return;
     plateau.secousse = calme ? 0 : 1;
-    foule.ola(heros.pos, 16);
+    tickets.ola(heros.pos, 16);
     heros.m.jump(1.3);
     if (!calme) confettis.tirer(V(0, decor.soleil.position.y - 3, decor.soleil.position.z + 2), { large: 10 });
   };
   const remplir = (n, plein) => {
-    foule.remplir(plein ? places : placeDe(n));
+    tickets.remplir(plein ? places : placeDe(n));
     const s = placeDe(n);
     if (s === siege) return;
     const d = decor.sieges[s],
@@ -161,9 +160,9 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
   const poserChiffre = () => {
     const p = plateau.ecran(decor.soleil.position),
       r = decor.R / plateau.upp;
-    chiffre.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y - r * 0.24).toFixed(1)}px)`;
+    chiffre.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y - r * 0.06).toFixed(1)}px)`;
     boite.style.setProperty('--r', r.toFixed(1));
-    saisie.style.transform = `translate(${p.x}px,${p.y - r * 0.3}px) translate(-50%,-50%)`;
+    saisie.style.transform = `translate(${p.x}px,${p.y - r * 0.18}px) translate(-50%,-50%)`;
   };
   const pas = (dt) => {
     // Avant le premier geste, la salle montre elle-même comment on joue.
@@ -179,13 +178,13 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     affiche = calme || Math.abs(d) < 0.02 ? but : affiche + d * (1 - Math.exp(-dt * 16));
     compteur.mettre(affiche);
     const plein = pari.montant >= jauge && !scelle;
-    foule.energie += ((plein && !calme ? 0.55 : 0) - foule.energie) * (1 - Math.exp(-dt * 4));
+    tickets.energie += ((plein && !calme ? 0.55 : 0) - tickets.energie) * (1 - Math.exp(-dt * 4));
     rayons += ((plein ? 1 : 0) - rayons) * (1 - Math.exp(-dt * (plein ? 7 : 10)));
     decor.rayons.scale.setScalar(Math.max(0.001, rayons));
     if (!calme) decor.rayons.rotation.z -= dt * 0.12;
     decor.rayons.visible = rayons > 0.02;
     heros.avancer(dt);
-    foule.avancer(dt);
+    tickets.avancer(dt);
     confettis.avancer(dt);
     if (envol) {
       envol.t += dt;
@@ -207,7 +206,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
         chiffre.classList.remove('avale');
         compteur.cacher(true);
         heros.m.poke(0);
-        foule.ola(heros.pos, 13, 0.9);
+        tickets.ola(heros.pos, 13, 0.9);
         adieu = 1.5;
       }
     }
@@ -384,17 +383,14 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
   montrer();
   compteur.mettre(0);
   if (choisi) aide.classList.add('parti');
-  const pret = Promise.all([chargerFoule(), chargerMonstres([moi.monstre.type])])
-    .then(([moules]) => {
+  const pret = chargerMonstres([moi.monstre.type])
+    .then(() => {
       if (!vivant) return;
       setInk(concert.palette);
       U.uDot.value = 1.7;
       plateau = new Plateau(boite);
       decor = creerDecor(plateau.scene, places, { cols: colonnes(places, plateau.W, plateau.H - panneau.offsetHeight, 11.5) });
-      const [corps] = pairs()[moi.monstre.couleur]; // notre monstre reste seul de sa couleur
-      foule = new Foule(plateau.scene, moules, decor.sieges, {
-        couleurs: [ink.a, ink.b, ink.d, ink.a, ink.b].filter((c) => c !== corps),
-      });
+      tickets = new Tickets(plateau.scene, decor.sieges, { couleur: ink.a, encre: ink.d });
       confettis = new Confettis(plateau.scene, 150);
       heros = new Acteur(plateau.scene, moi.monstre, 1, 0.98);
       heros.m.calm = calme;
@@ -437,7 +433,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     },
     dessiner: () => plateau.dessiner(),
     get interne() {
-      return { plateau, decor, foule, heros };
+      return { plateau, decor, tickets, heros };
     },
   };
 }

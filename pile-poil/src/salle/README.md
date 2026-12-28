@@ -68,14 +68,15 @@ Les deux renvoient `null` sans WebGL. Le repli dessiné peut rester en place jus
 ## Dans la cuisine
 
 Tout est vu depuis la scène : les gradins montent face à nous, le soleil porte le chiffre, et la hauteur dans la salle est
-le nombre de billets. Un monstre vaut 1 à 1 000 billets selon la jauge (`echelle` dans `decor.js`), pour garder 60 places
-au plus. Pendant la révélation, les places suivent l'ordre des paris sans être proportionnelles (`placer`), sinon des paris
+le nombre de billets. Un ticket debout vaut 1 à 1 000 billets selon la jauge (`echelle` dans `decor.js`), pour garder 60 places
+au plus. Les monstres sont réservés aux joueurs : une salle remplie
+de monstres était illisible. Pendant la révélation, les places suivent l'ordre des paris sans être proportionnelles (`placer`), sinon des paris
 serrés seraient illisibles.
 
 - `index.js` : les fonctions du contrat, chargées à la demande
 - `pari.js`, `revelation.js` : les deux écrans ; la révélation est une partition, `scenario()`, à lire de haut en bas
 - `decor.js` : gradins, soleil, cadrages ; `plateau.js` : rendu, caméra, nuit, projecteurs, boucle
-- `foule.js` : le public et les confettis ; `acteurs.js` : le monstre d'un joueur et son enveloppe
+- `tickets.js` : les tickets qui remplissent la salle et les confettis ; `acteurs.js` : le monstre d'un joueur et son enveloppe
 - `monstres.js`, `anatomie.js`, `pate.js` : les monstres, leur squelette mou et leur peau
 - `encres.js` : la trame sérigraphiée, commune à tout ce qui est en 3D
 - `moules/` : les monstres sculptés d'avance. Après une retouche de `anatomie.js` ou `pate.js` :
