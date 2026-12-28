@@ -484,7 +484,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       plateau = new Plateau(boite);
       const cols = colonnes(PLACES, plateau.W, plateau.H - 190, 14),
         RANG = Math.round(cols * 0.62);
-      decor = creerDecor(plateau.scene, PLACES, { cols, fosse: 7, soleilA: 6.3, nu: true });
+      decor = creerDecor(plateau.scene, PLACES, { cols, fosse: 7, soleilA: 6.3, nu: true, ombre: 1536 });
       plan = placer(
         joueurs,
         vendus,
@@ -527,7 +527,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       plateau.cadrer(decor.vues.salle, 3);
       plateau.couper();
       pas(0);
-      plateau.dessiner();
+      plateau.chauffer();
       boite.classList.add('pret');
       jeu = scenario();
       if (!window.__film) plateau.lancer(pas);

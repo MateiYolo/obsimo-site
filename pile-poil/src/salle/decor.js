@@ -44,7 +44,7 @@ export function colonnes(places, L, H, dessus) {
   return mieux[1];
 }
 
-export function creerDecor(scene, places, { cols = 8, fosse = 4.2, soleilA = 3.9, nu = false } = {}) {
+export function creerDecor(scene, places, { cols = 8, fosse = 4.2, soleilA = 3.9, nu = false, ombre = 2048 } = {}) {
   const { bg, a, b, d, p } = ink,
     objets = [];
   const poser = (g, m, x = 0, y = 0, z = 0, ombre = true) => {
@@ -169,7 +169,7 @@ export function creerDecor(scene, places, { cols = 8, fosse = 4.2, soleilA = 3.9
   soleilJour.position.set(-9, sommet * 0.5 + 13, 20);
   soleilJour.target.position.set(0, sommet * 0.45, -rangs * 0.8);
   soleilJour.castShadow = true;
-  soleilJour.shadow.mapSize.set(2048, 2048);
+  soleilJour.shadow.mapSize.set(ombre, ombre);
   soleilJour.shadow.normalBias = 0.035;
   soleilJour.shadow.radius = 1;
   Object.assign(soleilJour.shadow.camera, { left: -portee, right: portee, top: portee, bottom: -portee, near: 1, far: 70 });
@@ -189,6 +189,7 @@ export function creerDecor(scene, places, { cols = 8, fosse = 4.2, soleilA = 3.9
     pastilles,
     R,
     fosse,
+    vedette: new THREE.Vector3(0, 0, fosse - 2.1), // la place du monstre qui a la scène pour lui
     vues: {
       salle: cadre(haut(-0.75, fosse - 1.4), haut(sommet + soleilA + R + 0.2, zs), LARGEUR + 0.3),
       scene: { ...cadre(haut(-0.75, fosse), haut(4.2, 0), LARGEUR * 0.98), ancre: 1 },

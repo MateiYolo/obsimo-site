@@ -1,4 +1,4 @@
-// Le pari : on fait glisser le doigt, la salle se remplit, et notre monstre court en tête.
+// Le pari : on fait glisser le doigt, la salle se remplit, et notre monstre regarde ça depuis la scène.
 import * as THREE from 'three';
 import { DUREES, NOM_DUREE, nb } from '../outils.js';
 import { Acteur, Enveloppe } from './acteurs.js';
@@ -44,7 +44,6 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     demo = null,
     affiche = 0,
     rayons = 0,
-    siege = -1,
     adieu = null,
     brut = pari.montant;
 
@@ -55,7 +54,6 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
       <p class="pp-attente">La salle ouvre ses portes…</p>
       <div class="pp-haut">
         <div class="pp-chiffre"><div><button type="button" aria-label="Taper le chiffre au clavier"><span class="pp-compteur"></span><span class="pp-sous"></span></button></div></div>
-        <p class="pp-aide">Glisse vers le haut pour remplir la salle</p>
       </div>
       <form class="pp-panneau">
         <div class="pp-regle"><button type="button" data-pas="-1" aria-label="Un billet de moins">−</button><p aria-live="polite"></p><button type="button" data-pas="1" aria-label="Un billet de plus">+</button></div>
@@ -77,15 +75,14 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     bouton = $('.gros-bouton'),
     second = $('.pp-second'),
     erreur = $('.erreur'),
-    saisie = $('.pp-saisie'),
-    aide = $('.pp-aide');
+    saisie = $('.pp-saisie');
   const compteur = new Compteur($('.pp-compteur')),
     { par, places } = echelle(jauge);
 
   /* ---------- Ce que dit l'interface ---------- */
   const montrer = () => {
     const part = pari.montant / jauge,
-      mot = AMBIANCES.find(([p]) => part <= p)[1];
+      mot = choisi ? AMBIANCES.find(([p]) => part <= p)[1] : 'Glisse vers le haut pour remplir la salle';
     if (phrase.dataset.mot !== mot) {
       phrase.dataset.mot = mot;
       phrase.innerHTML = `<span>${mot}</span>`;
@@ -129,7 +126,6 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     if (scelle || envoi) return;
     const montant = borner(Math.round(n), 0, jauge);
     demo = null;
-    aide.classList.add('parti');
     if (montant === pari.montant && choisi) return;
     const plein = montant === jauge && pari.montant < jauge;
     choisi = true;
@@ -138,7 +134,6 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
   };
 
   /* ---------- La salle ---------- */
-  const placeDe = (n) => borner(Math.floor(n / par), 0, places - 1);
   const feter = () => {
     if (!heros) return;
     plateau.secousse = calme ? 0 : 1;
@@ -146,16 +141,16 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     heros.m.jump(1.3);
     if (!calme) confettis.tirer(V(0, decor.soleil.position.y - 3, decor.soleil.position.z + 2), { large: 10 });
   };
-  const remplir = (n, plein) => {
-    tickets.remplir(plein ? places : placeDe(n));
-    const s = placeDe(n);
-    if (s === siege) return;
-    const d = decor.sieges[s],
-      loin = Math.min(6, Math.hypot(d.x - heros.pos.x, d.y - heros.pos.y));
-    heros.aller(d, 0.2 + loin * 0.035, 0.35 + loin * 0.16);
-    siege = s;
-    heros.m.lookTo = { x: borner(d.x * -0.1, -0.5, 0.5), y: 0.1 };
-    heros.m.nextLook = 1;
+  // Il ne bouge pas de la scène : seuls ses yeux suivent le doigt.
+  const regarder = (e) => {
+    if (!heros) return;
+    const r = toile.getBoundingClientRect(),
+      p = plateau.ecran(heros.tete);
+    heros.m.lookTo = {
+      x: borner((e.clientX - r.left - p.x) / (r.width * 0.4), -1, 1),
+      y: borner((p.y - (e.clientY - r.top)) / (r.height * 0.4), -0.5, 1),
+    };
+    heros.m.nextLook = 1.2;
   };
   const poserChiffre = () => {
     const p = plateau.ecran(decor.soleil.position),
@@ -172,7 +167,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
       const u = (demo % 5) / 5;
       n = demo > 15.1 || calme ? 0 : jauge * 0.42 * Math.max(0, Math.sin(borner((u - 0.12) / 0.6, 0, 1) * Math.PI));
     }
-    remplir(n, false);
+    tickets.remplir(Math.ceil(n / par));
     const but = demo === null ? pari.montant : 0,
       d = but - affiche;
     affiche = calme || Math.abs(d) < 0.02 ? but : affiche + d * (1 - Math.exp(-dt * 16));
@@ -243,6 +238,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
   toile.onpointerdown = (e) => {
     if (scelle || envoi || !heros) return;
     toile.setPointerCapture(e.pointerId);
+    regarder(e);
     geste = { y: e.clientY, t: e.timeStamp, v: 0.2, m: 0 };
     brut = demo === null ? pari.montant : 0;
     boite.classList.add('tire');
@@ -250,6 +246,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
   // Un geste vif remplit la salle à la vitesse du doigt, un geste lent règle au billet près.
   toile.onpointermove = (e) => {
     if (!geste) return;
+    regarder(e);
     const dy = geste.y - e.clientY,
       dt = Math.max(1, e.timeStamp - geste.t);
     geste.y = e.clientY;
@@ -271,11 +268,15 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     boite.classList.remove('tire');
   };
   toile.onpointerup = toile.onpointercancel = lacher;
-  // Toucher une place : le monstre y saute directement.
+  // Toucher une place remplit la salle jusque-là. Toucher le monstre le chatouille.
   const toucher = (e) => {
     const r = toile.getBoundingClientRect(),
       x = e.clientX - r.left,
       y = e.clientY - r.top;
+    const pied = plateau.ecran(heros.pos),
+      tete = plateau.ecran(heros.tete),
+      haut = pied.y - tete.y;
+    if (y > tete.y && y < pied.y + 8 && Math.abs(x - pied.x) < haut * 0.45) return heros.m.poke((x - pied.x) / haut);
     let mieux = [48];
     decor.sieges.forEach((s, i) => {
       const p = plateau.ecran({ x: s.x, y: s.y + 0.7, z: s.z }),
@@ -283,8 +284,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
       if (d < mieux[0]) mieux = [d, i];
     });
     if (mieux[1] === undefined) return;
-    if (mieux[1] === siege && choisi) heros.m.poke((x - r.width / 2) / 200);
-    else choisir(Math.min(jauge - 1, mieux[1] * par + Math.ceil(par / 2) - (par === 1 ? 1 : 0)));
+    choisir(Math.min(jauge, mieux[1] * par + Math.ceil(par / 2)));
   };
   toile.onkeydown = (e) => {
     const p = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: par, PageDown: -par }[e.key];
@@ -382,20 +382,18 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
   /* ---------- Ouverture des portes ---------- */
   montrer();
   compteur.mettre(0);
-  if (choisi) aide.classList.add('parti');
   const pret = chargerMonstres([moi.monstre.type])
     .then(() => {
       if (!vivant) return;
       setInk(concert.palette);
       U.uDot.value = 1.7;
       plateau = new Plateau(boite);
-      decor = creerDecor(plateau.scene, places, { cols: colonnes(places, plateau.W, plateau.H - panneau.offsetHeight, 11.5) });
+      decor = creerDecor(plateau.scene, places, { cols: colonnes(places, plateau.W, plateau.H - panneau.offsetHeight, 12.5), fosse: 5.6 });
       tickets = new Tickets(plateau.scene, decor.sieges, { couleur: ink.a, encre: ink.d });
       confettis = new Confettis(plateau.scene, 150);
-      heros = new Acteur(plateau.scene, moi.monstre, 1, 0.98);
+      heros = new Acteur(plateau.scene, moi.monstre, 1, 1.1);
       heros.m.calm = calme;
-      siege = placeDe(pari.montant);
-      heros.poser(decor.sieges[siege]);
+      heros.poser(decor.vedette);
       if (!choisi) demo = 0;
       const cadrer = () => {
         plateau.marges = { haut: 10, bas: panneau.offsetHeight + 6 };
@@ -409,6 +407,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
       plateau.fin = () => ro.disconnect();
       pas(0);
       plateau.dessiner();
+      plateau.chauffer();
       boite.classList.add('pret');
       if (!window.__film) plateau.lancer(pas);
     })

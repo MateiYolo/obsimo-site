@@ -16,8 +16,6 @@ export class Plateau {
     this.rendu = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
     this.rendu.shadowMap.enabled = true;
     this.rendu.shadowMap.type = THREE.PCFShadowMap;
-    this.rendu.shadowMap.autoUpdate = false;
-    this.numero = 0;
     this.rendu.toneMapping = THREE.NoToneMapping;
     this.dpr = Math.min(devicePixelRatio || 1, 2);
     this.marges = { haut: 0, bas: 0 }; // en pixels CSS : la place prise par l'interface
@@ -105,12 +103,22 @@ export class Plateau {
       U.uSpots.value[i].set(e.x * this.dpr, (this.H - e.y) * this.dpr, (s.r / this.upp) * this.dpr, s.f);
     });
   }
-  // Les ombres sont recalculées une image sur deux : invisible à l'œil, et un quart de travail en moins.
   dessiner() {
-    this.rendu.shadowMap.needsUpdate = this.numero++ % 2 === 0;
     this.rendu.render(this.scene, this.cam);
   }
-  // La boucle baisse la définition toute seule si le téléphone peine.
+  // Montre une fois tout ce qui est encore caché, pour préparer ses shaders avant l'ouverture et pas en pleine animation.
+  chauffer() {
+    const caches = [];
+    this.scene.traverse((o) => {
+      if (!o.visible) caches.push(o);
+    });
+    for (const o of caches) o.visible = true;
+    this.dessiner();
+    for (const o of caches) o.visible = false;
+    this.dessiner();
+  }
+  // La boucle baisse la définition toute seule si le téléphone peine. Sous 26 images par seconde seulement : à 30 pile,
+  // c'est l'économie d'énergie qui bride l'affichage, et moins de points n'y changerait rien.
   lancer(pas) {
     this.pas = pas;
     let avant = 0,
@@ -125,7 +133,7 @@ export class Plateau {
       this.dessiner();
       if (brut < 0.5 && (chauffe += brut) > 1) {
         lent += (brut - lent) * 0.04;
-        if (lent > 0.026 && this.dpr > 1) {
+        if (lent > 0.038 && this.dpr > 1) {
           this.dpr = Math.max(1, this.dpr - 0.25);
           lent = 0.016;
           chauffe = 0;
