@@ -10,6 +10,15 @@ const FICHIERS = [
   new URL('./moules/monstre-4.bin', import.meta.url),
   new URL('./moules/monstre-5.bin', import.meta.url),
   new URL('./moules/monstre-6.bin', import.meta.url),
+  new URL('./moules/monstre-7.bin', import.meta.url),
+  new URL('./moules/monstre-8.bin', import.meta.url),
+  new URL('./moules/monstre-9.bin', import.meta.url),
+  new URL('./moules/monstre-10.bin', import.meta.url),
+  new URL('./moules/monstre-11.bin', import.meta.url),
+  new URL('./moules/monstre-12.bin', import.meta.url),
+  new URL('./moules/monstre-13.bin', import.meta.url),
+  new URL('./moules/monstre-14.bin', import.meta.url),
+  new URL('./moules/monstre-15.bin', import.meta.url),
 ];
 
 // Précision de rangement : positions au 1/8000e, normales sur un octet, poids sur 16 bits.

@@ -2,7 +2,7 @@
 import { classer, noter } from '../../server/regles.js';
 
 const pseudos = ['Momo', 'La Baronne', 'Kiki', 'Turbo', 'Sucre', 'Jojo', 'Prune', 'Zaz', 'Biscotte', 'Rémi', 'Nono', 'Lulu', 'Fifi', 'Gaston', 'Olive'];
-export const joueurs = pseudos.map((pseudo, i) => ({ id: `j${i + 1}`, pseudo, monstre: { type: i % 7, couleur: i % 6, motif: i % 4, yeux: i % 5, bouche: (i * 2) % 5, pose: (i * 3) % 5, acc: i % 3 ? 0 : 1 + (i % 4) } }));
+export const joueurs = pseudos.map((pseudo, i) => ({ id: `j${i + 1}`, pseudo, monstre: { type: (i * 7) % 16, couleur: i % 6, motif: i % 4, yeux: i % 5, bouche: (i * 2) % 5, pose: (i * 3) % 5, acc: i % 3 ? 0 : 1 + (i % 4) } }));
 const montants = [380, 455, 300, 610, 415, 520, 250, 440, 700, 90, 405, 480, 340, 560, 430];
 
 export function demo({ palette = 0, jauge = 900, vendus = 420, gros = false, complet = false, nb = 15 } = {}) {

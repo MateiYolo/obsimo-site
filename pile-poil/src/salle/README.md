@@ -36,7 +36,7 @@ concert = {
   cloture, releve,                  // fin des paris (ISO) ; jour du relevé 'AAAA-MM-JJ'
 }
 moi = { id, pseudo, monstre }
-monstre = { type: 0-6, couleur: 0-5, motif: 0-3, yeux: 0-4, bouche: 0-4, pose: 0-4, acc: 0-4 }
+monstre = { type: 0-15, couleur: 0-5, motif: 0-3, yeux: 0-4, bouche: 0-4, pose: 0-4, acc: 0-4 }
 
 joueurs = [{                        // ceux qui ont parié, du meilleur au pire
   id, pseudo, monstre,
@@ -81,6 +81,9 @@ serrés seraient illisibles.
 - `tickets.js` : les tickets qui remplissent la salle (encre `b`, cernés pendant le pari pour se détacher du soleil) et les confettis ; `acteurs.js` : le monstre d'un joueur et son enveloppe
 - `monstres.js`, `anatomie.js`, `pate.js` : les monstres, leur squelette mou et leur peau
 - `encres.js` : la trame sérigraphiée, commune à tout ce qui est en 3D
+- Ajouter une forme : une fiche à la fin de `FICHES` et son nom à la fin de `TYPES` (`anatomie.js`), son fichier dans
+  `moules.js`, `TRAITS` dans `ecrans/Moi.jsx`, `CORPS` dans `Tete.jsx`, et `MONSTRE` dans `server/app.js` (API à redéployer).
+  Ne jamais changer l'ordre : les joueurs ont enregistré un numéro.
 - `moules/` : les monstres sculptés d'avance. Après une retouche de `anatomie.js` ou `pate.js` :
   `node src/salle/outils/cuire-moules.mjs`
 

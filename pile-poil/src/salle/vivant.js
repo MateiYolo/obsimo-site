@@ -97,14 +97,15 @@ async function photographier(monstre, palette, taille, dpr) {
         gueule = m.s.mouth,
         haut = m.top + 0.12,
         bas = gueule.y - (gueule.big ? 0.8 : 0.42),
-        c = Math.max(haut - bas, 1.75);
+        // Certaines formes ne se reconnaissent qu'en entier : elles donnent leur propre cadre.
+        [milieu, c] = m.s.portrait ?? [haut - Math.max(haut - bas, 1.75) / 2, Math.max(haut - bas, 1.75)];
       m.quiet = m.watched = true;
       m.lookTo = m.look = { x: 0, y: 0 };
       m.blinkAt = 9;
       m.eyes.forEach((e) => (e.blink = 0));
       m.step(0.033);
       scene.add(m.root);
-      viser(cam, 0, haut - c / 2, c, c, 1);
+      viser(cam, 0, milieu, c, c, 1);
       tirer(toile, scene, cam, dpr);
       // Garder un modèle de chaque peau évite de recompiler ses shaders au portrait suivant.
       const peau = `${monstre.type}-${monstre.motif}`;
@@ -121,6 +122,7 @@ async function photographier(monstre, palette, taille, dpr) {
 
 export function creerPortraits(liste, { palette = 0, taille = 48 } = {}) {
   const dpr = Math.min(devicePixelRatio || 1, 3);
+  chargerMonstres(liste.map((m) => m.type)).catch(() => {}); // les moules arrivent ensemble, les photos se font une à une
   return Promise.all(
     liste.map((m) => {
       const cle = [m.type, m.couleur, m.motif, m.yeux, m.bouche, m.acc, palette, taille, dpr].join();

@@ -283,6 +283,7 @@ details[open]:not(.membres details) > summary::after { rotate: 45deg; }
 .traits button::after { content: ''; position: absolute; inset: auto 6px 7px; height: 4px; background: var(--d); transform: scaleX(0); transition: transform .25s var(--rebond); }
 .traits [aria-selected=true]::after { transform: none; }
 .choix { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 4px; min-height: 70px; align-items: center; }
+.choix.deux-rangs { grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-flow: row; gap: 2px; }
 .choix label { position: relative; cursor: pointer; display: grid; place-items: center; padding: 4px 0; animation: pousse .35s var(--rebond) both; animation-delay: calc(var(--i) * 30ms); }
 .choix input { position: absolute; opacity: 0; }
 .choix .tete { width: min(100%, 72px); transition: transform .2s var(--rebond); }
