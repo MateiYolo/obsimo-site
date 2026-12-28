@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Monte } from '../Monte.jsx';
-import { Tete, Vivant } from '../Tete.jsx';
+import { Tete, Vedette, Vivant } from '../Tete.jsx';
 import { Enveloppe, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil } from '../commun.jsx';
 import { deCombien, erreur as proportion, invitation, suite, urgence, vantardise, verdict } from '../jeu.js';
 import { NOM_DUREE, api, bientot, enumerer, jour, lieu, nb, ordinal, pari, pluriel, vibrer } from '../outils.js';
@@ -63,13 +63,13 @@ function Pose({ c, donnees, changer }) {
   return (
     <>
       <section className="scene">
-        <Soleil>
-          {p ? (
+        {p ? (
+          <Soleil>
             <Enveloppe sceau={moi.monstre} palette={c.palette}>
               <strong>{p.complet ? 'Complet' : nb(p.montant)}</strong>{p.complet && p.duree && <small>{NOM_DUREE[p.duree]}</small>}
             </Enveloppe>
-          ) : <Vivant monstre={moi.monstre} palette={c.palette} humeur="depite" />}
-        </Soleil>
+          </Soleil>
+        ) : <Vedette monstre={moi.monstre} palette={c.palette} humeur="depite" />}
         <h2>{!p ? 'Fermé sans toi' : ouvert ? 'C’est scellé' : 'Les paris sont fermés'}</h2>
         <p>{p ? 'Garde l’enveloppe appuyée pour revoir ton chiffre.' : 'Tu peux rater un concert sur quatre sans que ça compte.'}</p>
         <p><strong>Le chiffre tombe {bientot(c.releve)}.</strong></p>
@@ -78,7 +78,7 @@ function Pose({ c, donnees, changer }) {
         <h2>{c.parieurs.length ? `${nb(c.parieurs.length)} dans la salle` : 'Personne dans la salle'}</h2>
         <ul className="presents">
           {c.parieurs.map((j, i) => <li key={j.id} style={{ '--i': i }}><Tete monstre={j.monstre} palette={c.palette} />{j.id === moi.id ? 'Toi' : j.pseudo}</li>)}
-          {ouvert && attendus.map((j, i) => <li key={j.id} className="absent" style={{ '--i': c.parieurs.length + i }}><Tete monstre={j.monstre} palette={c.palette} />{j.pseudo}</li>)}
+          {ouvert && attendus.map((j, i) => <li key={j.id} className="absent" style={{ '--i': c.parieurs.length + i }}><Tete fond="" monstre={j.monstre} palette={c.palette} />{j.pseudo}</li>)}
         </ul>
         {ouvert && attendus.length > 0 && <p>On attend encore {enumerer(attendus.map((j) => j.pseudo))}.</p>}
         <div className="actions">
@@ -115,7 +115,7 @@ function Revele({ c, donnees, recharger }) {
       <p>{c.monPari ? `Tu avais dit ${pari(c.monPari)}.` : 'Tu n’avais pas parié, mais tu peux juger les autres.'}</p>
       <Erreur>{erreur}</Erreur>
       <button className="gros-bouton" disabled={!r} onClick={() => { vibrer([10, 40, 10, 40, 30]); setShow(true); }}>Lancer la révélation</button>
-      <div className="rang-de-tetes" aria-hidden="true">{c.parieurs.map((j, i) => <Tete key={j.id} monstre={j.monstre} palette={c.palette} style={{ '--i': i }} />)}</div>
+      <div className="rang-de-tetes" aria-hidden="true">{c.parieurs.map((j, i) => <Tete key={j.id} monstre={j.monstre} palette={c.palette} fond="colle" style={{ '--i': i }} />)}</div>
     </section>
   );
 }

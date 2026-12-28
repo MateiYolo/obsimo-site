@@ -80,7 +80,7 @@ export function Foule({ joueurs, palette, max = 8 }) {
   const vus = joueurs.slice(0, max);
   return (
     <div className="foule" aria-hidden="true" style={{ '--n': vus.length }}>
-      {vus.map((j, i) => <Tete key={j.id} monstre={j.monstre} palette={palette} style={{ '--i': i }} />)}
+      {vus.map((j, i) => <Tete key={j.id} monstre={j.monstre} palette={palette} fond="colle" style={{ '--i': i }} />)}
     </div>
   );
 }
@@ -98,7 +98,7 @@ export function Enveloppe({ children, sceau, palette, petite }) {
       onKeyDown={(e) => { if ([' ', 'Enter'].includes(e.key) && !e.repeat) { e.preventDefault(); if (ouverte) fermer(); else ouvrir(); } }}
     >
       <i className="dos" /><span className="papier" aria-hidden={!ouverte}>{children}</span><i className="poche" /><i className="rabat" />
-      {sceau && <span className="sceau"><Tete monstre={sceau} palette={palette} /></span>}
+      {sceau && <span className="sceau"><Tete monstre={sceau} palette={palette} fond="colle" /></span>}
     </button>
   );
 }

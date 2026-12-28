@@ -1,5 +1,5 @@
 import { Enveloppe, Foule, Grimpe, Icone, Lien, Rebours, Soleil, Titre } from '../commun.jsx';
-import { Vivant } from '../Tete.jsx';
+import { Vedette } from '../Tete.jsx';
 import { parUrgence, urgence } from '../jeu.js';
 import { bientot, jourCourt, lieu, nb, ordinal, pluriel } from '../outils.js';
 import { encres } from '../palettes.js';
@@ -51,7 +51,7 @@ function AJour({ moi, suite }) {
   const chiffre = suite.filter((c) => c.etat === 'ferme').sort((a, b) => a.releve.localeCompare(b.releve))[0];
   return (
     <section className="a-jour">
-      <Vivant monstre={moi.monstre} humeur="content" />
+      <Vedette monstre={moi.monstre} humeur="content" />
       <div><h2>T’es à jour</h2><p>{chiffre ? `Prochain chiffre ${bientot(chiffre.releve)} : ${chiffre.artiste}.` : 'Tous tes paris sont posés, il n’y a plus qu’à attendre.'}</p></div>
     </section>
   );
@@ -59,7 +59,7 @@ function AJour({ moi, suite }) {
 
 const Vide = ({ moi }) => (
   <section className="vide">
-    <Soleil><Vivant monstre={moi.monstre} humeur="impatient" /></Soleil>
+    <Vedette monstre={moi.monstre} humeur="impatient" />
     <h2>Rien à parier pour l’instant</h2>
     <p>{moi.admin ? 'Ajoute la prochaine mise en vente, et envoie le lien à l’équipe.' : 'Dès qu’une mise en vente arrive, son affiche se colle ici.'}</p>
     {moi.admin && <Lien className="gros-bouton" vers="/billetterie/nouveau">Ajouter un concert</Lien>}

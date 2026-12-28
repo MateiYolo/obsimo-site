@@ -40,7 +40,11 @@ export function App() {
   const [, page, a, b] = chemin.split('/');
   const concert = donnees && donnees.concerts.find((c) => c.id === Number(page === 'concert' || a !== 'nouveau' ? a : b));
   const palette = !donnees ? 0 : !donnees.moi.pseudo ? 1 : page === 'concert' ? concert?.palette ?? 0 : PALETTE[page] ?? 0;
-  useEffect(() => { document.querySelector('meta[name=theme-color]').content = PALETTES[palette].bg; }, [palette]);
+  // la barre du navigateur suit theme-color ou, sur Safari, le fond de la page
+  useEffect(() => {
+    document.querySelector('meta[name=theme-color]').content = PALETTES[palette].bg;
+    document.documentElement.style.background = document.body.style.background = PALETTES[palette].bg;
+  }, [palette]);
 
   if (essai) return <Suspense><EssaiSalle /></Suspense>;
 
