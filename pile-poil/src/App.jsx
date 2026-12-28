@@ -6,6 +6,7 @@ import { Billetterie, Chiffre, Equipe, Fiche, Pret } from './ecrans/Billetterie.
 import { Classement } from './ecrans/Classement.jsx';
 import { Concert } from './ecrans/Concert.jsx';
 import { Connexion } from './ecrans/Connexion.jsx';
+import { Gain } from './ecrans/Gain.jsx';
 import { Atelier, Moi } from './ecrans/Moi.jsx';
 import { aFaire } from './jeu.js';
 import { DEMO, aller, api, dire, useChemin } from './outils.js';
@@ -46,6 +47,10 @@ export function App() {
     document.documentElement.style.background = document.body.style.background = PALETTES[palette].bg;
   }, [palette]);
 
+  // un accessoire se découvre entre deux écrans ou juste après une révélation, jamais pendant un pari ou avant un résultat
+  const gain = donnees && donnees.moi.pseudo && donnees.moi.garderobe.nouveaux.length > 0
+    && (page === 'concert' ? concert?.etat === 'revele' && concert.vu : ['', 'classement', 'moi'].includes(page) && !a);
+
   if (essai) return <Suspense><EssaiSalle /></Suspense>;
 
   const corps = () => {
@@ -57,10 +62,11 @@ export function App() {
     if (donnees === false) return <Connexion entrer={recharger} />;
     const { moi, concerts } = donnees;
     if (!moi.pseudo) return <Atelier key="premier" moi={moi} recharger={recharger} />;
+    if (gain) return <Gain moi={moi} palette={palette} recharger={recharger} />;
     const cadre = { donnees, concerts, recharger, c: concert };
     if (page === '') return <Accueil donnees={donnees} />;
     if (page === 'classement') return <Classement moi={moi} />;
-    if (page === 'moi') return a === 'monstre' ? <Atelier moi={moi} recharger={recharger} fini={() => aller('/moi')} /> : <Moi donnees={donnees} recharger={recharger} />;
+    if (page === 'moi') return a === 'monstre' ? <Atelier key={chemin} moi={moi} ouvert={b} recharger={recharger} fini={() => aller('/moi')} /> : <Moi donnees={donnees} recharger={recharger} />;
     if (page === 'concert' && concert) return <Concert key={chemin} concert={concert} donnees={donnees} recharger={recharger} />;
     if (page === 'billetterie' && moi.admin) {
       if (!a) return <Billetterie donnees={donnees} />;
@@ -73,7 +79,7 @@ export function App() {
     return <main className="page"><h1>Il n’y a rien ici</h1><p><Lien className="gros-bouton" vers="/">Voir les concerts</Lien></p></main>;
   };
 
-  const onglets = donnees && donnees.moi.pseudo && page !== 'concert' && !(page === 'moi' && a);
+  const onglets = !gain && donnees && donnees.moi.pseudo && page !== 'concert' && !(page === 'moi' && a);
   return (
     <div className={`app ${onglets ? 'a-onglets' : ''} ${DEMO ? 'demo' : ''}`} style={encres(palette)}>
       {DEMO && <Bandeau donnees={donnees} recharger={recharger} />}

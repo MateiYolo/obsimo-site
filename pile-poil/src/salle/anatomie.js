@@ -349,6 +349,7 @@ const FICHES = [
     legs: { x: 0.72, x0: 0.3, r: [0.42, 0.17], y: 0.9, nu: true },
     hat: 0.24,
     hatX: 0.1,
+    casque: 1.95,
     portrait: [1.4, 2.65],
     mou: 2.6,
   },

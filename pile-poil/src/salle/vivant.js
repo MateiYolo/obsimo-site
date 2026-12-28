@@ -2,7 +2,7 @@
 // Un seul rendu WebGL pour tous : il dessine dans son coin, puis chaque image est recopiée dans un canvas ordinaire.
 import * as THREE from 'three';
 import { aplat, avecEncres, ink, U } from './encres.js';
-import { Monster } from './monstres.js';
+import { MICRO, Monster } from './monstres.js';
 import { chargerMonstres } from './moules.js';
 
 const PI = Math.PI,
@@ -93,17 +93,22 @@ async function photographier(monstre, palette, taille, dpr) {
     toile.width = toile.height = Math.round(taille * dpr);
     avecEncres(palette, () => {
       const { scene, cam } = studio(),
-        m = new Monster({ ...monstre, pose: 0 }, graine(monstre)),
+        m = new Monster(monstre, graine(monstre)),
         gueule = m.s.mouth,
         haut = m.top + 0.12,
         bas = gueule.y - (gueule.big ? 0.8 : 0.42),
         // Certaines formes ne se reconnaissent qu'en entier : elles donnent leur propre cadre.
-        [milieu, c] = m.s.portrait ?? [haut - Math.max(haut - bas, 1.75) / 2, Math.max(haut - bas, 1.75)];
+        [y, l] = m.s.portrait ?? [haut - Math.max(haut - bas, 1.75) / 2, Math.max(haut - bas, 1.75)],
+        // le cadre s'agrandit pour ce qui dépasse : chapeau, casque, micro (en bas)
+        sommet = m.chapeau ? Math.max(y + l / 2, haut + 0.06) : y + l / 2,
+        c = Math.max(l + sommet - (y + l / 2) + (m.mic ? 0.25 : 0), m.chapeau?.large ?? 0),
+        milieu = sommet - c / 2;
+      if (m.mic) m.mood = MICRO;
       m.quiet = m.watched = true;
       m.lookTo = m.look = { x: 0, y: 0 };
       m.blinkAt = 9;
       m.eyes.forEach((e) => (e.blink = 0));
-      m.step(0.033);
+      for (let i = m.mic ? 40 : 1; i--; ) m.step(0.033); // le temps que la main monte le micro
       scene.add(m.root);
       viser(cam, 0, milieu, c, c, 1);
       tirer(toile, scene, cam, dpr);
@@ -125,7 +130,7 @@ export function creerPortraits(liste, { palette = 0, taille = 48 } = {}) {
   chargerMonstres(liste.map((m) => m.type)).catch(() => {}); // les moules arrivent ensemble, les photos se font une à une
   return Promise.all(
     liste.map((m) => {
-      const cle = [m.type, m.couleur, m.motif, m.yeux, m.bouche, m.acc, palette, taille, dpr].join();
+      const cle = [m.type, m.couleur, m.motif, m.yeux, m.bouche, m.tete, m.visage, m.main, palette, taille, dpr].join();
       if (!album.has(cle)) {
         const p = file.then(() => photographier(m, palette, taille, dpr));
         file = p.catch(() => album.delete(cle));
@@ -197,6 +202,9 @@ export function creerMonstre(el, { monstre, palette = 0, humeur = 'calme' }, { s
 
   const v = {
     m: null,
+    get repos() {
+      return v.m.mic ? MICRO : 0;
+    },
     visible: true,
     hasard: (n) => Math.floor(Math.random() * n),
     agir(k) {
@@ -216,7 +224,7 @@ export function creerMonstre(el, { monstre, palette = 0, humeur = 'calme' }, { s
       const { m } = v;
       if (!m) return;
       const h = HUMEURS[humeur];
-      if (poseFin > 0 && (poseFin -= dt) <= 0) m.mood = 0;
+      if (poseFin > 0 && (poseFin -= dt) <= 0) m.mood = v.repos;
       if (regardFin > 0 && (regardFin -= dt) <= 0) doigt = null;
       if (doigt) suivre();
       else if (regardFin <= 0) m.lookTo = { x: 0, y: h.regard ?? 0 };
@@ -274,7 +282,7 @@ export function creerMonstre(el, { monstre, palette = 0, humeur = 'calme' }, { s
   function incarner(neuf) {
     avecEncres(palette, () => {
       const vieux = v.m,
-        m = (v.m = new Monster({ ...neuf, pose: 0 }, graine(neuf)));
+        m = (v.m = new Monster(neuf, graine(neuf)));
       m.quiet = m.watched = true;
       m.calm = calme;
       creerOmbre();
@@ -305,9 +313,11 @@ export function creerMonstre(el, { monstre, palette = 0, humeur = 'calme' }, { s
     if (!premier && ancien.type !== neuf.type) taille = 0.55;
     incarner(neuf);
     tailleBut = 1;
-    // Une nouvelle pose se montre tout de suite. Sinon, il salue en arrivant.
+    // Il salue en arrivant. Un nouveau micro s'essaie tout de suite.
     if (!calme && premier && humeur !== 'depite') v.poser(1, 1.6);
-    if (!calme && !premier && neuf.pose !== ancien.pose) v.poser(neuf.pose, 2.6);
+    if (!calme && !premier && neuf.tete && neuf.tete !== ancien.tete) v.m.accS.y = 1.4; // le chapeau lui tombe dessus
+    if (!calme && !premier && neuf.main && !ancien.main) v.poser(4, 2.6);
+    else if (!poseFin) v.m.mood = v.repos;
     if (premier) {
       v.pas(0.001);
       v.dessiner();
@@ -341,7 +351,7 @@ export function creerMonstre(el, { monstre, palette = 0, humeur = 'calme' }, { s
         v.agir('frisson');
         v.poser(3, 1.4);
       } else if (humeur === 'depite') v.agir('frisson');
-      else if (tapes.length === 2 && monstre.pose) v.poser(monstre.pose, 2.4);
+      else if (tapes.length === 2 && (monstre.pose || m.mic)) v.poser(m.mic ? 4 : Math.min(monstre.pose, 3), 2.4); // la pose 4 se fait au micro
       else m.jump(0.7);
     },
     ecoute = new AbortController(),

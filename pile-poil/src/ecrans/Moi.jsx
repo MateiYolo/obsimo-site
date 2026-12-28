@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ACCESSOIRES, PLACES, accessoire } from '../../server/accessoires.js';
 import { Champ, Erreur, Icone, Lien, useEnvoi } from '../commun.jsx';
 import { Tete, Vedette } from '../Tete.jsx';
 import { deCombien, erreur as proportion, verdict } from '../jeu.js';
@@ -16,11 +17,13 @@ const TRAITS = [
   ['bouche', 'Bouche', ['Sourire', 'Blasé', 'Rire', 'Crocs', 'Langue']],
   ['motif', 'Motif', ['Uni', 'Ventre', 'Taches', 'Rayures']],
 ];
+const GARDE_ROBE = ['garde-robe', 'Garde-robe'];
 const hasard = (n) => Math.floor(Math.random() * n);
 
-export function Atelier({ moi, recharger, fini }) {
+export function Atelier({ moi, recharger, fini, ouvert }) {
   const [monstre, setMonstre] = useState(moi.monstre);
-  const [trait, setTrait] = useState(0);
+  const traits = fini ? [GARDE_ROBE, ...TRAITS] : TRAITS; // rien à se mettre avant le premier pari
+  const [trait, setTrait] = useState(ouvert || !fini ? 0 : 1);
   const [pseudo, setPseudo] = useState(moi.pseudo || '');
   const [humeur, setHumeur] = useState('calme');
   const envoi = useEnvoi(async () => {
@@ -30,7 +33,7 @@ export function Atelier({ moi, recharger, fini }) {
     if (fini) { dire('Nouvelle tête enregistrée'); fini(); }
   });
   const choisir = (neuf) => { vibrer(); setHumeur('content'); setMonstre({ ...monstre, ...neuf }); };
-  const [cle, nom, choix] = TRAITS[trait];
+  const [cle, nom, choix] = traits[trait];
 
   return (
     <main className="atelier">
@@ -42,9 +45,9 @@ export function Atelier({ moi, recharger, fini }) {
       <Vedette monstre={monstre} palette={PALETTE} humeur={humeur} />
       <form onSubmit={(e) => { e.preventDefault(); envoi.lancer(); }}>
         <div className="traits" role="tablist">
-          {TRAITS.map(([k, n], i) => <button key={k} type="button" role="tab" aria-selected={i === trait} onClick={() => { vibrer(4); setTrait(i); }}>{n}</button>)}
+          {traits.map(([k, n], i) => <button key={k} type="button" role="tab" aria-selected={i === trait} onClick={() => { vibrer(4); setTrait(i); }}>{n}</button>)}
         </div>
-        <fieldset key={cle} className={`choix ${choix.length > 7 ? 'deux-rangs' : ''}`}>
+        {!choix ? <GardeRobe garderobe={moi.garderobe} monstre={monstre} choisir={choisir} /> : <fieldset key={cle} className={`choix ${choix.length > 7 ? 'deux-rangs' : ''}`}>
           <legend className="invisible">{nom}</legend>
           {choix.map((c, i) => (
             <label key={c} style={{ '--i': i }}>
@@ -52,12 +55,53 @@ export function Atelier({ moi, recharger, fini }) {
               <Tete monstre={{ ...monstre, [cle]: i }} palette={PALETTE} />
             </label>
           ))}
-        </fieldset>
-        <Champ nom="On t’appelle comment ?" required maxLength={20} autoComplete="nickname" value={pseudo} onChange={(e) => setPseudo(e.target.value)} />
+        </fieldset>}
+        {choix && <Champ nom="On t’appelle comment ?" required maxLength={20} autoComplete="nickname" value={pseudo} onChange={(e) => setPseudo(e.target.value)} />}
         <Erreur>{envoi.erreur}</Erreur>
         <button className="gros-bouton" disabled={envoi.envoi}>{fini ? 'Garder cette tête' : 'C’est moi !'}</button>
       </form>
     </main>
+  );
+}
+
+// Un seul accessoire à la fois, pour bien le voir.
+const avec = (monstre, a) => ({ ...monstre, ...Object.fromEntries(PLACES.map((p) => [p, p === a.place ? a.id : null])) });
+const avancee = (a, comptes) => (a.but > 1 ? `${Math.min(comptes[a.id], a.but)} sur ${a.but}` : a.regle);
+
+function GardeRobe({ garderobe: { miens, comptes }, monstre, choisir }) {
+  const ordre = (a) => (miens.includes(a.id) ? 0 : a.secret ? 2 : 1);
+  return (
+    <ul className="garde-robe" aria-label="Garde-robe">
+      {ACCESSOIRES.toSorted((a, b) => ordre(a) - ordre(b)).map((a, i) => {
+        const rang = ordre(a), porte = monstre[a.place] === a.id;
+        const [clic, nom, legende] = [
+          [() => choisir({ [a.place]: porte ? null : a.id }), a.nom, a.nom],
+          [() => dire(`${a.nom} : ${a.regle.toLowerCase()}`), `${a.nom}, pas encore gagné : ${a.regle}`, avancee(a, comptes)],
+          [() => dire('Secret : à toi de trouver'), 'Accessoire secret, pas encore gagné', 'Secret'],
+        ][rang];
+        return (
+          <li key={a.id} style={{ '--i': i }}>
+            <button type="button" className={['', 'a-gagner', 'secret'][rang]} aria-pressed={rang ? undefined : porte} aria-label={nom} onClick={clic}>
+              {rang === 2 ? <span className="tete rond">?</span> : <Tete monstre={avec(monstre, a)} palette={PALETTE} className={a.place} />}
+              <small>{legende}</small>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+// La carte de la page Moi : où en est la collection, et l'accessoire le plus près de tomber.
+function Collection({ garderobe: { miens, comptes }, monstre }) {
+  const [but] = ACCESSOIRES.filter((a) => a.but > 1 && !miens.includes(a.id)).toSorted((a, b) => comptes[b.id] / b.but - comptes[a.id] / a.but);
+  const montre = but ?? accessoire(miens.at(-1));
+  return (
+    <Lien className="collection" vers="/moi/monstre/garde-robe">
+      <Tete monstre={avec(monstre, montre)} palette={PALETTE} className={`${but ? 'a-gagner' : ''} ${montre.place}`} />
+      <span><strong>Ma garde-robe</strong><small>{miens.length} sur {ACCESSOIRES.length} accessoires</small>{but && <small>{but.nom} : {avancee(but, comptes)}</small>}</span>
+      <Icone nom="suite" />
+    </Lien>
   );
 }
 
@@ -93,6 +137,7 @@ export function Moi({ donnees, recharger }) {
             <div><dd>{moi.serie}</dd><dt>{moi.serie > 1 ? 'paris d’affilée' : 'pari d’affilée'}</dt></div>
           </dl>
         ) : <p>Tes chiffres arrivent après ta première révélation.</p>}
+        <Collection garderobe={moi.garderobe} monstre={moi.monstre} />
         {t && (
           <div className="tendance">
             <h2>{t.mot}</h2>

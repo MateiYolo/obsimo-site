@@ -1,5 +1,6 @@
 // Ce que chaque joueur a le droit de voir. Fonctions pures, partagées par le serveur et la démo (src/demo/serveur.js).
 // Deux secrets à tenir : le pari des autres avant le résultat, et le résultat avant d'avoir regardé la révélation.
+import { PLACES, garderobes } from './accessoires.js';
 import { classer, noter, saisons, trimestre } from './regles.js';
 
 const fiche = (c) => ({
@@ -7,9 +8,15 @@ const fiche = (c) => ({
   prevente: c.prevente, palette: (c.id - 1) % 4, cloture: c.cloture, releve: c.releve,
 });
 // un compte créé à la main dans la base n'a pas encore de monstre
-const DE_BASE = { type: 0, couleur: 0, motif: 0, yeux: 0, bouche: 0, pose: 0, acc: 0 };
+const DE_BASE = { type: 0, couleur: 0, motif: 0, yeux: 0, bouche: 0, pose: 0, tete: null, visage: null, main: null };
 export const monstreDe = (j) => ({ ...DE_BASE, ...j.monstre });
-const carte = (j) => ({ id: j.id, pseudo: j.pseudo || 'Sans nom', monstre: monstreDe(j) });
+// Un joueur tel que `garde` permet de le voir : un accessoire perdu, ou dont on ne sait encore rien, ne se montre pas.
+const cartes = (garde) => (j) => {
+  const monstre = monstreDe(j);
+  for (const p of PLACES) if (!garde.possede(j.id, monstre[p])) monstre[p] = null;
+  return { id: j.id, pseudo: j.pseudo || 'Sans nom', monstre };
+};
+export const garderobeDe = (tout, moi, aujourdhui) => garderobes(tout, reveles(tout, aujourdhui), moi, aujourdhui);
 
 // Concerts révélés, notés, dans l'ordre des relevés, avec la saison de chacun.
 export function reveles({ concerts, paris }, aujourdhui) {
@@ -22,7 +29,9 @@ export function vueAccueil(tout, moi, aujourdhui) {
   const { concerts, paris, vus, joueurs } = tout;
   const notes = new Map(reveles(tout, aujourdhui).map((c) => [c.id, c.notes]));
   const actifs = joueurs.filter((j) => !j.depart);
-  const { lignes } = vueClassement(tout, null, aujourdhui);
+  const { lignes } = vueClassement(tout, moi, null, aujourdhui);
+  const garde = garderobeDe(tout, moi, aujourdhui);
+  const carte = cartes(garde);
   const rang = lignes.findIndex((l) => l.joueur.id === moi.id);
   const devant = lignes.slice(0, Math.max(0, rang)).findLast((l) => l.rang < lignes[rang].rang);
 
@@ -34,7 +43,7 @@ export function vueAccueil(tout, moi, aujourdhui) {
   }
 
   return {
-    moi: { ...carte(moi), pseudo: moi.pseudo, admin: moi.admin, serie },
+    moi: { ...carte(moi), pseudo: moi.pseudo, admin: moi.admin, serie, garderobe: { miens: garde.miens, nouveaux: garde.nouveaux, comptes: garde.comptes, collegues: garde.collegues } },
     equipe: actifs.map((j) => ({ ...carte(j), inscrit: !!j.pseudo })),
     classement: rang < 0 ? null : {
       rang: lignes[rang].rang, sur: lignes.length, moyenne: lignes[rang].moyenne,
@@ -62,6 +71,7 @@ export function vueRevelation(tout, moi, id, aujourdhui) {
   const finis = reveles(tout, aujourdhui);
   const c = finis.find((x) => x.id === id);
   if (!c) return null;
+  const carte = cartes(garderobes(tout, finis, moi, aujourdhui));
   // avant / après : seulement avec ce que ce joueur a déjà vu, pour ne pas dévoiler un autre concert
   const base = finis.filter((x) => x.saison === c.saison && x.id !== c.id && vus.includes(x.id));
   const rangs = Object.fromEntries(classer(joueurs, base).map((l) => [l.joueur, l.rang]));
@@ -76,9 +86,10 @@ export function vueRevelation(tout, moi, id, aujourdhui) {
   };
 }
 
-export function vueClassement(tout, demandee, aujourdhui) {
+export function vueClassement(tout, moi, demandee, aujourdhui) {
   const { joueurs, vus } = tout;
   const finis = reveles(tout, aujourdhui);
+  const carte = cartes(garderobes(tout, finis, moi, aujourdhui));
   const courante = trimestre(aujourdhui);
   const liste = [...new Set([courante, ...finis.map((c) => c.saison)])].sort().reverse();
   // sans demande : le trimestre en cours, ou le dernier joué tant que celui-ci n'a rien donné

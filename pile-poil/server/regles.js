@@ -10,6 +10,9 @@ export const MIN_PARIS = 5; // pour prétendre au trophée
 // 0 à 1000, sur l'écart en proportion. Le + 10 évite de massacrer tout le monde quand il se vend 4 billets.
 export const points = (pari, vendus) => Math.round(1000 * Math.exp(-2 * Math.abs(Math.log((pari + 10) / (vendus + 10)))));
 
+// De combien on s'est trompé, en proportion (0.1 : 10 % trop haut, -0.1 : 10 % trop bas).
+export const erreur = (mise, vendus) => (mise + 10) / (vendus + 10) - 1;
+
 // paris : [{ joueur, montant, complet, duree }], resultat : { vendus, complet, duree }
 // → les paris triés du meilleur au pire, avec points (bonus compris), bonus, ecart, gagnant, plantade.
 export function noter(paris, resultat) {

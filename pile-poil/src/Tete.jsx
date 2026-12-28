@@ -1,13 +1,13 @@
 // Les monstres hors de la salle 3D : une tête par joueur dans les listes, un monstre vivant là où il compte.
 // Le rendu vient de src/salle ; en attendant, ou sans WebGL, on garde un monstre dessiné.
 import { useEffect, useRef, useState } from 'react';
-import { PALETTES } from './palettes.js';
+import { FONDS, PALETTES } from './palettes.js';
 import { ouvrirMonstre, portraits } from './salle/index.js';
 
 const urls = new Map(); // clé du monstre → adresse de son portrait, ou promesse
 
 function portrait(monstre, palette, taille) {
-  const cle = `${palette}|${taille}|${['type', 'couleur', 'motif', 'yeux', 'bouche', 'pose', 'acc'].map((k) => monstre[k]).join()}`;
+  const cle = `${palette}|${taille}|${['type', 'couleur', 'motif', 'yeux', 'bouche', 'pose', 'tete', 'visage', 'main'].map((k) => monstre[k]).join()}`;
   if (!urls.has(cle)) {
     // chaque tête s'affiche dès qu'elle est prête, sans attendre les autres
     const demande = portraits([monstre], { palette, taille }).then((r) => r?.[0] ?? null, () => null)
@@ -16,9 +16,6 @@ function portrait(monstre, palette, taille) {
   }
   return urls.get(cle);
 }
-
-// L'encre derrière chaque monstre, jamais celle de son corps ni de son motif : il se lit sur n'importe quel écran.
-const FONDS = ['b', 'a', 'a', 'b', 'a', 'p'];
 
 // `fond` : 'rond' (une pastille), 'colle' (détouré comme un autocollant, pour les foules) ou rien.
 export function Tete({ monstre, palette = 0, taille = 72, nom = '', fond = 'rond', style, className = '', ...props }) {

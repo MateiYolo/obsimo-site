@@ -1,10 +1,11 @@
 // Les monstres : un corps d'un seul tenant, un squelette mou, un regard et des humeurs.
 import * as THREE from 'three';
+import { coiffer, grimer, tenirMicro } from './accessoires.js';
 import { TYPES } from './anatomie.js';
 import { ink, mat } from './encres.js';
 import { hasard } from './hasard.js';
 import { moule } from './moules.js';
-import { field, lathe, spineW } from './pate.js';
+import { spineW } from './pate.js';
 
 const PI = Math.PI,
   V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
@@ -18,10 +19,11 @@ export const OPTS = {
   yeux: ['Ronds', 'Endormis', 'Méfiants', 'Étonnés', 'Dilatés'],
   bouche: ['Sourire', 'Blasé', 'Rire', 'Crocs', 'Langue'],
   pose: ['Tranquille', 'Coucou', 'Danse', 'Bras en l’air', 'Au micro'],
-  acc: ['Rien', 'Lunettes', 'Casque', 'Bob', 'Couronne'],
 };
 // Humeur réservée au jeu : il tient quelque chose devant lui, à deux mains.
 export const TIENT = 5;
+// Au repos avec un micro : il le garde près de la bouche, sans chanter.
+export const MICRO = 6;
 
 export const pairs = () => {
   const { a, b, d, p, bg } = ink;
@@ -133,7 +135,7 @@ export class Monster {
     this.head.matrixAutoUpdate = false;
     this.root.add(this.head);
     this.body = { st: 1, lx: 0, lz: 0, tw: 0, hx: 0, hz: 0 };
-    this.mood = cfg.pose;
+    this.mood = 0;
     this.moral = 0; // 0 en forme, 1 complètement dégonflé
     this.appui = 0; // 1 : un doigt l'écrase
     this.port = 0; // au-dessus de 0, il se tient plus droit
@@ -160,7 +162,7 @@ export class Monster {
   }
   mesh(g, c, parent = this.head) {
     const m = new THREE.Mesh(g, mat(c));
-    m.castShadow = parent === this.acc || parent === this.cone; // le corps suffit pour l'ombre du visage
+    // le corps suffit pour l'ombre du visage ; coiffer() l'active pour les chapeaux
     m.receiveShadow = true;
     parent.add(m);
     return m;
@@ -276,146 +278,20 @@ export class Monster {
     }
   }
   wear() {
-    const { s, cfg } = this,
-      a = cfg.acc,
-      col = [ink.a, ink.b, ink.bg].find((c) => c !== this.c1 && c !== this.c2),
-      g = (this.acc = new THREE.Group()),
-      stalk = s.stalks && this.limb.find((l) => l.c.eye === 0.3),
-      host = stalk && a > 2 ? stalk.g : this.head;
-    host.add(g);
-    const top = s.hatY ?? s.top,
-      R = s.hat,
-      glass = this.lid === ink.d ? ink.p : ink.d;
-    if (a === 1)
-      this.eyes.forEach((e) => {
-        const t = this.mesh(new THREE.TorusGeometry(e.r * 1.22, e.r * 0.17, 14, 44), glass, e.g);
-        t.position.z = e.r * 0.62;
-      });
-    if (a === 1 && s.eyes.length === 2) {
-      const [A, B] = this.eyes.map((e) => e.g.position.clone().add(V(0, 0, e.r * 0.66))),
-        dir = B.clone().sub(A).normalize();
-      A.addScaledVector(dir, this.eyes[0].r * 1.22);
-      B.addScaledVector(dir, -this.eyes[1].r * 1.22);
-      if (B.x > A.x + 0.01)
-        this.mesh(
-          new THREE.TubeGeometry(
-            new THREE.CatmullRomCurve3([
-              A,
-              A.clone()
-                .lerp(B, 0.5)
-                .add(V(0, 0.04, 0.03)),
-              B,
-            ]),
-            10,
-            0.035,
-            10,
-          ),
-          glass,
-        );
-    }
-    if (a === 2) {
-      const y = s.casque ? s.casque : s.stalks ? 1.05 : s.mouth.big ? 1.35 : (s.eyes[0]?.[1] ?? 1) - 0.1,
-        f = field(s.body);
-      let x = 2;
-      for (let i = 0; i < 40; i++) x -= f(x, y, 0) * 0.9;
-      const hw = x + (s.fur ? 0.16 : 0),
-        h = (s.stalks ? 1.62 : s.mouth.big ? 2.05 : s.top) - y + (s.fur ? 0.16 : 0.06);
-      const b = this.mesh(new THREE.TorusGeometry(1, 0.065, 14, 60, PI), ink.d === this.c1 ? ink.p : ink.d, g);
-      b.position.set(0, y, -0.04);
-      b.scale.set(hw * 1.06, h, 1.2);
-      for (const q of [-1, 1]) {
-        const c = this.mesh(new THREE.SphereGeometry(1, 30, 20), col, g);
-        c.position.set(q * (hw + 0.07), y, -0.04);
-        c.scale.set(0.15, 0.27, 0.27);
-      }
-    }
-    if (a === 3) {
-      const h = this.mesh(
-        lathe(
-          [
-            [0.98, 0.16],
-            [1.34, -0.06],
-            [1.42, -0.05],
-            [1.4, 0],
-            [1, 0.26],
-            [0.93, 0.4],
-            [0.84, 0.8],
-            [0.74, 0.93],
-            [0.45, 0.99],
-            [0, 1],
-          ],
-          56,
-          6,
-        ),
-        col,
-        g,
-      );
-      h.scale.set(R, 0.46, R);
-      h.position.y = -0.14;
-    }
-    if (a === 4) {
-      const n = 6,
-        r = R * 0.78,
-        G = new THREE.CylinderGeometry(r * 1.2, r, 0.36, 108, 1, true),
-        P = G.attributes.position;
-      for (let i = 0; i < P.count; i++)
-        if (P.getY(i) > 0) {
-          const q = (Math.atan2(P.getX(i), P.getZ(i)) / (2 * PI)) * n;
-          P.setY(i, 0.32 * Math.abs((((q % 1) + 1) % 1) - 0.5) * 2);
-        }
-      G.computeVertexNormals();
-      const c = this.mesh(G, this.c1 === ink.a ? ink.p : ink.a, g);
-      c.position.y = 0.1;
-      for (let i = 0; i < n; i++) {
-        const q = (i / n) * 2 * PI;
-        this.mesh(new THREE.SphereGeometry(0.05, 14, 10), this.c1 === ink.a ? ink.p : ink.a, g).position.set(
-          Math.sin(q) * r * 1.2,
-          0.44,
-          Math.cos(q) * r * 1.2,
-        );
-      }
-    }
-    if (a > 2)
-      g.position.set(stalk ? stalk.c.rest.at(-1).x : s.hatX ?? 0, top - 0.02, 0);
+    const { cfg } = this;
     this.accS = { r: 0, y: 0 };
-    if (cfg.pose === 4) {
-      const h = this.limb.find((l) => l.c.kind === 'arm' && l.c.side === 1);
-      h.g = new THREE.Group();
-      h.g.matrixAutoUpdate = false;
-      this.root.add(h.g);
-      const p = h.c.rest.at(-1),
-        G = new THREE.Group();
-      G.position.set(p.x + 0.1, p.y, 0.14);
-      h.g.add(G);
-      this.mic = G;
-      this.mesh(new THREE.CylinderGeometry(0.085, 0.055, 0.5, 22), this.c1 === ink.d ? ink.p : ink.d, G).position.y = -0.02;
-      this.mesh(new THREE.SphereGeometry(0.16, 28, 20), col, G).position.y = 0.34;
-    }
+    // un accessoire inconnu (page ouverte avant une nouveauté) est ignoré
+    if (cfg.tete) this.chapeau = coiffer(this, cfg.tete);
+    if (cfg.visage) grimer(this, cfg.visage);
+    if (cfg.main === 'micro') this.mic = tenirMicro(this);
   }
   // L'accessoire de la honte : un cône de chantier, qui remplace le chapeau s'il y en a un.
-  coiffer() {
-    const { s } = this,
-      R = s.hat * 1.15,
-      g = (this.cone = new THREE.Group()),
-      stalk = s.stalks && this.limb.find((l) => l.c.eye === 0.3),
-      vif = [ink.a, ink.b].find((c) => c !== this.c1) ?? ink.a;
-    if (this.cfg.acc > 2) this.acc.visible = false;
-    (stalk ? stalk.g : this.head).add(g);
-    const tranche = (y0, y1, c) => {
-      const r = (y) => R * (0.86 - 0.66 * y);
-      const m = this.mesh(new THREE.CylinderGeometry(r(y1), r(y0), (y1 - y0) * 1.5, 40), c, g);
-      m.position.y = ((y0 + y1) / 2) * 1.5 + 0.08;
-    };
-    tranche(0, 0.3, vif);
-    tranche(0.3, 0.5, ink.p);
-    tranche(0.5, 0.72, vif);
-    tranche(0.72, 0.86, ink.p);
-    tranche(0.86, 1, vif);
-    this.mesh(new THREE.BoxGeometry(R * 2.3, 0.12, R * 2.3), vif, g).position.y = 0.04;
-    g.position.set(stalk ? stalk.c.rest.at(-1).x : s.hatX ?? 0, (s.hatY ?? s.top) - 0.05, 0);
-    g.rotation.set(0.06, 0.5, -0.12);
-    g.userData.y = g.position.y;
-    return g;
+  punir() {
+    if (this.chapeau) this.chapeau.g.visible = false;
+    this.chapeau = null;
+    const { g, y, haut } = coiffer(this, 'cone');
+    g.userData = { y, haut };
+    return (this.cone = g);
   }
   poke(x = 0) {
     this.body.vst = (this.body.vst ?? 0) - 2.6;
@@ -531,6 +407,7 @@ export class Monster {
           up = Math.sin(beat + (k > 0 ? 0 : PI));
         let p = P;
         if (p === 4 && k < 0) p = 2;
+        if (p === MICRO && k < 0) p = 0;
         if (a?.k === 'gratte' && a.s === k && P < 2)
           T.set(k * 0.34 + Math.sin(t * 24) * 0.06, s.top - 0.02 + Math.cos(t * 24) * 0.05, 0.2);
         else if (p === 0 || (p === 1 && k < 0)) {
@@ -693,11 +570,16 @@ export class Monster {
       const h = this.limb.find((l) => l.g && l.c.kind === 'arm');
       M1.copy(h.g.matrix).invert();
       Qt.setFromRotationMatrix(M1);
+      this.mic.visible = this.mood !== TIENT;
       this.mic.quaternion.copy(Qt).multiply(Qb.setFromEuler(E.set(-0.45, 0, -0.12)));
     }
-    if (this.acc && cfg.acc > 2) {
-      this.acc.rotation.z = -this.accS.r - 0.07;
-      this.acc.position.y = (s.hatY ?? s.top) - 0.02 + Math.max(0, this.accS.y);
+    const { chapeau } = this;
+    if (chapeau) {
+      if (chapeau.libre) {
+        chapeau.g.rotation.z = -this.accS.r - 0.07;
+        chapeau.g.position.y = chapeau.y + Math.max(0, this.accS.y);
+      }
+      if (!this.calm) chapeau.anime?.(this.t);
     }
     // Vie intérieure
     if ((this.nextLook -= dt) < 0 && !this.watched) {
@@ -864,9 +746,7 @@ export class Monster {
   }
   get top() {
     const s = this.s;
-    return (
-      Math.max(s.top, s.stalks ? 2.85 : 0, s.hatY ?? 0, s.haut ?? 0) + (s.float ?? 0) * 0.4 + (this.cfg.acc > 2 ? 0.35 : s.horns ? 0.2 : 0)
-    );
+    return Math.max(s.top, s.stalks ? 2.85 : 0, s.hatY ?? 0, s.haut ?? 0, s.horns ? s.top + 0.2 : 0, this.chapeau?.haut ?? 0) + (s.float ?? 0) * 0.4;
   }
   dispose() {
     const keep = new Set([this.m.g, this.m.fur]);

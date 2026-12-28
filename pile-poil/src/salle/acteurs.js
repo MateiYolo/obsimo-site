@@ -1,7 +1,7 @@
 // Un acteur, c'est le monstre d'un joueur posé dans la salle : il saute d'une place à l'autre et porte son enveloppe.
 import * as THREE from 'three';
 import { aplat, ink, mat } from './encres.js';
-import { Monster, TIENT } from './monstres.js';
+import { MICRO, Monster, TIENT } from './monstres.js';
 
 const PI = Math.PI,
   V = () => new THREE.Vector3(),
@@ -62,7 +62,7 @@ export class Acteur {
     this.tete = V();
     this.pieds = V();
     this.m.quiet = true;
-    this.repos = 0;
+    this.repos = this.m.mic ? MICRO : 0;
     this.m.mood = this.repos;
     this.m.root.traverse((o) => {
       if (o.geometry && (o.geometry === this.m.m.g || o.geometry === this.m.m.fur)) o.geometry.userData.garder = true;

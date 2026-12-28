@@ -1,5 +1,8 @@
 // Ce que les écrans disent du jeu : quoi faire ensuite, comment nommer un écart, quoi envoyer à l'équipe.
+import { erreur } from '../server/regles.js';
 import { enumerer, lienVers, moment, nb, ordinal } from './outils.js';
+
+export { erreur };
 
 // 0 révélation à voir, 1 à parier, 2 pari posé, 3 en attente du chiffre, 4 joué
 export const urgence = (c) => (c.etat === 'revele' ? (c.vu ? 4 : 0) : c.etat === 'ouvert' ? (c.monPari && !c.jaugeChangee ? 2 : 1) : 3);
@@ -12,9 +15,6 @@ export function suite(concerts, c) {
   const memes = reste.filter((x) => urgence(x) === genre);
   return { prochain: memes[0] ?? reste[0], memes: memes.length };
 }
-
-// De combien on s'est trompé, en proportion (0.1 : 10 % trop haut, -0.1 : 10 % trop bas).
-export const erreur = (mise, vendus) => (mise + 10) / (vendus + 10) - 1;
 
 export function verdict({ ecart, gagnant, points }, vendus) {
   const e = Math.abs(erreur(vendus + ecart, vendus));
