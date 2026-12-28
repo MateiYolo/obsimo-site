@@ -1,57 +1,70 @@
 // L'espace de Jeanne : créer un concert, rentrer le chiffre, tenir la liste de l'équipe.
 import { useEffect, useState } from 'react';
 import { dateReleve, jourParis } from '../../server/regles.js';
-import { Champ, Erreur, Lien, Partager, useEnvoi } from '../commun.jsx';
-import { DUREES, NOM_DUREE, aller, api, jour, moment, nb, participation } from '../outils.js';
-import { annonce, invitation } from './Concert.jsx';
+import { Champ, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil, useEnvoi } from '../commun.jsx';
+import { Tete } from '../Tete.jsx';
+import { annonce, invitation } from '../jeu.js';
+import { DUREES, NOM_DUREE, aller, api, bientot, dire, jour, jourCourt, lieu, moment, nb, pluriel, vibrer } from '../outils.js';
+import { encres } from '../palettes.js';
+import { Affiche } from './Accueil.jsx';
 
-export function Billetterie({ donnees, recharger }) {
-  const { concerts } = donnees;
+export function Billetterie({ donnees }) {
+  const { concerts, equipe } = donnees;
   const groupe = (etat) => concerts.filter((c) => c.etat === etat);
-  const attendus = groupe('ferme').sort((a, b) => a.releve.localeCompare(b.releve));
+  const pret = (c) => jourParis() >= c.releve;
+  const fermes = groupe('ferme').sort((a, b) => a.releve.localeCompare(b.releve));
+  const aRentrer = fermes.filter(pret), enAttente = fermes.filter((c) => !pret(c)), ouverts = groupe('ouvert'), finis = groupe('revele').toReversed();
   return (
-    <main className="page">
-      <h1>Billetterie</h1>
-      <p><Lien className="gros-bouton" vers="/billetterie/nouveau">Ajouter un concert</Lien></p>
-      {attendus.length > 0 && <h2>Chiffres à rentrer</h2>}
-      {attendus.map((c) => <Attendu key={c.id} c={c} recharger={recharger} />)}
-      {groupe('ouvert').length > 0 && <h2>Paris ouverts</h2>}
-      {groupe('ouvert').map((c) => (
-        <Ligne key={c.id} c={c} info={`Ferme ${moment(c.cloture)}. ${c.parieurs.length ? participation(c.parieurs.length, donnees.equipe) : 'Aucun pari'}.`}>
-          <Partager texte={invitation(c)}>Partager</Partager>
-          <Lien className="bouton" vers={`/billetterie/${c.id}`}>Modifier</Lien>
-        </Ligne>
+    <main className="page billetterie">
+      <h1>{aRentrer.length ? pluriel(aRentrer.length, 'chiffre') + ' à rentrer' : 'Billetterie'}</h1>
+      {aRentrer.map((c) => (
+        <Lien key={c.id} className="tache" vers={`/billetterie/${c.id}/chiffre`} style={encres(c.palette)}>
+          <Soleil><span className="mystere">?</span></Soleil>
+          <span><strong>{c.artiste}</strong><small>{lieu(c)}</small></span>
+          <span className="appel">Rentrer<Icone nom="suite" /></span>
+        </Lien>
       ))}
-      {groupe('revele').length > 0 && <h2>Résultats donnés</h2>}
-      {groupe('revele').reverse().map((c) => (
-        <Ligne key={c.id} c={c} info={`Relevé ${jour(c.releve)}`}>
-          <Partager texte={annonce(c)}>Annoncer</Partager>
-          <Lien className="bouton" vers={`/billetterie/${c.id}/chiffre`}>Corriger</Lien>
-          <Lien className="bouton" vers={`/billetterie/nouveau/${c.id}`}>Dupliquer</Lien>
-        </Ligne>
-      ))}
-      <Equipe />
+      {!aRentrer.length && <p>{enAttente.length ? `Rien à faire. Prochain relevé ${bientot(enAttente[0].releve)} : ${enAttente[0].artiste}.` : 'Rien à faire pour l’instant.'}</p>}
+      <Lien className="gros-bouton" vers="/billetterie/nouveau"><Icone nom="plus" />Ajouter un concert</Lien>
+
+      <Groupe nom="Paris ouverts" liste={ouverts} info={(c) => <>Ferme dans <Rebours d={c.cloture} />, {c.parieurs.length} sur {equipe.length} ont parié</>}>
+        {(c) => <><Partager texte={invitation(c)}>Relancer</Partager><Lien className="bouton" vers={`/billetterie/${c.id}`}>Modifier</Lien></>}
+      </Groupe>
+      <Groupe nom="En attente du relevé" liste={enAttente} info={(c) => `Relevé ${bientot(c.releve)}`}>
+        {(c) => <><Lien className="bouton" vers={`/billetterie/${c.id}/chiffre`}>Déjà complet ?</Lien><Lien className="bouton" vers={`/billetterie/${c.id}`}>Modifier</Lien></>}
+      </Groupe>
+      <Groupe nom="Terminés" replie liste={finis} info={(c) => `Relevé ${jourCourt(c.releve)}`}>
+        {(c) => <><Partager texte={annonce(c)}>Annoncer</Partager><Lien className="bouton" vers={`/billetterie/nouveau/${c.id}`}>Dupliquer</Lien><Lien className="bouton" vers={`/billetterie/${c.id}/chiffre`}>Corriger</Lien></>}
+      </Groupe>
+
+      <Lien className="vers-equipe" vers="/billetterie/equipe">
+        <span><strong>L’équipe</strong><small>{pluriel(equipe.length, 'personne')}</small></span>
+        <span className="tas" aria-hidden="true">{equipe.slice(0, 5).map((j) => <Tete key={j.id} monstre={j.monstre} palette={3} />)}</span>
+        <Icone nom="suite" />
+      </Lien>
     </main>
   );
 }
 
-const Ligne = ({ c, info, children }) => (
-  <section className="ligne">
-    <Lien vers={`/concert/${c.id}`}><strong>{c.artiste}</strong></Lien>
-    <p>{[c.salle, c.ville].filter(Boolean).join(', ')}. {info}</p>
-    <div className="boutons">{children}</div>
+const Groupe = ({ nom, liste, info, replie, children }) => liste.length > 0 && (
+  <section>
+    <h2>{nom}</h2>
+    {liste.map((c) => (
+      <article key={c.id} className="fiche">
+        <i className="puce" style={encres(c.palette)} />
+        {replie ? (
+          <details><summary><span><strong>{c.artiste}</strong><small>{info(c)}</small></span></summary><div className="boutons">{children(c)}</div></details>
+        ) : (
+          <><Lien vers={`/concert/${c.id}`}><strong>{c.artiste}</strong></Lien><p>{info(c)}</p><div className="boutons">{children(c)}</div></>
+        )}
+      </article>
+    ))}
   </section>
 );
 
-function Attendu({ c }) {
-  const pret = jourParis() >= c.releve;
-  return (
-    <Ligne c={c} info={pret ? 'C’est le moment du relevé.' : `Relevé ${jour(c.releve)}.`}>
-      <Lien className={pret ? 'bouton fort' : 'bouton'} vers={`/billetterie/${c.id}/chiffre`}>{pret ? 'Rentrer le chiffre' : 'Déjà complet ?'}</Lien>
-      <Lien className="bouton" vers={`/billetterie/${c.id}`}>Modifier</Lien>
-    </Ligne>
-  );
-}
+const Haut = ({ titre, sous, vers = '/billetterie' }) => (
+  <header className="haut"><Lien vers={vers} aria-label="Retour"><Icone nom="retour" /></Lien><div><h1>{titre}</h1>{sous && <p>{sous}</p>}</div></header>
+);
 
 /* ---------- Le chiffre ---------- */
 
@@ -66,103 +79,133 @@ export function Chiffre({ c, recharger }) {
   const envoi = useEnvoi(async () => {
     await api(`concerts/${c.id}/resultat`, { vendus: complet ? undefined : n, complet, duree: duree || undefined });
     await recharger();
+    vibrer([10, 40, 30]);
     aller(`/billetterie/${c.id}/pret`, { remplacer: true });
   });
+  const cadre = (corps) => <main className="chiffre" style={encres(c.palette)}><Haut titre={c.artiste} sous={`${c.salle}, relevé ${jour(c.releve)}`} />{corps}</main>;
 
-  if (c.etat === 'ouvert' || c.etat === 'annule') return <main className="page"><h1>{c.artiste}</h1><p>{c.etat === 'ouvert' ? 'Les paris sont encore ouverts.' : 'Ce pari est annulé.'}</p></main>;
+  if (c.etat === 'ouvert' || c.etat === 'annule') return cadre(<p className="page">{c.etat === 'ouvert' ? 'Les paris sont encore ouverts.' : 'Ce pari est annulé.'}</p>);
   if (recap) {
-    return (
-      <main className="page">
-        <p>{c.artiste}, {c.salle}</p>
-        <p className="enorme">{complet ? 'Complet' : nb(n)}</p>
-        <p>{complet ? `Les ${nb(c.jauge)} places sont parties${duree ? `. ${NOM_DUREE[duree]}` : ''}.` : `billets vendus sur ${nb(c.jauge)}, préventes comprises, sans les invitations.`}</p>
-        {!complet && n > c.jauge && <p><strong>C’est plus que la jauge. Vérifie le chiffre.</strong></p>}
+    return cadre(
+      <section className="scene">
+        <Soleil><strong>{complet ? 'Complet' : <Grimpe n={n} duree={500} />}</strong><small>{complet ? NOM_DUREE[duree] ?? `${nb(c.jauge)} places` : `vendus sur ${nb(c.jauge)}`}</small></Soleil>
+        <h2>C’est le bon chiffre ?</h2>
+        {!complet && n > c.jauge && <p><strong>Attention, c’est plus que la jauge.</strong></p>}
         <p>{c.etat === 'revele' ? 'Les points et le classement seront recalculés, et tout le monde verra que le chiffre a été corrigé.' : 'En publiant, la révélation s’ouvre pour tout le monde.'}</p>
         <Erreur>{envoi.erreur}</Erreur>
         <button className="gros-bouton" disabled={envoi.envoi} onClick={envoi.lancer}>{c.etat === 'revele' ? 'Corriger le chiffre' : 'Publier'}</button>
         <button className="lien" onClick={() => setRecap(false)}>Revenir</button>
-      </main>
+      </section>,
     );
   }
-  return (
-    <main className="page">
-      <h1>{c.artiste}</h1>
-      <p>{c.salle}, relevé {jour(c.releve)}</p>
-      <form className="formulaire" onSubmit={(e) => { e.preventDefault(); setRecap(true); }}>
-        {tot
-          ? <p>Le relevé n’est pas encore arrivé. Tu peux seulement déclarer un complet.</p>
-          : <>
-            {!complet && <Champ nom="Billets vendus" className="geant" inputMode="numeric" autoFocus value={vendus} onChange={(e) => setVendus(e.target.value.replace(/\D/g, '').slice(0, 6))} aide="Préventes comprises, sans les invitations." />}
-            <label className="case"><input type="checkbox" checked={complet} onChange={(e) => setComplet(e.target.checked)} /> C’est complet</label>
-          </>}
-        {complet && c.gros && (
-          <label className="champ"><span>Complet en combien de temps ?</span>
-            <select required value={duree} onChange={(e) => setDuree(e.target.value)}><option value="">Choisis</option>{DUREES.map((d) => <option key={d} value={d}>{NOM_DUREE[d]}</option>)}</select>
+  return cadre(
+    <form className="scene" onSubmit={(e) => { e.preventDefault(); setRecap(true); }}>
+      <Soleil>
+        {complet ? <strong>Complet</strong> : (
+          <label><span className="invisible">Billets vendus</span>
+            <input inputMode="numeric" autoFocus placeholder="0" value={vendus} style={{ '--n': Math.max(3, vendus.length) }} onChange={(e) => setVendus(e.target.value.replace(/\D/g, '').slice(0, 6))} />
           </label>
         )}
-        <button className="gros-bouton" disabled={!ok}>Vérifier</button>
-      </form>
+        <small>{complet ? `${nb(c.jauge)} places` : vendus ? `${Math.round((100 * n) / c.jauge)} % de la jauge` : 'billets vendus'}</small>
+      </Soleil>
+      <p>{tot ? 'Le relevé n’est pas encore arrivé, tu peux seulement déclarer un complet.' : 'Préventes comprises, sans les invitations.'}</p>
+      {!tot && <button type="button" className="bouton" aria-pressed={complet} onClick={() => { vibrer(); setComplet(!complet); }}>{complet ? 'Finalement, pas complet' : 'C’est complet'}</button>}
+      {complet && c.gros && <Puces nom="Complet en combien de temps ?" choix={DUREES.map((d) => [d, NOM_DUREE[d]])} valeur={duree} choisir={setDuree} />}
+      <button className="gros-bouton" disabled={!ok}>Vérifier</button>
+    </form>,
+  );
+}
+
+// Après chaque publication, une seule chose à faire : prévenir l'équipe.
+export function Pret({ c }) {
+  const ouvert = c.etat === 'ouvert';
+  return (
+    <main className="page pret">
+      <h1>{ouvert ? 'Les paris sont ouverts' : 'La révélation est prête'}</h1>
+      <div className="modele"><Affiche c={{ ...c, vu: false, monPari: null }} seule /></div>
+      <p>{ouvert ? 'Envoie le lien à l’équipe, avec l’heure de fermeture dedans.' : 'Préviens l’équipe. Le message ne donne pas le chiffre.'}</p>
+      <Partager className="gros-bouton" texte={ouvert ? invitation(c) : annonce(c)}>{ouvert ? 'Envoyer le lien' : 'Prévenir l’équipe'}</Partager>
+      <div className="boutons"><Lien className="bouton" vers={`/concert/${c.id}`}>{ouvert ? 'Parier' : 'Regarder la révélation'}</Lien><Lien className="bouton" vers="/billetterie">Billetterie</Lien></div>
     </main>
   );
 }
 
-export const Pret = ({ c }) => (
-  <main className="page">
-    <h1>La révélation est prête</h1>
-    <p>Préviens l’équipe. Le message ne donne pas le chiffre.</p>
-    <p className="boutons"><Partager texte={annonce(c)}>Envoyer sur WhatsApp</Partager><Lien className="bouton fort" vers={`/concert/${c.id}`}>La regarder</Lien></p>
-  </main>
-);
-
 /* ---------- La fiche ---------- */
 
+const Puces = ({ nom, choix, valeur, choisir }) => (
+  <fieldset className="puces">
+    <legend>{nom}</legend>
+    {choix.map(([v, texte]) => <button key={texte} type="button" aria-pressed={valeur === v} onClick={() => { vibrer(); choisir(v); }}>{texte}</button>)}
+  </fieldset>
+);
 const local = (iso) => { const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
 
 export function Fiche({ c, modele, concerts, recharger }) {
-  const de = c || modele;
-  const [f, setF] = useState({
-    artiste: de?.artiste ?? '', salle: c?.salle ?? '', ville: c?.ville ?? '', jauge: c?.jauge ?? '', date: c?.date ?? '',
-    cloture: de ? local(de.cloture) : '', gros: de?.gros ?? false, prevente: c?.prevente ?? '', releve: c?.releve ?? '',
+  const [f, setF] = useState(() => {
+    const de = c || modele;
+    const [date, h] = c ? local(c.cloture).split('T') : ['', '10:00'];
+    return {
+      artiste: de?.artiste ?? '', salle: c?.salle ?? '', ville: c?.ville ?? '', jauge: c?.jauge ?? '', date: c?.date ?? '',
+      vente: date, heure: h, gros: de?.gros ?? false, prevente: c?.prevente ?? '', releve: c?.releve ?? '',
+    };
   });
   const [annuler, setAnnuler] = useState(false);
-  const salles = [...new Map(concerts.map((x) => [x.salle, x])).values()];
-  const propose = f.cloture ? dateReleve(f.cloture.slice(0, 10), f.gros) : '';
+  // les dernières salles utilisées d'abord
+  const salles = [...new Map(concerts.map((x) => [x.salle.toLowerCase(), x])).values()].reverse();
+  const propose = f.vente ? dateReleve(f.vente, f.gros) : '';
   const [releveLibre, setReleveLibre] = useState(!!c && c.releve !== propose);
   const releve = releveLibre ? f.releve : propose;
+  const cloture = f.vente && f.heure ? new Date(`${f.vente}T${f.heure}`) : null;
 
+  const poser = (neuf) => setF((x) => ({ ...x, ...neuf }));
+  const prendre = (s) => poser({ salle: s.salle, ville: s.ville, jauge: s.jauge });
   const changer = (k) => (e) => {
-    const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    const v = e.target.value;
+    poser({ [k]: v });
     const connue = k === 'salle' && salles.find((s) => s.salle.toLowerCase() === v.trim().toLowerCase());
-    setF({ ...f, [k]: v, ...(connue && { ville: connue.ville, jauge: connue.jauge }) });
+    if (connue) prendre(connue);
   };
   const nombre = (v) => (v === '' ? null : Number(v));
   const envoi = useEnvoi(async () => {
-    const corps = { ...f, releve, cloture: new Date(f.cloture).toISOString(), jauge: nombre(f.jauge), prevente: nombre(f.prevente) };
-    const { id } = await api(c ? `concerts/${c.id}` : 'concerts', corps);
+    const { vente, heure, ...reste } = f;
+    const { id } = await api(c ? `concerts/${c.id}` : 'concerts', { ...reste, releve, cloture: cloture.toISOString(), jauge: nombre(f.jauge), prevente: nombre(f.prevente) });
     await recharger();
-    aller(`/concert/${c?.id ?? id}`, { remplacer: true });
+    if (c) dire('Fiche enregistrée');
+    aller(c ? '/billetterie' : `/billetterie/${id}/pret`, { remplacer: true });
   });
   const annulation = useEnvoi(async () => { await api(`concerts/${c.id}/annuler`, {}); await recharger(); aller('/billetterie', { remplacer: true }); });
 
+  const apercu = {
+    id: 0, artiste: f.artiste || 'Artiste', salle: f.salle || 'Salle', ville: f.ville, jauge: Number(f.jauge) || 0, parieurs: [], etat: 'ouvert', monPari: null,
+    cloture: cloture ?? new Date(Date.now() + 6048e5), palette: c ? c.palette : Math.max(0, ...concerts.map((x) => x.id)) % 4,
+  };
   return (
-    <main className="page">
-      <h1>{c ? 'Modifier la fiche' : 'Nouveau concert'}</h1>
+    <main className="edition">
+      <Haut titre={c ? 'Modifier' : 'Nouveau concert'} />
+      <div className="modele" aria-hidden="true"><Affiche c={apercu} seule /></div>
       <form className="formulaire" onSubmit={(e) => { e.preventDefault(); envoi.lancer(); }}>
-        <Champ nom="Artiste" required maxLength={80} value={f.artiste} onChange={changer('artiste')} />
-        <Champ nom="Salle" required maxLength={80} list="salles" autoComplete="off" value={f.salle} onChange={changer('salle')} aide="Une salle déjà utilisée remplit la ville et la jauge toute seule." />
-        <datalist id="salles">{salles.map((s) => <option key={s.salle} value={s.salle}>{s.ville}</option>)}</datalist>
+        <Champ nom="Artiste" required maxLength={80} autoComplete="off" value={f.artiste} onChange={changer('artiste')} />
+        {!c && salles.length > 0 && <Puces nom="Une salle habituelle" choix={salles.slice(0, 5).map((s) => [s, s.salle])} valeur={salles.find((s) => s.salle === f.salle)} choisir={prendre} />}
+        <Champ nom={salles.length && !c ? 'Ou une autre' : 'Salle'} required maxLength={80} autoComplete="off" value={f.salle} onChange={changer('salle')} />
         <div className="duo">
-          <Champ nom="Ville" maxLength={80} value={f.ville} onChange={changer('ville')} />
+          <Champ nom="Ville" maxLength={80} autoComplete="off" value={f.ville} onChange={changer('ville')} />
           <Champ nom="Jauge" required type="number" min="1" max="200000" inputMode="numeric" value={f.jauge} onChange={changer('jauge')} />
         </div>
-        <Champ nom="Mise en vente" required type="datetime-local" value={f.cloture} onChange={changer('cloture')} aide="Les paris ferment à cette heure-là." />
-        <label className="case"><input type="checkbox" checked={f.gros} onChange={changer('gros')} /> Gros concert : relevé le lendemain, on peut parier « complet »</label>
-        {releve && !releveLibre && <p>Relevé <strong>{jour(releve)}</strong>. <button type="button" className="lien" onClick={() => { setF({ ...f, releve }); setReleveLibre(true); }}>Changer</button></p>}
-        {releveLibre && <Champ nom="Relevé" required type="date" value={f.releve} onChange={changer('releve')} />}
         <div className="duo">
-          <Champ nom="Date du concert" type="date" value={f.date} onChange={changer('date')} aide="Facultatif" />
-          <Champ nom="Déjà vendus en prévente" type="number" min="0" inputMode="numeric" value={f.prevente} onChange={changer('prevente')} aide="Facultatif, visible de tous" />
+          <Champ nom="Mise en vente" required type="date" value={f.vente} onChange={changer('vente')} />
+          <Champ nom="À" required type="time" value={f.heure} onChange={changer('heure')} />
         </div>
+        <Puces nom="Heure habituelle" choix={['10:00', '11:00', '12:00', '18:00'].map((h) => [h, `${h.slice(0, 2)} h`])} valeur={f.heure} choisir={(heure) => poser({ heure })} />
+        <label className="bascule"><input type="checkbox" role="switch" checked={f.gros} onChange={(e) => { vibrer(); poser({ gros: e.target.checked }); }} /><i /><span><strong>Gros concert</strong><small>Relevé dès le lendemain, et on peut parier « complet ».</small></span></label>
+        {releve && cloture && <p className="resume">Les paris ferment {moment(cloture)}. Tu rentres le chiffre <strong>{jour(releve)}</strong>.</p>}
+        <details open={!!(releveLibre || f.date || f.prevente)}>
+          <summary>Prévente, dates</summary>
+          <Champ nom="Déjà vendus en prévente" type="number" min="0" inputMode="numeric" value={f.prevente} onChange={changer('prevente')} aide="Visible de tous pendant les paris." />
+          <div className="duo">
+            <Champ nom="Date du concert" type="date" value={f.date} onChange={changer('date')} />
+            <Champ nom="Jour du relevé" type="date" value={releve} onChange={(e) => { poser({ releve: e.target.value }); setReleveLibre(true); }} />
+          </div>
+        </details>
         <Erreur>{envoi.erreur || annulation.erreur}</Erreur>
         <button className="gros-bouton" disabled={envoi.envoi}>{c ? 'Enregistrer' : 'Ouvrir les paris'}</button>
         {c && !annuler && <button type="button" className="lien" onClick={() => setAnnuler(true)}>Annuler ce pari</button>}
@@ -174,7 +217,7 @@ export function Fiche({ c, modele, concerts, recharger }) {
 
 /* ---------- L'équipe ---------- */
 
-function Equipe() {
+export function Equipe() {
   const [r, setR] = useState(null);
   const [emails, setEmails] = useState('');
   const [codes, setCodes] = useState({});
@@ -182,30 +225,36 @@ function Equipe() {
   const charger = () => api('equipe').then(setR);
   const action = useEnvoi(async (f) => { await f(); await charger(); });
   useEffect(() => { action.lancer(async () => {}); /* premier chargement */ }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const presents = r?.joueurs.filter((j) => !j.parti) ?? [];
 
   return (
-    <>
-      <h2>L’équipe</h2>
-      <form className="formulaire" onSubmit={(e) => { e.preventDefault(); action.lancer(async () => { await api('equipe', { emails }); setEmails(''); }); }}>
-        <label className="champ"><span>Ajouter des gens</span><textarea rows="2" required value={emails} onChange={(e) => setEmails(e.target.value)} placeholder="Une ou plusieurs adresses mail" /></label>
-        <Erreur>{action.erreur}</Erreur>
-        <button className="bouton fort" disabled={action.envoi}>Ajouter</button>
-      </form>
-      {r && !r.mail && <p>L’envoi des codes par mail n’est pas encore branché : donne son code à chacun, il marche 24 h.</p>}
-      {r?.joueurs.filter((j) => !j.parti).map((j) => (
-        <section key={j.id} className="ligne">
-          <strong>{j.pseudo || j.email}</strong>
-          <p>{j.pseudo && `${j.email}. `}{j.admin ? 'Gère la billetterie. ' : ''}{j.connecte ? '' : 'Pas encore venu.'}</p>
-          {codes[j.id] && <p>Code à lui donner : <strong className="code">{codes[j.id]}</strong></p>}
-          <div className="boutons">
-            {!r.mail && <button className="bouton" onClick={() => action.lancer(async () => { const { code } = await api(`equipe/${j.id}/code`, {}); setCodes({ ...codes, [j.id]: code }); })}>Donner un code</button>}
-            <button className="bouton" onClick={() => action.lancer(() => api(`equipe/${j.id}/admin`, { admin: !j.admin }))}>{j.admin ? 'Retirer la billetterie' : 'Confier la billetterie'}</button>
-            {retrait === j.id
-              ? <button className="bouton fort" onClick={() => action.lancer(() => api(`equipe/${j.id}/retirer`, {}))}>Confirmer le départ</button>
-              : <button className="bouton" onClick={() => setRetrait(j.id)}>Retirer</button>}
-          </div>
-        </section>
-      ))}
-    </>
+    <main className="equipe">
+      <Haut titre="L’équipe" sous={r && pluriel(presents.length, 'personne')} />
+      <div className="page">
+        <form className="formulaire" onSubmit={(e) => { e.preventDefault(); action.lancer(async () => { await api('equipe', { emails }); setEmails(''); dire('C’est ajouté'); }); }}>
+          <label className="champ"><span>Ajouter des gens</span><textarea rows="2" required value={emails} onChange={(e) => setEmails(e.target.value)} placeholder="Colle une ou plusieurs adresses mail" /></label>
+          <Erreur>{action.erreur}</Erreur>
+          <button className="gros-bouton" disabled={action.envoi || !emails.trim()}>Ajouter</button>
+        </form>
+        {r && !r.mail && <p>L’envoi des codes par mail n’est pas encore branché : donne son code à chacun, il marche 24 h.</p>}
+        <ul className="membres">
+          {presents.map((j) => (
+            <li key={j.id}>
+              <details>
+                <summary><Tete monstre={j.monstre} palette={3} /><span><strong>{j.pseudo || j.email}</strong><small>{[j.pseudo && j.email, j.admin && 'gère la billetterie', !j.connecte && 'pas encore venu'].filter(Boolean).join(', ')}</small></span></summary>
+                <div className="boutons">
+                  {!r.mail && <button className="bouton" onClick={() => action.lancer(async () => { const { code } = await api(`equipe/${j.id}/code`, {}); setCodes({ ...codes, [j.id]: code }); })}>Donner un code</button>}
+                  <button className="bouton" onClick={() => action.lancer(() => api(`equipe/${j.id}/admin`, { admin: !j.admin }))}>{j.admin ? 'Retirer la billetterie' : 'Confier la billetterie'}</button>
+                  {retrait === j.id
+                    ? <button className="bouton fort" onClick={() => action.lancer(() => api(`equipe/${j.id}/retirer`, {}))}>Confirmer le départ</button>
+                    : <button className="bouton" onClick={() => setRetrait(j.id)}>Retirer</button>}
+                </div>
+                {codes[j.id] && <p>Code à lui donner : <strong className="code">{codes[j.id]}</strong></p>}
+              </details>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </main>
   );
 }

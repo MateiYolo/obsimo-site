@@ -1,18 +1,24 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Demo } from './Demo.jsx';
-import { Lien } from './commun.jsx';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { Bulle, Icone, Lien } from './commun.jsx';
+import { Tete } from './Tete.jsx';
 import { Accueil } from './ecrans/Accueil.jsx';
-import { Billetterie, Chiffre, Fiche, Pret } from './ecrans/Billetterie.jsx';
+import { Billetterie, Chiffre, Equipe, Fiche, Pret } from './ecrans/Billetterie.jsx';
 import { Classement } from './ecrans/Classement.jsx';
 import { Concert } from './ecrans/Concert.jsx';
-import { Connexion, Profil } from './ecrans/Connexion.jsx';
-import { aller, api, useChemin } from './outils.js';
-import { encres } from './palettes.js';
+import { Connexion } from './ecrans/Connexion.jsx';
+import { Atelier, Moi } from './ecrans/Moi.jsx';
+import { aFaire } from './jeu.js';
+import { DEMO, aller, api, dire, useChemin } from './outils.js';
+import { PALETTES, encres } from './palettes.js';
+
+const EssaiSalle = lazy(() => import('./demo/EssaiSalle.jsx').then((m) => ({ default: m.EssaiSalle })));
+const PALETTE = { classement: 2, billetterie: 3, moi: 1 };
 
 export function App() {
   const chemin = useChemin();
   const [donnees, setDonnees] = useState(null); // null : pas encore chargé, false : pas connecté
   const [erreur, setErreur] = useState('');
+  const essai = DEMO && chemin === '/salle';
   const recharger = useCallback(async () => {
     try {
       setDonnees(await api('accueil'));
@@ -23,50 +29,87 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (chemin === '/demo') return;
+    if (essai) return;
     recharger();
     // au retour sur l'onglet : nouveaux concerts, paris fermés, résultat tombé
     const retour = () => document.visibilityState === 'visible' && recharger();
     document.addEventListener('visibilitychange', retour);
     return () => document.removeEventListener('visibilitychange', retour);
-  }, [chemin, recharger]);
+  }, [chemin, essai, recharger]);
 
-  if (chemin === '/demo') return <Demo />;
-  if (donnees === null) return <div>{erreur && <main className="page"><h1>Ça ne répond pas</h1><p>{erreur}</p><button className="gros-bouton" onClick={recharger}>Réessayer</button></main>}</div>;
-  if (donnees === false) return <div><Connexion entrer={recharger} /></div>;
-  if (!donnees.moi.pseudo) return <div><Profil moi={donnees.moi} recharger={recharger} /></div>;
-
-  const { moi, concerts } = donnees;
   const [, page, a, b] = chemin.split('/');
-  const concert = concerts.find((c) => c.id === Number(page === 'concert' || a !== 'nouveau' ? a : b));
-  const cadre = { donnees, recharger, concerts, c: concert };
+  const concert = donnees && donnees.concerts.find((c) => c.id === Number(page === 'concert' || a !== 'nouveau' ? a : b));
+  const palette = !donnees ? 0 : !donnees.moi.pseudo ? 1 : page === 'concert' ? concert?.palette ?? 0 : PALETTE[page] ?? 0;
+  useEffect(() => { document.querySelector('meta[name=theme-color]').content = PALETTES[palette].bg; }, [palette]);
 
-  const ecran = () => {
+  if (essai) return <Suspense><EssaiSalle /></Suspense>;
+
+  const corps = () => {
+    if (donnees === null) {
+      return erreur
+        ? <main className="page"><h1>Ça ne répond pas</h1><p>{erreur}</p><button className="gros-bouton" onClick={recharger}>Réessayer</button></main>
+        : <div className="attente" role="status" aria-label="Chargement" />;
+    }
+    if (donnees === false) return <Connexion entrer={recharger} />;
+    const { moi, concerts } = donnees;
+    if (!moi.pseudo) return <Atelier key="premier" moi={moi} recharger={recharger} />;
+    const cadre = { donnees, concerts, recharger, c: concert };
     if (page === '') return <Accueil donnees={donnees} />;
     if (page === 'classement') return <Classement moi={moi} />;
-    if (page === 'profil') return <Profil moi={moi} recharger={recharger} fini={() => aller('/')} />;
+    if (page === 'moi') return a === 'monstre' ? <Atelier moi={moi} recharger={recharger} fini={() => aller('/moi')} /> : <Moi donnees={donnees} recharger={recharger} />;
     if (page === 'concert' && concert) return <Concert key={chemin} concert={concert} donnees={donnees} recharger={recharger} />;
     if (page === 'billetterie' && moi.admin) {
-      if (!a) return <Billetterie donnees={donnees} recharger={recharger} />;
+      if (!a) return <Billetterie donnees={donnees} />;
+      if (a === 'equipe') return <Equipe />;
       if (a === 'nouveau') return <Fiche key={chemin} {...cadre} c={undefined} modele={concert} />;
       if (concert && b === 'chiffre') return <Chiffre key={chemin} {...cadre} />;
       if (concert && b === 'pret') return <Pret c={concert} />;
       if (concert) return <Fiche key={chemin} {...cadre} />;
     }
-    return <main className="page"><h1>Il n’y a rien ici</h1><p><Lien className="lien" vers="/">Retour aux concerts</Lien></p></main>;
+    return <main className="page"><h1>Il n’y a rien ici</h1><p><Lien className="gros-bouton" vers="/">Voir les concerts</Lien></p></main>;
   };
 
-  const lien = (vers, nom) => <Lien vers={vers} aria-current={chemin === vers ? 'page' : undefined}>{nom}</Lien>;
+  const onglets = donnees && donnees.moi.pseudo && page !== 'concert' && !(page === 'moi' && a);
   return (
-    <div style={encres(page === 'concert' ? concert?.palette : 0)}>
-      <nav className="barre">
-        <Lien className="logo" vers="/">Pile Poil</Lien>
-        {lien('/classement', 'Classement')}
-        {moi.admin && lien('/billetterie', 'Billetterie')}
-        {lien('/profil', moi.pseudo)}
-      </nav>
-      {erreur && <p className="hors-ligne" role="status">{erreur}</p>}
-      {ecran()}
+    <div className={`app ${onglets ? 'a-onglets' : ''} ${DEMO ? 'demo' : ''}`} style={encres(palette)}>
+      {DEMO && <Bandeau donnees={donnees} recharger={recharger} />}
+      {onglets && <Onglets page={page} donnees={donnees} palette={palette} />}
+      {donnees && erreur && <p className="hors-ligne" role="status">{erreur}</p>}
+      {corps()}
+      <Bulle />
     </div>
+  );
+}
+
+function Onglets({ page, donnees: { moi, concerts }, palette }) {
+  const attendus = moi.admin && concerts.filter((c) => c.etat === 'ferme' && new Date(`${c.releve}T00:00`) <= new Date()).length;
+  const onglet = (vers, nom, icone, pastille) => (
+    <Lien vers={vers} aria-current={`/${page}` === vers ? 'page' : undefined}>
+      <span className="picto">{icone}{pastille > 0 && <b className="pastille"><span className="invisible">À faire : </span>{pastille}</b>}</span>{nom}
+    </Lien>
+  );
+  return (
+    <nav className="onglets">
+      <Lien className="logo" vers="/">Pile Poil</Lien>
+      {onglet('/', 'Concerts', <Icone nom="concerts" />, aFaire(concerts).length)}
+      {onglet('/classement', 'Classement', <Icone nom="classement" />)}
+      {moi.admin && onglet('/billetterie', 'Billetterie', <Icone nom="billetterie" />, attendus)}
+      {onglet('/moi', 'Moi', <Tete monstre={moi.monstre} palette={palette} />)}
+    </nav>
+  );
+}
+
+function Bandeau({ donnees, recharger }) {
+  const avancer = async () => {
+    (await import('./demo/serveur.js')).avancer();
+    await recharger();
+    dire('Les chiffres sont tombés');
+    aller('/');
+  };
+  return (
+    <aside className="bandeau">
+      <span>Démo, équipe inventée</span>
+      {donnees && donnees.moi.pseudo && <button onClick={avancer}>Avancer d’une semaine</button>}
+    </aside>
   );
 }

@@ -8,7 +8,7 @@ const api = {
   apply: 'serve',
   async configureServer(server) {
     const base = process.env.DATABASE_URL || loadEnv('development', process.cwd(), '').DATABASE_URL;
-    if (!base) return server.config.logger.warn('Pas de DATABASE_URL : seule la page /pile-poil/demo marche.');
+    if (!base) return server.config.logger.warn('Pas de DATABASE_URL : seule la démo, /pile-poil/demo, marche.');
     const { default: postgres } = await import('postgres');
     const { creerApp } = await import('./server/app.js');
     const envoyer = async ({ a, sujet }) => server.config.logger.info(`mail à ${a} : ${sujet}`);

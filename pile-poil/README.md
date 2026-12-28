@@ -6,7 +6,7 @@ fait que relayer le chemin `/pile-poil`.
 
 ```bash
 cd pile-poil && npm install
-npm run dev      # http://localhost:5173/pile-poil/demo : la salle et la révélation, sans serveur
+npm run dev      # http://localhost:5173/pile-poil/demo : tout le jeu, sans serveur ni compte
 npm test         # TEST_DATABASE_URL=postgres://… (base jetable !) pour tester aussi le serveur
 ```
 
@@ -16,6 +16,9 @@ dans le terminal.
 
 - `src/ecrans/` : les écrans (React) ; `Billetterie.jsx` est l'espace de Jeanne
 - `server/app.js` : l'API, `server/index.ts` : son enveloppe Supabase
+- `src/jeu.js` : quoi faire ensuite, verdicts, messages à partager ; `src/Tete.jsx` : les monstres hors de la salle
+- `src/demo/` : le jeu entier dans le navigateur avec une équipe inventée ; `/pile-poil/demo/salle` pour la 3D seule
+- `server/vues.js` : ce que chaque joueur a le droit de voir (partagé avec la démo)
 - `server/regles.js` : points, classement, trimestres, date du relevé
 - `src/salle/` : le pari et la révélation (contrat dans `src/salle/README.md`)
 - `src/palettes.js` : les 4 palettes d'encres, une par concert à tour de rôle

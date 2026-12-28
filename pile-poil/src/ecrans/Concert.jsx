@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Monte } from '../Monte.jsx';
-import { Erreur, Lien, Partager } from '../commun.jsx';
-import { NOM_DUREE, api, dans, jour, jourAn, lienVers, moment, montant, nb, participation, pluriel } from '../outils.js';
+import { Tete, Vivant } from '../Tete.jsx';
+import { Enveloppe, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil } from '../commun.jsx';
+import { aFaire, deCombien, erreur as proportion, invitation, urgence, vantardise, verdict } from '../jeu.js';
+import { NOM_DUREE, api, bientot, enumerer, jour, lieu, nb, ordinal, pari, pluriel, vibrer } from '../outils.js';
 import { ouvrirPari, ouvrirRevelation } from '../salle/index.js';
-
-export const invitation = (c) => `🎟️ ${c.artiste}, ${c.salle} : combien de billets vendus ${c.gros ? 'dès le lendemain' : 'en une semaine'} ? Tu as jusqu’à ${moment(c.cloture)} pour parier.\n${lienVers(`/concert/${c.id}`)}`;
-export const annonce = (c) => `🥁 ${c.artiste}, ${c.salle} : le chiffre est tombé. La révélation est prête.\n${lienVers(`/concert/${c.id}`)}`;
 
 export function Concert({ concert: c, donnees, recharger }) {
   const [parie, setParie] = useState(!c.monPari || c.jaugeChangee);
-  const { moi } = donnees;
 
   // les paris ferment pendant qu'on regarde la page
   useEffect(() => {
@@ -19,87 +17,171 @@ export function Concert({ concert: c, donnees, recharger }) {
     return () => clearTimeout(t);
   }, [c.cloture, c.etat, recharger]);
 
-  if (c.etat === 'revele') return <Resultat concert={c} recharger={recharger} />;
   // l'écran de pari reste en place jusqu'à la fin de son animation : c'est lui qui dit quand passer à la suite
-  const valider = (pari) => api(`concerts/${c.id}/pari`, pari);
+  const valider = (p) => api(`concerts/${c.id}/pari`, p);
   const sceller = async () => { await recharger(); setParie(false); };
+  const enTrain = c.etat === 'ouvert' && parie;
 
   return (
-    <main>
-      <header className="entete">
-        <h1>{c.artiste}</h1>
-        <p>{[c.salle, c.ville, c.date && jourAn(c.date)].filter(Boolean).join(', ')}</p>
+    <main className={`concert ${enTrain ? 'en-pari' : ''}`} style={{ viewTransitionName: `concert-${c.id}` }}>
+      <header className="tete-concert">
+        <Lien vers="/" aria-label="Retour aux concerts"><Icone nom="retour" /></Lien>
+        <div><h1>{c.artiste}</h1><p>{lieu(c)}</p></div>
+        {c.etat === 'ouvert' && <span className="delai"><small>ferme dans</small><Rebours d={c.cloture} /></span>}
       </header>
-      {c.etat === 'annule' && <p className="page">Ce pari est annulé. Il ne rapporte et ne coûte rien à personne.</p>}
-      {c.etat === 'ouvert' && (
-        <p className="consigne">
-          {c.jaugeChangee && <strong>La jauge est passée à {nb(c.jauge)}, revois ton pari. </strong>}
-          Combien de billets vendus d’ici {jour(c.releve)}&nbsp;?{c.prevente ? ` ${pluriel(c.prevente, 'billet')} déjà en prévente.` : ''} Ça ferme dans {dans(c.cloture)}.
-        </p>
+      {enTrain && (
+        <>
+          <p className="consigne">
+            {c.jaugeChangee && <strong>La jauge est passée à {nb(c.jauge)}, revois ton pari. </strong>}
+            Combien de billets vendus d’ici {jour(c.releve)}&nbsp;?{c.prevente ? ` Déjà ${nb(c.prevente)} en prévente.` : ''}
+          </p>
+          <Monte key={`${c.jauge}${c.gros}`} ouvrir={ouvrirPari} donnees={{ concert: c, moi: donnees.moi, valeur: c.monPari }} rappels={{ surChange() {}, surValider: valider, surScelle: sceller }} />
+        </>
       )}
-      {c.etat === 'ouvert' && parie && (
-        <Monte key={`${c.jauge}${c.gros}`} ouvrir={ouvrirPari} donnees={{ concert: c, moi, valeur: c.monPari }} rappels={{ surChange() {}, surValider: valider, surScelle: sceller }} />
-      )}
-      {(c.etat === 'ferme' || (c.etat === 'ouvert' && !parie)) && (
-        <section className="page">
-          {c.monPari ? <><p>Ton pari</p><p className="enorme">{c.monPari.complet ? 'Complet' : nb(c.monPari.montant)}</p>{c.monPari.complet && <p>{NOM_DUREE[c.monPari.duree]}</p>}</> : <p className="enorme">Raté</p>}
-          <p>{c.etat === 'ferme' ? `${c.monPari ? 'Les paris sont fermés.' : 'Les paris ont fermé sans toi.'} Le chiffre tombe ${jour(c.releve)}.` : 'Il reste secret jusqu’au résultat.'}</p>
-          {c.etat === 'ouvert' && <button className="gros-bouton" onClick={() => setParie(true)}>Changer mon pari</button>}
-        </section>
-      )}
-      {c.etat !== 'annule' && (
-        <section className="page">
-          <h2>{c.parieurs.length ? participation(c.parieurs.length, donnees.equipe) : 'Aucun pari pour l’instant'}</h2>
-          <p>{c.parieurs.map((p) => p.pseudo).join(', ')}</p>
-          {c.etat === 'ouvert' && <Partager texte={invitation(c)}>Envoyer le lien à l’équipe</Partager>}
-        </section>
-      )}
+      {(c.etat === 'ferme' || (c.etat === 'ouvert' && !parie)) && <Pose c={c} donnees={donnees} changer={() => setParie(true)} />}
+      {c.etat === 'annule' && <div className="page"><h2>Ce pari est annulé</h2><p>Il ne rapporte et ne coûte rien à personne.</p><Suite c={c} donnees={donnees} /></div>}
+      {c.etat === 'revele' && <Revele c={c} donnees={donnees} recharger={recharger} />}
     </main>
   );
 }
 
-function Resultat({ concert: c, recharger }) {
-  const [donnees, setDonnees] = useState(null);
+// Toujours une porte de sortie : le prochain concert qui attend quelque chose, sinon l'accueil.
+function Suite({ c, donnees }) {
+  const autre = aFaire(donnees.concerts).find((x) => x.id !== c.id);
+  return autre
+    ? <Lien className="gros-bouton" vers={`/concert/${autre.id}`}>{urgence(autre) === 0 ? `Le résultat : ${autre.artiste}` : `Parier sur ${autre.artiste}`}<Icone nom="suite" /></Lien>
+    : <Lien className="gros-bouton" vers="/">Retour aux concerts</Lien>;
+}
+
+/* ---------- Pari posé ---------- */
+
+function Pose({ c, donnees, changer }) {
+  const { moi, equipe } = donnees;
+  const p = c.monPari;
+  const attendus = equipe.filter((j) => j.inscrit && !c.parieurs.some((x) => x.id === j.id));
+  const ouvert = c.etat === 'ouvert';
+  return (
+    <>
+      <section className="scene">
+        <Soleil>
+          {p ? (
+            <Enveloppe sceau={moi.monstre} palette={c.palette}>
+              <strong>{p.complet ? 'Complet' : nb(p.montant)}</strong>{p.complet && p.duree && <small>{NOM_DUREE[p.duree]}</small>}
+            </Enveloppe>
+          ) : <Vivant monstre={moi.monstre} palette={c.palette} humeur="depite" />}
+        </Soleil>
+        <h2>{!p ? 'Fermé sans toi' : ouvert ? 'C’est scellé' : 'Les paris sont fermés'}</h2>
+        <p>{p ? 'Garde l’enveloppe appuyée pour revoir ton chiffre.' : 'Tu peux rater un concert sur quatre sans que ça compte.'}</p>
+        <p><strong>Le chiffre tombe {bientot(c.releve)}.</strong></p>
+      </section>
+      <section className="page">
+        <h2>{c.parieurs.length ? `${nb(c.parieurs.length)} dans la salle` : 'Personne dans la salle'}</h2>
+        <ul className="presents">
+          {c.parieurs.map((j, i) => <li key={j.id} style={{ '--i': i }}><Tete monstre={j.monstre} palette={c.palette} />{j.id === moi.id ? 'Toi' : j.pseudo}</li>)}
+          {ouvert && attendus.map((j, i) => <li key={j.id} className="absent" style={{ '--i': c.parieurs.length + i }}><Tete monstre={j.monstre} palette={c.palette} />{j.pseudo}</li>)}
+        </ul>
+        {ouvert && attendus.length > 0 && <p>On attend encore {enumerer(attendus.map((j) => j.pseudo))}.</p>}
+        <div className="actions">
+          <Suite c={c} donnees={donnees} />
+          <div className="boutons">
+            {ouvert && <Partager texte={invitation(c)}>Relancer l’équipe</Partager>}
+            {ouvert && <button className="bouton" onClick={changer}>Changer mon pari</button>}
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+/* ---------- Résultat ---------- */
+
+function Revele({ c, donnees, recharger }) {
+  const [r, setR] = useState(null);
   const [erreur, setErreur] = useState('');
   const [show, setShow] = useState(false);
-  useEffect(() => { api(`concerts/${c.id}/revelation`).then(setDonnees, (e) => setErreur(e.message)); }, [c.id]);
+  useEffect(() => { api(`concerts/${c.id}/revelation`).then(setR, (e) => setErreur(e.message)); }, [c.id]);
 
   const finir = async () => {
-    setShow(false);
     if (!c.vu) await api(`concerts/${c.id}/vu`, {}).then(recharger).catch((e) => setErreur(e.message));
+    setShow(false);
+    scrollTo(0, 0);
   };
-  if (show) return <Monte ouvrir={ouvrirRevelation} donnees={donnees} rappels={{ surFin: finir }} className="plein" />;
-
-  if (!c.vu) {
-    return (
-      <main className="page lever">
-        <p>{c.artiste}, {c.salle}</p>
-        <h1>Le chiffre est tombé</h1>
-        <p>{c.monPari ? `Tu avais dit ${montant(c.monPari).toLowerCase()}.` : 'Tu n’avais pas parié, mais tu peux juger les autres.'}</p>
-        <Erreur>{erreur}</Erreur>
-        <button className="gros-bouton" disabled={!donnees} onClick={() => setShow(true)}>Lancer la révélation</button>
-      </main>
-    );
-  }
+  if (show) return <Monte ouvrir={ouvrirRevelation} donnees={r} rappels={{ surFin: finir }} className="plein" />;
+  if (c.vu) return <Resultat c={c} r={r} erreur={erreur} donnees={donnees} revoir={() => setShow(true)} />;
   return (
-    <main className="page">
-      <h1>{c.artiste}</h1>
-      <p>{[c.salle, c.ville].filter(Boolean).join(', ')}</p>
-      <p className="enorme">{c.resultat.complet ? 'Complet' : nb(c.resultat.vendus)}</p>
-      <p>{c.resultat.complet ? (c.resultat.duree ? NOM_DUREE[c.resultat.duree] : `Les ${nb(c.jauge)} places sont parties.`) : `billets vendus sur ${nb(c.jauge)}`}{c.corrige && ' (chiffre corrigé après coup)'}</p>
+    <section className="scene rideau">
+      <Soleil><span className="mystere">?</span></Soleil>
+      <h2>Le chiffre est tombé</h2>
+      <p>{c.monPari ? `Tu avais dit ${pari(c.monPari)}.` : 'Tu n’avais pas parié, mais tu peux juger les autres.'}</p>
       <Erreur>{erreur}</Erreur>
-      {donnees && (donnees.joueurs.length ? (
-        <ol className="tableau">
-          {donnees.joueurs.map((j) => (
-            <li key={j.id} className={j.id === donnees.moiId ? 'moi' : ''}>
-              <span><strong>{j.pseudo}</strong><small>{montant(j)}{j.gagnant && ', le plus proche'}{j.plantade && ', la plantade'}</small></span>
+      <button className="gros-bouton" disabled={!r} onClick={() => { vibrer([10, 40, 10, 40, 30]); setShow(true); }}>Lancer la révélation</button>
+      <div className="rang-de-tetes" aria-hidden="true">{c.parieurs.map((j, i) => <Tete key={j.id} monstre={j.monstre} palette={c.palette} style={{ '--i': i }} />)}</div>
+    </section>
+  );
+}
+
+function Resultat({ c, r, erreur, donnees, revoir }) {
+  const { complet, duree, vendus } = c.resultat;
+  const moi = r?.joueurs.find((j) => j.id === r.moiId);
+  const place = moi && 1 + r.joueurs.filter((j) => j.points > moi.points).length;
+  const v = moi && verdict(moi, vendus);
+  const gagne = moi?.rangAvant && moi.rangAvant - moi.rangApres;
+  return (
+    <>
+      <section className="scene">
+        <Soleil><strong>{complet ? 'Complet' : <Grimpe n={vendus} />}</strong><small>{complet ? NOM_DUREE[duree] ?? `${nb(c.jauge)} places` : `vendus sur ${nb(c.jauge)}`}</small></Soleil>
+        {c.corrige && <p>Le chiffre a été corrigé après coup.</p>}
+      </section>
+      {moi && (
+        <section className="mon-score">
+          <Vivant monstre={donnees.moi.monstre} palette={c.palette} humeur={v.humeur} />
+          <div>
+            <h2>{v.mot}</h2>
+            <p className="points"><Grimpe n={moi.points} delai={500} /><small>points</small></p>
+            <p>Tu avais dit {pari(moi)}{moi.complet ? '' : `, ${deCombien(moi.ecart)}`}.</p>
+            <p>{moi.rangAvant && gagne > 0 ? `Tu gagnes ${pluriel(gagne, 'place')} : te voilà ${ordinal(moi.rangApres)} au classement.` : gagne < 0 ? `Tu passes ${ordinal(moi.rangApres)} au classement.` : `Tu es ${ordinal(moi.rangApres)} au classement.`}</p>
+          </div>
+        </section>
+      )}
+      <section className="page">
+        <Erreur>{erreur}</Erreur>
+        {r && (r.joueurs.length ? <Ecarts r={r} palette={c.palette} /> : <p>Personne n’avait parié sur celui-là.</p>)}
+        <div className="actions">
+          <Suite c={c} donnees={donnees} />
+          <div className="boutons">
+            {moi && <Partager texte={vantardise(c, moi, place, r.joueurs.length)}>Partager mon score</Partager>}
+            <button className="bouton" disabled={!r} onClick={revoir}>Revoir la révélation</button>
+            <Lien className="bouton" vers="/classement">Classement</Lien>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+// Le vrai chiffre au milieu, chacun s'en écarte à gauche (trop bas) ou à droite (trop haut).
+function Ecarts({ r, palette }) {
+  const ecart = (j) => Math.log(1 + proportion(j.pari, r.vendus));
+  const max = Math.max(0.2, ...r.joueurs.map((j) => Math.abs(ecart(j))));
+  return (
+    <>
+      <h2>Qui a visé où</h2>
+      <p className="axe" aria-hidden="true"><span>Trop bas</span><b>{r.complet ? 'Complet' : nb(r.vendus)}</b><span>Trop haut</span></p>
+      <ol className="ecarts">
+        {r.joueurs.map((j, i) => {
+          const x = r.complet && j.complet ? 0 : ecart(j) / max;
+          return (
+            <li key={j.id} className={`${j.id === r.moiId ? 'moi' : ''} ${j.gagnant ? 'gagnant' : ''}`} style={{ '--i': i }}>
+              <Tete monstre={j.monstre} palette={palette} />
+              <div>
+                <p><strong>{j.pseudo}</strong> {pari(j)}{j.gagnant && <em>Le plus proche</em>}{j.plantade && <em className="plantade">La plantade</em>}</p>
+                <span className="piste"><i style={{ width: `${Math.max(1.5, Math.abs(x) * 50)}%`, [x < 0 ? 'right' : 'left']: '50%', '--sens': x < 0 ? '100%' : '0%' }} /></span>
+              </div>
               <b>{nb(j.points)}</b>
             </li>
-          ))}
-        </ol>
-      ) : <p>Personne n’avait parié sur celui-là.</p>)}
-      <button className="bouton" disabled={!donnees} onClick={() => setShow(true)}>Revoir la révélation</button>{' '}
-      <Lien className="bouton" vers="/classement">Le classement</Lien>
-    </main>
+          );
+        })}
+      </ol>
+    </>
   );
 }

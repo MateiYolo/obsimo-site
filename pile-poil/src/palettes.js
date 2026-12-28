@@ -10,3 +10,12 @@ export const encres = (i = 0) => {
   const { bg, a, b, d, p } = PALETTES[i];
   return { '--bg': bg, '--a': a, '--b': b, '--d': d, '--p': p };
 };
+
+// La trame : des points qui grossissent vers le bas, en quinconce. Sert de masque, l'encre vient du fond de l'élément.
+const RANGS = 14, PAS = 10;
+const points = Array.from({ length: RANGS }, (_, i) => {
+  const r = (0.6 + (6.4 * i) / (RANGS - 1)).toFixed(2), y = i * PAS + PAS / 2;
+  return (i % 2 ? [0, PAS * 2] : [PAS]).map((x) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('');
+}).join('');
+const trame = `<svg xmlns="http://www.w3.org/2000/svg" width="${PAS * 2}" height="${RANGS * PAS}">${points}</svg>`;
+document.documentElement.style.setProperty('--trame', `url("data:image/svg+xml,${encodeURIComponent(trame)}")`);

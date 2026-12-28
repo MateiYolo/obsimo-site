@@ -3,7 +3,7 @@
 Ce dossier appartient à la salle et à la révélation. Le reste de l'app n'importe que `index.js`, qui exporte
 quatre fonctions sans framework.
 
-Page d'essai sans serveur ni compte : `npm run dev`, puis `/pile-poil/demo` (données inventées dans `demo.js`).
+Page d'essai sans serveur ni compte : `npm run dev`, puis `/pile-poil/demo/salle` (données inventées dans `demo.js`).
 
 ```js
 ouvrirPari(el, { concert, moi, valeur }, { surChange(pari), surValider(pari), surScelle() })  → { detruire() }
