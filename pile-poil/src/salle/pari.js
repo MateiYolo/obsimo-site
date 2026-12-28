@@ -1,4 +1,4 @@
-// Le pari : on fait glisser le doigt, la salle se remplit, et notre monstre regarde ça depuis la scène.
+// Le pari : on tire le curseur (ou on touche la salle), elle se remplit, et notre monstre regarde ça depuis la scène.
 import * as THREE from 'three';
 import { DUREES, NOM_DUREE, nb } from '../outils.js';
 import { Acteur, Enveloppe } from './acteurs.js';
@@ -44,20 +44,26 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     demo = null,
     affiche = 0,
     rayons = 0,
-    adieu = null,
-    brut = pari.montant;
+    adieu = null;
 
-  pari.montant = brut = Math.min(jauge, pari.montant); // la jauge a pu baisser depuis
+  pari.montant = Math.min(jauge, pari.montant); // la jauge a pu baisser depuis
   el.innerHTML = `
     <div class="pp pp-pari" style="--haut:${Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY))}px">
-      <canvas tabindex="0" role="slider" aria-label="Billets vendus" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="${jauge}"></canvas>
+      <canvas aria-hidden="true"></canvas>
       <p class="pp-attente">La salle ouvre ses portes…</p>
       <div class="pp-haut">
         <div class="pp-chiffre"><div><button type="button" aria-label="Taper le chiffre au clavier"><span class="pp-compteur"></span><span class="pp-sous"></span></button></div></div>
       </div>
       <form class="pp-panneau">
-        <div class="pp-regle"><button type="button" data-pas="-1" aria-label="Un billet de moins">−</button><p aria-live="polite"></p><button type="button" data-pas="1" aria-label="Un billet de plus">+</button></div>
         <fieldset class="pp-durees" hidden><legend>Complet en combien de temps ?</legend>${DUREES.map((d) => `<label><input type="radio" name="duree" value="${d}"><span>${NOM_DUREE[d]}</span></label>`).join('')}</fieldset>
+        <p class="pp-mots" aria-live="polite"></p>
+        <div class="pp-regle">
+          <button type="button" data-pas="-1" aria-label="Un billet de moins">−</button>
+          <div class="pp-curseur" tabindex="0" role="slider" aria-label="Billets vendus" aria-valuemin="0" aria-valuemax="${jauge}">
+            <div class="pp-rail"><i></i><b><svg viewBox="0 0 44 52" aria-hidden="true"><path d="M2 2h40v18a6 6 0 0 0 0 12v18H2V32a6 6 0 0 0 0-12z"/><path d="M17 20l-6 6 6 6M27 20l6 6-6 6"/></svg></b></div>
+          </div>
+          <button type="button" data-pas="1" aria-label="Un billet de plus">+</button>
+        </div>
         <div class="pp-fait" hidden><strong>C’est sous enveloppe</strong><p></p></div>
         <p class="erreur" role="alert"></p>
         <button class="gros-bouton"></button>
@@ -70,7 +76,8 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     toile = $('canvas'),
     chiffre = $('.pp-chiffre'),
     panneau = $('.pp-panneau'),
-    phrase = $('.pp-regle p'),
+    phrase = $('.pp-mots'),
+    curseur = $('.pp-curseur'),
     durees = $('fieldset'),
     bouton = $('.gros-bouton'),
     second = $('.pp-second'),
@@ -80,14 +87,17 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     { par, places } = echelle(jauge);
 
   /* ---------- Ce que dit l'interface ---------- */
+  const placerCurseur = (part) => curseur.style.setProperty('--v', part.toFixed(4));
   const montrer = () => {
     const part = pari.montant / jauge,
-      mot = choisi ? AMBIANCES.find(([p]) => part <= p)[1] : 'Glisse vers le haut pour remplir la salle';
+      mot = choisi ? AMBIANCES.find(([p]) => part <= p)[1] : 'Combien de billets, à ton avis ?';
     if (phrase.dataset.mot !== mot) {
       phrase.dataset.mot = mot;
       phrase.innerHTML = `<span>${mot}</span>`;
     }
-    $('.pp-regle').hidden = scelle || pari.complet;
+    phrase.hidden = scelle || pari.complet;
+    $('.pp-regle').hidden = scelle;
+    if (demo === null) placerCurseur(part);
     durees.hidden = scelle || !pari.complet;
     $('.pp-fait').hidden = !scelle;
     second.hidden = !scelle;
@@ -113,8 +123,8 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     bouton.disabled = envoi || !choisi || (pari.complet && !pari.duree);
     for (const b of panneau.querySelectorAll('[data-pas]'))
       b.disabled = envoi || (b.dataset.pas < 0 ? pari.montant <= 0 : pari.montant >= jauge);
-    toile.setAttribute('aria-valuenow', pari.montant);
-    toile.setAttribute('aria-valuetext', pari.complet ? 'Complet' : `${pari.montant} billets`);
+    curseur.setAttribute('aria-valuenow', pari.montant);
+    curseur.setAttribute('aria-valuetext', pari.complet ? 'Complet' : `${pari.montant} billets`);
   };
   const changer = (plus) => {
     pari = { ...pari, ...plus };
@@ -126,6 +136,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     if (scelle || envoi) return;
     const montant = borner(Math.round(n), 0, jauge);
     demo = null;
+    curseur.classList.remove('demo');
     if (montant === pari.montant && choisi) return;
     const plein = montant === jauge && pari.montant < jauge;
     choisi = true;
@@ -166,6 +177,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
       demo += dt;
       const u = (demo % 5) / 5;
       n = demo > 15.1 || calme ? 0 : jauge * 0.42 * Math.max(0, Math.sin(borner((u - 0.12) / 0.6, 0, 1) * Math.PI));
+      placerCurseur(n / jauge);
     }
     tickets.remplir(Math.ceil(n / par));
     const but = demo === null ? pari.montant : 0,
@@ -229,69 +241,90 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
   };
 
   /* ---------- Les gestes ---------- */
-  let geste = null;
-  const billetsParPixel = () => {
-    const s = decor.sieges,
-      h = Math.max(140, plateau.ecran(s[0]).y - plateau.ecran(s[places - 1]).y);
-    return jauge / h;
-  };
-  toile.onpointerdown = (e) => {
-    if (scelle || envoi || !heros) return;
-    toile.setPointerCapture(e.pointerId);
+  // Le curseur : on l'attrape, ou on touche le rail pour l'y amener. Il avance par chiffres ronds, à la taille du doigt ;
+  // − et + finissent au billet près.
+  const rail = $('.pp-rail'),
+    rond = PAS.findLast((p) => p <= jauge / 120) ?? 1;
+  let prise = null,
+    droit;
+  const pencher = (deg) => curseur.style.setProperty('--penche', `${deg.toFixed(1)}deg`);
+  const tirer = (e) => {
+    const r = rail.getBoundingClientRect(),
+      part = borner((e.clientX - prise.ecart - r.left) / r.width, 0, 1);
+    pencher(borner((e.clientX - prise.x) * 2.2, -16, 16));
+    prise.x = e.clientX;
+    clearTimeout(droit);
+    droit = setTimeout(pencher, 90, 0);
     regarder(e);
-    geste = { y: e.clientY, t: e.timeStamp, v: 0.2, m: 0 };
-    brut = demo === null ? pari.montant : 0;
-    boite.classList.add('tire');
+    choisir(part >= 1 ? jauge : Math.min(jauge, Math.round((part * jauge) / rond) * rond));
   };
-  // Un geste vif remplit la salle à la vitesse du doigt, un geste lent règle au billet près.
-  toile.onpointermove = (e) => {
-    if (!geste) return;
-    regarder(e);
-    const dy = geste.y - e.clientY,
-      dt = Math.max(1, e.timeStamp - geste.t);
-    geste.y = e.clientY;
-    geste.t = e.timeStamp;
-    geste.m += Math.abs(dy);
-    if (geste.m < 5) return;
-    geste.v += (Math.abs(dy) / dt - geste.v) * 0.4;
-    const vif = borner((geste.v - 0.03) / 0.24, 0, 1);
-    brut = borner(brut + dy * billetsParPixel() * (0.1 + 0.9 * vif), 0, jauge);
-    const rond = vif > 0.6 ? (PAS.findLast((p) => p <= jauge / 120) ?? 1) : 1;
-    let n = Math.round(brut / rond) * rond;
-    if (gros && brut > jauge * 0.985) n = jauge;
-    choisir(n);
+  curseur.onpointerdown = (e) => {
+    if (scelle || envoi) return;
+    curseur.setPointerCapture(e.pointerId);
+    const r = rail.getBoundingClientRect(),
+      ecart = e.clientX - (r.left + (demo === null ? pari.montant / jauge : 0) * r.width),
+      dessus = Math.abs(ecart) < 30;
+    prise = { x: e.clientX, ecart: dessus ? ecart : 0 };
+    if (!dessus) tirer(e);
+    curseur.classList.add('tenu');
   };
-  const lacher = (e) => {
-    if (!geste) return;
-    if (e.type === 'pointerup' && geste.m < 5) toucher(e);
-    geste = null;
-    boite.classList.remove('tire');
+  curseur.onpointermove = (e) => {
+    if (!prise || e.clientX === prise.x) return;
+    curseur.classList.add('tire'); // il colle au doigt, sans transition
+    tirer(e);
   };
-  toile.onpointerup = toile.onpointercancel = lacher;
-  // Toucher une place remplit la salle jusque-là. Toucher le monstre le chatouille.
-  const toucher = (e) => {
-    const r = toile.getBoundingClientRect(),
-      x = e.clientX - r.left,
-      y = e.clientY - r.top;
-    const pied = plateau.ecran(heros.pos),
-      tete = plateau.ecran(heros.tete),
-      haut = pied.y - tete.y;
-    if (y > tete.y && y < pied.y + 8 && Math.abs(x - pied.x) < haut * 0.45) return heros.m.poke((x - pied.x) / haut);
-    let mieux = [48];
-    decor.sieges.forEach((s, i) => {
-      const p = plateau.ecran({ x: s.x, y: s.y + 0.7, z: s.z }),
-        d = Math.hypot(p.x - x, p.y - y);
-      if (d < mieux[0]) mieux = [d, i];
-    });
-    if (mieux[1] === undefined) return;
-    choisir(Math.min(jauge, mieux[1] * par + Math.ceil(par / 2)));
+  curseur.onpointerup = curseur.onpointercancel = () => {
+    prise = null;
+    curseur.classList.remove('tenu', 'tire');
   };
-  toile.onkeydown = (e) => {
+  curseur.onkeydown = (e) => {
     const p = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: par, PageDown: -par }[e.key];
     const n = e.key === 'Home' ? 0 : e.key === 'End' ? jauge : p && pari.montant + p * (e.shiftKey ? 10 : 1);
     if (n === undefined) return;
     e.preventDefault();
     choisir(n);
+  };
+
+  // La salle aussi se touche : elle se remplit jusqu'au siège sous le doigt, et suit si on le déplace.
+  let geste = null;
+  const viser = (e, partout) => {
+    const r = toile.getBoundingClientRect(),
+      x = e.clientX - r.left,
+      y = e.clientY - r.top;
+    let mieux = [partout ? Infinity : 48];
+    const ys = decor.sieges.map((s, i) => {
+      const p = plateau.ecran({ x: s.x, y: s.y + 0.5, z: s.z }),
+        d = Math.hypot(p.x - x, p.y - y);
+      if (d < mieux[0]) mieux = [d, i];
+      return p.y;
+    });
+    if (partout && y > Math.max(...ys) + 30) return choisir(0);
+    if (partout && y < Math.min(...ys) - 30) return choisir(jauge);
+    if (mieux[1] !== undefined) choisir(Math.min(jauge, mieux[1] * par + Math.ceil(par / 2)));
+  };
+  toile.onpointerdown = (e) => {
+    if (scelle || envoi || !heros) return;
+    const r = toile.getBoundingClientRect(),
+      x = e.clientX - r.left,
+      y = e.clientY - r.top,
+      pied = plateau.ecran(heros.pos),
+      tete = plateau.ecran(heros.tete),
+      haut = pied.y - tete.y;
+    regarder(e);
+    if (y > tete.y && y < pied.y + 8 && Math.abs(x - pied.x) < haut * 0.45) return heros.m.poke((x - pied.x) / haut);
+    toile.setPointerCapture(e.pointerId);
+    geste = { x: e.clientX, y: e.clientY, loin: false };
+    viser(e);
+  };
+  toile.onpointermove = (e) => {
+    if (!geste) return;
+    geste.loin ||= Math.hypot(e.clientX - geste.x, e.clientY - geste.y) > 8;
+    if (!geste.loin) return;
+    regarder(e);
+    viser(e, true);
+  };
+  toile.onpointerup = toile.onpointercancel = () => {
+    geste = null;
   };
   // − et + : un billet à la fois, de plus en plus vite si on reste appuyé.
   let repete;
@@ -394,7 +427,10 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
       heros = new Acteur(plateau.scene, moi.monstre, 1, 1.1);
       heros.m.calm = calme;
       heros.poser(decor.vedette);
-      if (!choisi) demo = 0;
+      if (!choisi) {
+        demo = 0;
+        curseur.classList.add('demo');
+      }
       const cadrer = () => {
         plateau.marges = { haut: 10, bas: panneau.offsetHeight + 6 };
         plateau.cadrer(decor.vues.salle, 5);

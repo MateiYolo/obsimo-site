@@ -70,7 +70,8 @@ Les deux renvoient `null` sans WebGL. Le repli dessiné peut rester en place jus
 Tout est vu depuis la scène : les gradins montent face à nous, le soleil porte le chiffre, et la hauteur dans la salle est
 le nombre de billets. Un ticket debout vaut 1 à 1 000 billets selon la jauge (`echelle` dans `decor.js`), pour garder 60 places
 au plus. Pendant le pari, le monstre du joueur reste
-sur la scène. Les monstres sont réservés aux joueurs : une salle remplie
+sur la scène ; on règle le chiffre au curseur (chiffres ronds), avec − et + (au billet près), en touchant un siège ou au
+clavier. Les monstres sont réservés aux joueurs : une salle remplie
 de monstres était illisible. Pendant la révélation, les places suivent l'ordre des paris sans être proportionnelles (`placer`), sinon des paris
 serrés seraient illisibles.
 
