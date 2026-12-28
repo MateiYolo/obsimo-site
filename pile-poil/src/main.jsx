@@ -3,6 +3,6 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource/dela-gothic-one/latin-400.css';
 import '@fontsource-variable/figtree';
 import './style.css';
-import { Demo } from './Demo.jsx';
+import { App } from './App.jsx';
 
-createRoot(document.getElementById('app')).render(<Demo />);
+createRoot(document.getElementById('app')).render(<App />);

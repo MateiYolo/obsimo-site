@@ -59,6 +59,11 @@
       "source": "/live2027",
       "destination": "/live2027/",
       "permanent": true
+    },
+    {
+      "source": "/pile-poil",
+      "destination": "/pile-poil/",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -69,6 +74,10 @@
     {
       "source": "/rider/(.*)",
       "destination": "https://obsimo-rider.vercel.app/$1"
+    },
+    {
+      "source": "/pile-poil/(.*)",
+      "destination": "https://obsimo-pile-poil.vercel.app/pile-poil/$1"
     }
   ],
   "headers": [

@@ -7,9 +7,30 @@ fait que relayer le chemin `/pile-poil`.
 ```bash
 cd pile-poil && npm install
 npm run dev      # http://localhost:5173/pile-poil/demo : la salle et la révélation, sans serveur
-npm test
+npm test         # TEST_DATABASE_URL=postgres://… (base jetable !) pour tester aussi le serveur
 ```
 
+Pour jouer en local : une base Postgres avec `supabase/migrations/20261228000000_pile_poil.sql`, son adresse dans
+`.env.local` (`DATABASE_URL=`), une ligne dans `pilepoil.joueurs` avec `admin = true`. Les codes de connexion s'affichent
+dans le terminal.
+
+- `src/ecrans/` : les écrans (React) ; `Billetterie.jsx` est l'espace de Jeanne
+- `server/app.js` : l'API, `server/index.ts` : son enveloppe Supabase
 - `server/regles.js` : points, classement, trimestres, date du relevé
 - `src/salle/` : le pari et la révélation (contrat dans `src/salle/README.md`)
 - `src/palettes.js` : les 4 palettes d'encres, une par concert à tour de rôle
+
+## En ligne
+
+- **Pages** : projet Vercel `obsimo-pile-poil` (dossier racine `pile-poil`). Le `vercel.json` du site relaie
+  `/pile-poil` vers lui, et le sien relaie `/pile-poil/api` vers l'Edge Function.
+- **API** : Edge Function `pile-poil` du projet Supabase « Obsimo », `verify_jwt = false` (la connexion est gérée dans
+  `app.js`). Elle ne suit pas les déploiements Vercel : après un changement dans `server/`, redéployer `index.ts` et
+  `deno.json`, en remplaçant `./app.js` et `./mail.js` par leur adresse `raw.githubusercontent.com` au commit voulu (le
+  code est embarqué au déploiement).
+- **Base** : schéma `pilepoil`, absent de l'API REST de Supabase. Rien n'est lisible sans passer par l'Edge Function.
+- **Mails** : secrets `RESEND_API_KEY` et `MAIL_DE` de l'Edge Function (domaine à vérifier chez Resend). Sans eux, les
+  codes de connexion se prennent dans Billetterie → L'équipe.
+
+Un pari ne sort du serveur que vers son auteur, jusqu'à ce que le résultat soit déclaré. Les scores ne sont pas stockés :
+ils se recalculent à partir des paris et du chiffre.
