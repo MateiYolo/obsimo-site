@@ -422,7 +422,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
       U.uDot.value = 1.7;
       plateau = new Plateau(boite);
       decor = creerDecor(plateau.scene, places, { cols: colonnes(places, plateau.W, plateau.H - panneau.offsetHeight, 12.5), fosse: 5.6 });
-      tickets = new Tickets(plateau.scene, decor.sieges, { couleur: ink.a, encre: ink.d });
+      tickets = new Tickets(plateau.scene, decor.sieges, { couleur: ink.b, encre: ink.d, cerner: true });
       confettis = new Confettis(plateau.scene, 150);
       heros = new Acteur(plateau.scene, moi.monstre, 1, 1.1);
       heros.m.calm = calme;

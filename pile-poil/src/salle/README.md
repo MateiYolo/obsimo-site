@@ -78,7 +78,7 @@ serrés seraient illisibles.
 - `index.js` : les fonctions du contrat, chargées à la demande
 - `pari.js`, `revelation.js` : les deux écrans ; la révélation est une partition, `scenario()`, à lire de haut en bas
 - `decor.js` : gradins, soleil, cadrages ; `plateau.js` : rendu, caméra, nuit, projecteurs, boucle
-- `tickets.js` : les tickets qui remplissent la salle et les confettis ; `acteurs.js` : le monstre d'un joueur et son enveloppe
+- `tickets.js` : les tickets qui remplissent la salle (encre `b`, cernés pendant le pari pour se détacher du soleil) et les confettis ; `acteurs.js` : le monstre d'un joueur et son enveloppe
 - `monstres.js`, `anatomie.js`, `pate.js` : les monstres, leur squelette mou et leur peau
 - `encres.js` : la trame sérigraphiée, commune à tout ce qui est en 3D
 - Ajouter une forme : une fiche à la fin de `FICHES` et son nom à la fin de `TYPES` (`anatomie.js`), son fichier dans
