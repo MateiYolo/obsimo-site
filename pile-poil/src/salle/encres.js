@@ -36,7 +36,7 @@ const TRAME = `
     float n=clamp(uNuit*(1.-jour),0.,1.);
     vec2 q2=mat2(.966,.259,-.259,.966)*f*uDot*.8;
     float kn=smoothstep(-.09,.09,n*1.12-.06-(.5+.25*(cos(q2.x)+cos(q2.y))));
-    c=mix(c,c*uNoir*1.45+uNoir*.1,kn);
+    c=mix(c,mix(c*uNoir*1.45,uNoir*dot(c,vec3(.3,.5,.2))*1.5,.5)+uNoir*.1,kn);
     // l'encre ne couvre jamais tout à fait le papier
     c=mix(c,vec3(1.,.95,.86),step(.985,hsh(floor(f*1.6)))*.3*(1.-.75*kn)); c*=.975+.05*hsh(floor(f)+7.);
     return c; }`;

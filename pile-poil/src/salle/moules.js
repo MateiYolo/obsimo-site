@@ -58,7 +58,10 @@ export function decoder(buf) {
     const g = (out[nom] = new THREE.BufferGeometry());
     for (const [attr, pas, ou, long] of plan[nom]) {
       const [Type, k, Final] = FORMATS[attr],
-        a = new THREE.BufferAttribute(Final.from(new Type(buf, 4 + n + ou, long), (v) => v / k), pas);
+        a = new THREE.BufferAttribute(
+          Final.from(new Type(buf, 4 + n + ou, long), (v) => v / k),
+          pas,
+        );
       if (attr === 'index') g.setIndex(a);
       else g.setAttribute(attr, a);
     }

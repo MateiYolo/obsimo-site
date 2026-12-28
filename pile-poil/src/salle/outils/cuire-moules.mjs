@@ -166,7 +166,14 @@ for (let t = 0; t < TYPES.length; t++) {
   foule[t] = figer(t, sculpter(t, true));
   const buf = encoder(m);
   fs.writeFileSync(new URL(`monstre-${t}.bin`, dossier), Buffer.from(buf));
-  console.log(TYPES[t], m.peau.attributes.position.count, 'points,', Math.round(buf.byteLength / 1024), 'Ko, en foule', foule[t].attributes.position.count);
+  console.log(
+    TYPES[t],
+    m.peau.attributes.position.count,
+    'points,',
+    Math.round(buf.byteLength / 1024),
+    'Ko, en foule',
+    foule[t].attributes.position.count,
+  );
 }
 const buf = encoder(foule);
 fs.writeFileSync(new URL('foule.bin', dossier), Buffer.from(buf));
