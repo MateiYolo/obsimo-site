@@ -1,13 +1,12 @@
-// Le pari : on tire le curseur (ou on touche la salle), elle se remplit, et notre monstre regarde ça depuis la scène.
+// Le pari : on tire le curseur, le billet géant s'encre d'autant, et notre monstre attend sur la scène.
 import * as THREE from 'three';
 import { DUREES, NOM_DUREE, nb } from '../outils.js';
-import { Acteur, Enveloppe } from './acteurs.js';
+import { Acteur } from './acteurs.js';
+import { creerBillet } from './billet.js';
 import { Compteur } from './compteur.js';
-import { echelle } from './decor.js';
 import { ink, setInk, U } from './encres.js';
 import { chargerMonstres } from './moules.js';
 import { Plateau } from './plateau.js';
-import { creerScene } from './scenes.js';
 import { Confettis } from './tickets.js';
 
 const borner = (x, a, b) => Math.min(b, Math.max(a, x)),
@@ -28,7 +27,7 @@ const AMBIANCES = [
   [9, 'Plein à craquer !'],
 ];
 
-export function creerPari(el, { concert, moi, valeur, piste = 'soleil' }, { surChange, surValider, surScelle }) {
+export function creerPari(el, { concert, moi, valeur }, { surChange, surValider, surScelle }) {
   const { jauge, gros } = concert,
     calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let pari = { montant: 0, complet: false, duree: null, ...valeur },
@@ -37,7 +36,7 @@ export function creerPari(el, { concert, moi, valeur, piste = 'soleil' }, { surC
     envoi = false,
     vivant = true;
   let plateau,
-    decor,
+    billet,
     heros,
     confettis,
     envol = null,
@@ -48,7 +47,7 @@ export function creerPari(el, { concert, moi, valeur, piste = 'soleil' }, { surC
 
   pari.montant = Math.min(jauge, pari.montant); // la jauge a pu baisser depuis
   el.innerHTML = `
-    <div class="pp pp-pari piste-${piste}" style="--haut:${Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY))}px">
+    <div class="pp pp-pari" style="--haut:${Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY))}px">
       <canvas aria-hidden="true"></canvas>
       <p class="pp-attente">La salle ouvre ses portes…</p>
       <div class="pp-haut">
@@ -84,7 +83,7 @@ export function creerPari(el, { concert, moi, valeur, piste = 'soleil' }, { surC
     erreur = $('.erreur'),
     saisie = $('.pp-saisie');
   const compteur = new Compteur($('.pp-compteur')),
-    { par } = echelle(jauge);
+    page = Math.max(1, Math.round(jauge / 20));
 
   /* ---------- Ce que dit l'interface ---------- */
   const placerCurseur = (part) => curseur.style.setProperty('--v', part.toFixed(4));
@@ -103,7 +102,7 @@ export function creerPari(el, { concert, moi, valeur, piste = 'soleil' }, { surC
     second.hidden = !scelle;
     bouton.hidden = scelle;
     boite.classList.toggle('scelle', scelle);
-    compteur.cacher(scelle && !envol);
+    compteur.cacher(scelle);
     compteur.ecrire(pari.complet && !scelle ? 'Complet' : null);
     $('.pp-sous').textContent = scelle ? 'billets, top secret' : `sur ${nb(jauge)} places`;
     const dit = pari.complet
@@ -144,7 +143,7 @@ export function creerPari(el, { concert, moi, valeur, piste = 'soleil' }, { surC
     if (plein) feter();
   };
 
-  /* ---------- La salle ---------- */
+  /* ---------- Le billet et la scène ---------- */
   const feter = () => {
     if (!heros) return;
     plateau.secousse = calme ? 0 : 1;
@@ -163,14 +162,14 @@ export function creerPari(el, { concert, moi, valeur, piste = 'soleil' }, { surC
     heros.m.nextLook = 1.2;
   };
   const poserChiffre = () => {
-    const p = plateau.ecran(decor.chiffre),
-      r = decor.R / plateau.upp;
+    const p = plateau.ecran(billet.chiffre),
+      r = billet.R / plateau.upp;
     chiffre.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y - r * 0.06).toFixed(1)}px)`;
     boite.style.setProperty('--r', r.toFixed(1));
     saisie.style.transform = `translate(${p.x}px,${p.y - r * 0.18}px) translate(-50%,-50%)`;
   };
   const pas = (dt) => {
-    // Avant le premier geste, la salle montre elle-même comment on joue.
+    // Avant le premier geste, le billet montre lui-même comment on joue.
     let n = pari.montant;
     if (demo !== null) {
       demo += dt;
@@ -178,7 +177,7 @@ export function creerPari(el, { concert, moi, valeur, piste = 'soleil' }, { surC
       n = demo > 15.1 || calme ? 0 : jauge * 0.42 * Math.max(0, Math.sin(borner((u - 0.12) / 0.6, 0, 1) * Math.PI));
       placerCurseur(n / jauge);
     }
-    decor.avancer(dt, scelle ? 0 : n / jauge, calme);
+    billet.avancer(dt, scelle ? 0 : n / jauge, calme);
     heros.moral = choisi && !scelle ? borner((pari.montant / jauge - 0.2) * 1.3, 0, 1) : 0;
     const but = demo === null ? pari.montant : 0,
       d = but - affiche;
@@ -186,32 +185,21 @@ export function creerPari(el, { concert, moi, valeur, piste = 'soleil' }, { surC
     compteur.mettre(affiche);
     const plein = pari.montant >= jauge && !scelle;
     rayons += ((plein ? 1 : 0) - rayons) * (1 - Math.exp(-dt * (plein ? 7 : 10)));
-    decor.rayons.scale.setScalar(Math.max(0.001, rayons));
-    if (!calme) decor.rayons.rotation.z -= dt * 0.12;
-    decor.rayons.visible = rayons > 0.02;
+    billet.rayons.scale.setScalar(Math.max(0.001, rayons));
+    if (!calme) billet.rayons.rotation.z -= dt * 0.12;
+    billet.rayons.visible = rayons > 0.02;
     heros.avancer(dt);
     confettis.avancer(dt);
-    if (envol) {
-      envol.t += dt;
-      const u = Math.min(1, envol.t / 1.15),
-        k = borner((u - 0.35) / 0.65, 0, 1) ** 2 * (3 - 2 * borner((u - 0.35) / 0.65, 0, 1)),
-        g = envol.env.g,
-        cible = V(0, heros.m.top * 0.42, 0.75)
-          .multiplyScalar(heros.taille)
-          .add(heros.pos);
-      g.position.lerpVectors(envol.de, cible, k);
-      g.position.y += Math.sin(k * Math.PI) * 1.2;
-      g.scale.setScalar((Math.min(1, envol.t / 0.22) * (1 - k) * 3.2 + k) * heros.taille);
-      g.rotation.set(-0.1, 0, Math.sin(u * 9) * 0.25 * (1 - u));
-      envol.env.ouverte = borner(1 - (envol.t - 0.2) / 0.22, 0, 1);
-      if (u === 1) {
-        plateau.scene.remove(g);
+    if (envol !== null) {
+      // Le monstre sort une enveloppe, le talon du billet se détache et plonge dedans, elle se referme.
+      envol += dt;
+      heros.envTaille = Math.min(1, envol / 0.25);
+      heros.env.ouverte = borner(1 - (envol - 1.05) / 0.2, 0, 1);
+      billet.dechirer(Math.min(1, envol / 1.05), heros.env.g.position);
+      if (envol > 1.3) {
         envol = null;
-        heros.tenir(true);
-        chiffre.classList.remove('avale');
-        compteur.cacher(true);
         heros.m.poke(0);
-        adieu = 1.5;
+        adieu = 1.2;
       }
     }
     if (adieu !== null && (adieu -= dt) <= 0) {
@@ -224,17 +212,11 @@ export function creerPari(el, { concert, moi, valeur, piste = 'soleil' }, { surC
   };
   const sceller = () => {
     if (!heros) return surScelle?.();
+    heros.tenir(true);
     if (calme) {
-      heros.tenir(true);
+      billet.dechirer(1, heros.pos);
       adieu = 1.2;
-      return;
-    }
-    const env = new Enveloppe();
-    env.ouverte = 1;
-    chiffre.classList.add('avale');
-    envol = { t: 0, env, de: decor.chiffre.clone().add(V(0, 0, 3)) };
-    env.g.position.copy(envol.de);
-    plateau.scene.add(env.g);
+    } else envol = heros.envTaille = 0;
   };
 
   /* ---------- Les gestes ---------- */
@@ -275,18 +257,18 @@ export function creerPari(el, { concert, moi, valeur, piste = 'soleil' }, { surC
     curseur.classList.remove('tenu', 'tire');
   };
   curseur.onkeydown = (e) => {
-    const p = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: par, PageDown: -par }[e.key];
+    const p = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: page, PageDown: -page }[e.key];
     const n = e.key === 'Home' ? 0 : e.key === 'End' ? jauge : p && pari.montant + p * (e.shiftKey ? 10 : 1);
     if (n === undefined) return;
     e.preventDefault();
     choisir(n);
   };
 
-  // La forme aussi se touche : elle vient sous le doigt et le suit.
+  // Le billet aussi se touche : l'encre vient sous le doigt et le suit.
   let geste = null;
   const viser = (e) => {
     const r = toile.getBoundingClientRect(),
-      part = borner(decor.viser(e.clientX - r.left, e.clientY - r.top, (v) => plateau.ecran(v)), 0, 1);
+      part = borner(billet.viser(e.clientX - r.left, (q) => plateau.ecran(q)), 0, 1);
     choisir(part > 0.985 ? jauge : Math.min(jauge, Math.round((part * jauge) / rond) * rond));
   };
   toile.onpointerdown = (e) => {
@@ -389,11 +371,8 @@ export function creerPari(el, { concert, moi, valeur, piste = 'soleil' }, { surC
   second.onclick = () => {
     scelle = false;
     adieu = null;
-    if (envol) {
-      plateau.scene.remove(envol.env.g);
-      envol = null;
-      chiffre.classList.remove('avale');
-    }
+    envol = null;
+    billet?.recoller();
     heros?.tenir(false);
     heros?.m.jump(0.8);
     montrer();
@@ -409,18 +388,18 @@ export function creerPari(el, { concert, moi, valeur, piste = 'soleil' }, { surC
       setInk(concert.palette);
       U.uDot.value = 1.7;
       plateau = new Plateau(boite);
-      decor = creerScene(plateau.scene, piste, moi.monstre.couleur);
+      billet = creerBillet(plateau.scene, moi.monstre.couleur);
       confettis = new Confettis(plateau.scene, 150);
       heros = new Acteur(plateau.scene, moi.monstre, 1, 1.45);
       heros.m.calm = calme;
-      heros.poser(decor.vedette);
+      heros.poser(billet.scene);
       if (!choisi) {
         demo = 0;
         curseur.classList.add('demo');
       }
       const cadrer = () => {
         plateau.marges = { haut: 10, bas: panneau.offsetHeight + 6 };
-        plateau.cadrer(decor.vue, 5);
+        plateau.cadrer(billet.vue, 5);
       };
       plateau.surTaille = cadrer;
       cadrer();
@@ -455,7 +434,7 @@ export function creerPari(el, { concert, moi, valeur, piste = 'soleil' }, { surC
     },
     dessiner: () => plateau.dessiner(),
     get interne() {
-      return { plateau, decor, heros };
+      return { plateau, billet, heros };
     },
   };
 }

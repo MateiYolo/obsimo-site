@@ -68,18 +68,19 @@ Les deux renvoient `null` sans WebGL. Le repli dessiné peut rester en place jus
 
 ## Dans la cuisine
 
-Tout est vu depuis la scène : les gradins montent face à nous, le soleil porte le chiffre, et la hauteur dans la salle est
-le nombre de billets. Un ticket debout vaut 1 à 1 000 billets selon la jauge (`echelle` dans `decor.js`), pour garder 60 places
-au plus. Pendant le pari, le monstre du joueur reste
-sur la scène ; on règle le chiffre au curseur (chiffres ronds), avec − et + (au billet près), en touchant un siège ou au
-clavier. Les monstres sont réservés aux joueurs : une salle remplie
-de monstres était illisible. Pendant la révélation, les places suivent l'ordre des paris sans être proportionnelles (`placer`), sinon des paris
-serrés seraient illisibles.
+**Le pari** : un billet géant au-dessus de la scène porte le chiffre et s'encre de gauche à droite, dans le même sens que
+le curseur (`billet.js`). Une seule grande forme, exprès : une salle qui se remplissait de monstres, puis de tickets, était
+illisible. On règle le chiffre au curseur (chiffres ronds), avec − et + (au billet près), en touchant le billet ou au
+clavier. Le monstre du joueur ne quitte pas la scène. À la validation, le talon se détache et part dans l'enveloppe.
+
+**La révélation** : la salle vue depuis la scène. Les gradins montent face à nous, le soleil porte le chiffre, et la hauteur
+est le nombre de billets. Les monstres sont réservés aux joueurs, le reste des places se remplit de tickets. Les places
+suivent l'ordre des paris sans être proportionnelles (`placer`), sinon des paris serrés seraient illisibles.
 
 - `index.js` : les fonctions du contrat, chargées à la demande
 - `pari.js`, `revelation.js` : les deux écrans ; la révélation est une partition, `scenario()`, à lire de haut en bas
-- `decor.js` : gradins, soleil, cadrages ; `plateau.js` : rendu, caméra, nuit, projecteurs, boucle
-- `tickets.js` : les tickets qui remplissent la salle (encre `b`, cernés pendant le pari pour se détacher du soleil) et les confettis ; `acteurs.js` : le monstre d'un joueur et son enveloppe
+- `billet.js` : le décor du pari ; `decor.js` : celui de la révélation ; `plateau.js` : rendu, caméra, nuit, projecteurs, boucle
+- `tickets.js` : les tickets qui remplissent la salle et les confettis ; `acteurs.js` : le monstre d'un joueur et son enveloppe
 - `monstres.js`, `anatomie.js`, `pate.js` : les monstres, leur squelette mou et leur peau
 - `accessoires.js` : ce que les monstres portent, posé d'après la fiche de chaque forme
 - `encres.js` : la trame sérigraphiée, commune à tout ce qui est en 3D

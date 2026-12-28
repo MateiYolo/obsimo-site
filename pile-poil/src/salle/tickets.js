@@ -8,24 +8,19 @@ const PI = Math.PI,
   H = 0.92,
   SOUCHE = 0.34; // où se détache le talon, depuis le milieu
 
-// Un ticket debout, encoché en haut et en bas là où se détache le talon. `trait` le déborde d'autant, pour le cerner.
-function silhouette(trait = 0) {
-  const s = new THREE.Shape(),
-    x = L / 2 + trait,
-    h = H + trait,
-    r = 0.11 - trait;
-  s.moveTo(-x, -trait);
-  s.lineTo(SOUCHE - r, -trait);
-  if (r > 0) s.absarc(SOUCHE, 0, r, PI, 0, true);
-  s.lineTo(x, -trait);
-  s.lineTo(x, h);
-  s.lineTo(SOUCHE + r, h);
-  if (r > 0) s.absarc(SOUCHE, H, r, 0, PI, true);
-  s.lineTo(-x, h);
-  return s;
-}
+// Un ticket debout, encoché en haut et en bas là où se détache le talon.
 function decoupe() {
-  const s = silhouette();
+  const s = new THREE.Shape(),
+    x = L / 2,
+    r = 0.11;
+  s.moveTo(-x, 0);
+  s.lineTo(SOUCHE - r, 0);
+  s.absarc(SOUCHE, 0, r, PI, 0, true);
+  s.lineTo(x, 0);
+  s.lineTo(x, H);
+  s.lineTo(SOUCHE + r, H);
+  s.absarc(SOUCHE, H, r, 0, PI, true);
+  s.lineTo(-x, H);
   return new THREE.ExtrudeGeometry(s, { depth: 0.09, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -0.045);
 }
 // Ce qui est imprimé dessus : les pointillés du talon, rien d'autre. Vu en nombre, tout détail devient du bruit.
@@ -40,15 +35,10 @@ function impression() {
   });
   return new THREE.ShapeGeometry(formes).translate(0, 0, 0.052);
 }
-// Le trait d'encre autour : quelle que soit la couleur derrière (soleil, rayons, monstre), le ticket s'en détache.
-function cerne() {
-  return new THREE.ShapeGeometry(silhouette(0.06));
-}
 
 export class Tickets {
-  // couleur, encre : le papier et ce qui est imprimé dessus ; libres : places tenues par un joueur, laissées vides ;
-  // cerner : un trait d'encre autour de chaque ticket
-  constructor(scene, sieges, { couleur, encre, taille = 1, libres = new Set(), cerner = false }) {
+  // couleur, encre : le papier et ce qui est imprimé dessus ; libres : places tenues par un joueur, laissées vides
+  constructor(scene, sieges, { couleur, encre, taille = 1, libres = new Set() }) {
     this.taille = taille;
     this.t = 0;
     this.energie = 0;
@@ -64,8 +54,8 @@ export class Tickets {
       scene.add(m);
       return m;
     };
-    this.lots = [lot(decoupe(), couleur, true), lot(impression(), encre, false)];
-    if (cerner) this.lots.push(lot(cerne(), encre, false));
+    this.papier = lot(decoupe(), couleur, true);
+    this.encre = lot(impression(), encre, false);
   }
   // Les `n` premières places sont vendues.
   remplir(n) {
@@ -101,9 +91,10 @@ export class Tickets {
       o.rotation.set((leve - 1) * PI * 0.5, g.ry + tour, g.penche + b * 0.09 * E);
       o.scale.setScalar(g.e <= 0 ? 0 : this.taille * Math.min(1, 0.4 + g.e * 1.6));
       o.updateMatrix();
-      for (const m of this.lots) m.setMatrixAt(g.i, o.matrix);
+      this.papier.setMatrixAt(g.i, o.matrix);
+      this.encre.setMatrixAt(g.i, o.matrix);
     }
-    for (const m of this.lots) m.instanceMatrix.needsUpdate = true;
+    this.papier.instanceMatrix.needsUpdate = this.encre.instanceMatrix.needsUpdate = true;
   }
 }
 

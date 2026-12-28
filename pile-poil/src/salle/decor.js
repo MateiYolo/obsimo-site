@@ -1,6 +1,6 @@
-// La salle, vue de la scène : des gradins qui montent face à nous, et le soleil de l'affiche derrière.
+// La salle de la révélation, vue de la scène : des gradins qui montent face à nous, et le soleil de l'affiche derrière.
 import * as THREE from 'three';
-import { aplat, ink, mat } from './encres.js';
+import { aplat, ink, mat, rayonner } from './encres.js';
 import { hasard } from './hasard.js';
 
 const PI = Math.PI;
@@ -25,12 +25,6 @@ export function bande(larg, rayon, r0, r1, bas, haut) {
   return new THREE.ExtrudeGeometry(s, { depth: haut - bas, bevelEnabled: false }).rotateX(-PI / 2).translate(0, bas, 0);
 }
 
-// Combien de billets représente un ticket : un chiffre rond, pour que la salle reste lisible de 50 à 20 000 places.
-export function echelle(jauge) {
-  const par = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find((n) => jauge / n <= 60) ?? Math.ceil(jauge / 60);
-  return { par, places: Math.max(1, Math.ceil(jauge / par)) };
-}
-
 // Le nombre de places par rangée qui remplit le mieux l'espace : salle haute sur un téléphone, large sur un écran d'ordi.
 export function colonnes(places, L, H, dessus) {
   let mieux = [0, 8];
@@ -44,7 +38,7 @@ export function colonnes(places, L, H, dessus) {
   return mieux[1];
 }
 
-export function creerDecor(scene, places, { cols = 8, fosse = 4.2, soleilA = 3.9, nu = false, ombre = 2048 } = {}) {
+export function creerDecor(scene, places, { cols, fosse, soleilA }) {
   const { bg, a, b, d, p } = ink,
     objets = [];
   const poser = (g, m, x = 0, y = 0, z = 0, ombre = true) => {
@@ -110,66 +104,17 @@ export function creerDecor(scene, places, { cols = 8, fosse = 4.2, soleilA = 3.9
   soleil.position.set(0, sommet + soleilA, zs);
   const disque = new THREE.Mesh(new THREE.CircleGeometry(R, 96), aplat(a));
   soleil.add(disque);
-  const rayons = new THREE.Group();
+  const rayons = rayonner(R * 0.9, b);
   rayons.position.z = -0.5;
   soleil.add(rayons);
-  const N = 18,
-    mr = aplat(b);
-  for (let i = 0; i < N; i++) {
-    const t = (i / N) * 2 * PI,
-      e = 0.075,
-      s = new THREE.Shape();
-    for (const [k, [an, l]] of [
-      [t - e * 0.5, R * 0.9],
-      [t - e, 34],
-      [t + e, 34],
-      [t + e * 0.5, R * 0.9],
-    ].entries())
-      s[k ? 'lineTo' : 'moveTo'](Math.sin(an) * l, Math.cos(an) * l);
-    rayons.add(new THREE.Mesh(new THREE.ShapeGeometry(s), mr));
-  }
-  rayons.scale.setScalar(0.001);
   scene.add(soleil);
-
-  // Un pied de micro et deux retours, en silhouette.
-  const zb = fosse - 0.55;
-  const pied = (x, z) => {
-    const g = new THREE.Group(),
-      add = (geo, m, y, dx = 0, rz = 0) => {
-        const o = new THREE.Mesh(geo, m);
-        o.position.set(dx, y, 0);
-        o.rotation.z = rz;
-        o.castShadow = true;
-        g.add(o);
-      };
-    add(new THREE.CylinderGeometry(0.42, 0.48, 0.1, 32), M.d, 0.05);
-    add(new THREE.CylinderGeometry(0.045, 0.045, 2.2, 10), M.d, 1.1);
-    add(new THREE.CapsuleGeometry(0.1, 0.34, 6, 16), M.d, 2.3, -0.12, 0.7);
-    add(new THREE.SphereGeometry(0.19, 24, 16), M.a, 2.48, -0.3);
-    g.position.set(x, 0, z);
-    g.scale.setScalar(0.8);
-    scene.add(g);
-  };
-  const retour = (x, z, ry) => {
-    const s = new THREE.Shape();
-    s.moveTo(0, 0);
-    s.lineTo(1.1, 0);
-    s.lineTo(0.75, 0.75);
-    s.lineTo(0, 0.55);
-    const g = new THREE.ExtrudeGeometry(s, { depth: 1.5, bevelEnabled: false }).translate(-0.5, 0, -0.75).rotateY(ry);
-    poser(g, M.d, x, 0, z);
-  };
-  if (!nu) {
-    pied(LARGEUR / 2 - 1.3, zb);
-    retour(1.7 - LARGEUR / 2, zb - 0.3, -PI / 2 - 0.25);
-  }
 
   const soleilJour = new THREE.DirectionalLight('#fff', PI),
     portee = Math.max(13, rangs * 1.9, LARGEUR * 0.72);
   soleilJour.position.set(-9, sommet * 0.5 + 13, 20);
   soleilJour.target.position.set(0, sommet * 0.45, -rangs * 0.8);
   soleilJour.castShadow = true;
-  soleilJour.shadow.mapSize.set(ombre, ombre);
+  soleilJour.shadow.mapSize.set(1536, 1536);
   soleilJour.shadow.normalBias = 0.035;
   soleilJour.shadow.radius = 1;
   Object.assign(soleilJour.shadow.camera, { left: -portee, right: portee, top: portee, bottom: -portee, near: 1, far: 70 });
@@ -189,7 +134,6 @@ export function creerDecor(scene, places, { cols = 8, fosse = 4.2, soleilA = 3.9
     pastilles,
     R,
     fosse,
-    vedette: new THREE.Vector3(0, 0, fosse - 2.1), // la place du monstre qui a la scène pour lui
     vues: {
       salle: cadre(haut(-0.75, fosse - 1.4), haut(sommet + soleilA + R + 0.2, zs), LARGEUR + 0.3),
       scene: { ...cadre(haut(-0.75, fosse), haut(4.2, 0), LARGEUR * 0.98), ancre: 1 },

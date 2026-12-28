@@ -503,7 +503,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       plateau = new Plateau(boite);
       const cols = colonnes(PLACES, plateau.W, plateau.H - 190, 14),
         RANG = Math.round(cols * 0.62);
-      decor = creerDecor(plateau.scene, PLACES, { cols, fosse: 7, soleilA: 6.3, nu: true, ombre: 1536 });
+      decor = creerDecor(plateau.scene, PLACES, { cols, fosse: 7, soleilA: 6.3 });
       plan = placer(
         joueurs,
         vendus,
