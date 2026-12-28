@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { dateReleve, jourParis } from '../../server/regles.js';
 import { Champ, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil, useEnvoi } from '../commun.jsx';
 import { Tete } from '../Tete.jsx';
-import { annonce, invitation } from '../jeu.js';
+import { annonce, annonces, invitation, invitations } from '../jeu.js';
 import { DUREES, NOM_DUREE, aller, api, bientot, dire, jour, jourCourt, lieu, moment, nb, pluriel, vibrer } from '../outils.js';
 import { encres } from '../palettes.js';
 import { Affiche } from './Accueil.jsx';
@@ -27,7 +27,7 @@ export function Billetterie({ donnees }) {
       {!aRentrer.length && <p>{enAttente.length ? `Rien à faire. Prochain relevé ${bientot(enAttente[0].releve)} : ${enAttente[0].artiste}.` : 'Rien à faire pour l’instant.'}</p>}
       <Lien className="gros-bouton" vers="/billetterie/nouveau"><Icone nom="plus" />Ajouter un concert</Lien>
 
-      <Groupe nom="Paris ouverts" liste={ouverts} info={(c) => <>Ferme dans <Rebours d={c.cloture} />, {c.parieurs.length} sur {equipe.length} ont parié</>}>
+      <Groupe nom="Paris ouverts" liste={ouverts} tous={ouverts.length > 1 && <Partager texte={invitations(ouverts)}>Relancer pour les {ouverts.length}</Partager>} info={(c) => <>Ferme dans <Rebours d={c.cloture} />, {c.parieurs.length} sur {equipe.length} ont parié</>}>
         {(c) => <><Partager texte={invitation(c)}>Relancer</Partager><Lien className="bouton" vers={`/billetterie/${c.id}`}>Modifier</Lien></>}
       </Groupe>
       <Groupe nom="En attente du relevé" liste={enAttente} info={(c) => `Relevé ${bientot(c.releve)}`}>
@@ -46,9 +46,10 @@ export function Billetterie({ donnees }) {
   );
 }
 
-const Groupe = ({ nom, liste, info, replie, children }) => liste.length > 0 && (
+const Groupe = ({ nom, liste, info, tous, replie, children }) => liste.length > 0 && (
   <section>
     <h2>{nom}</h2>
+    {tous}
     {liste.map((c) => (
       <article key={c.id} className="fiche">
         <i className="puce" style={encres(c.palette)} />
@@ -117,15 +118,23 @@ export function Chiffre({ c, recharger }) {
 }
 
 // Après chaque publication, une seule chose à faire : prévenir l'équipe.
-export function Pret({ c }) {
+export function Pret({ c, concerts }) {
   const ouvert = c.etat === 'ouvert';
+  const reste = concerts.filter((x) => x.etat === 'ferme' && x.releve <= jourParis()).sort((a, b) => a.releve.localeCompare(b.releve));
+  // les autres publiés du même jour partent dans le même message
+  const lot = concerts.filter((x) => (ouvert ? x.etat === 'ouvert' : x.etat === 'revele' && x.releve === c.releve));
   return (
     <main className="page pret">
       <h1>{ouvert ? 'Les paris sont ouverts' : 'La révélation est prête'}</h1>
+      {!ouvert && reste.length > 0 && <Lien className="gros-bouton" vers={`/billetterie/${reste[0].id}/chiffre`}>Chiffre suivant : {reste[0].artiste}<Icone nom="suite" /></Lien>}
       <div className="modele"><Affiche c={{ ...c, vu: false, monPari: null }} seule /></div>
       <p>{ouvert ? 'Envoie le lien à l’équipe, avec l’heure de fermeture dedans.' : 'Préviens l’équipe. Le message ne donne pas le chiffre.'}</p>
       <Partager className="gros-bouton" texte={ouvert ? invitation(c) : annonce(c)}>{ouvert ? 'Envoyer le lien' : 'Prévenir l’équipe'}</Partager>
-      <div className="boutons"><Lien className="bouton" vers={`/concert/${c.id}`}>{ouvert ? 'Parier' : 'Regarder la révélation'}</Lien><Lien className="bouton" vers="/billetterie">Billetterie</Lien></div>
+      <div className="boutons">
+        {lot.length > 1 && <Partager texte={ouvert ? invitations(lot) : annonces(lot)}>{ouvert ? `Un message pour les ${lot.length} paris` : `Un message pour les ${lot.length} résultats`}</Partager>}
+        {ouvert && <Lien className="bouton" vers="/billetterie/nouveau">Ajouter un autre concert</Lien>}
+        <Lien className="bouton" vers={`/concert/${c.id}`}>{ouvert ? 'Parier' : 'Regarder la révélation'}</Lien><Lien className="bouton" vers="/billetterie">Billetterie</Lien>
+      </div>
     </main>
   );
 }

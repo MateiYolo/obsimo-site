@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Monte } from '../Monte.jsx';
 import { Tete, Vivant } from '../Tete.jsx';
 import { Enveloppe, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil } from '../commun.jsx';
-import { aFaire, deCombien, erreur as proportion, invitation, urgence, vantardise, verdict } from '../jeu.js';
+import { deCombien, erreur as proportion, invitation, suite, urgence, vantardise, verdict } from '../jeu.js';
 import { NOM_DUREE, api, bientot, enumerer, jour, lieu, nb, ordinal, pari, pluriel, vibrer } from '../outils.js';
 import { ouvrirPari, ouvrirRevelation } from '../salle/index.js';
 
@@ -47,9 +47,9 @@ export function Concert({ concert: c, donnees, recharger }) {
 
 // Toujours une porte de sortie : le prochain concert qui attend quelque chose, sinon l'accueil.
 function Suite({ c, donnees }) {
-  const autre = aFaire(donnees.concerts).find((x) => x.id !== c.id);
+  const { prochain: autre, memes } = suite(donnees.concerts, c);
   return autre
-    ? <Lien className="gros-bouton" vers={`/concert/${autre.id}`}>{urgence(autre) === 0 ? `Le résultat : ${autre.artiste}` : `Parier sur ${autre.artiste}`}<Icone nom="suite" /></Lien>
+    ? <div>{memes > 1 && <p className="reste">{c.etat === 'revele' ? `Encore ${memes} révélations à voir` : `Encore ${memes} paris à poser`}</p>}<Lien className="gros-bouton" vers={`/concert/${autre.id}`}>{urgence(autre) === 0 ? `Le résultat : ${autre.artiste}` : `Parier sur ${autre.artiste}`}<Icone nom="suite" /></Lien></div>
     : <Lien className="gros-bouton" vers="/">Retour aux concerts</Lien>;
 }
 

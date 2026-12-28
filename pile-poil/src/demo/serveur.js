@@ -45,9 +45,12 @@ for (const c of [
   passe('Nuit Blanche', 'Le Hangar', 'Nantes', 650, 24, 47, false),
   passe('Tonton Disco', 'Le Moulin', 'Marseille', 900, 17, 388),
 ]) vus.push(c.id);
-passe('Les Faux Départs', 'La Cave', 'Lyon', 300, 9, 104); // révélation à regarder
+passe('Les Faux Départs', 'La Cave', 'Lyon', 300, 9, 104); // révélations à regarder
+passe('Velours Côtelé', 'Le Hangar', 'Nantes', 650, 9, 431);
 {
-  const c = concert('Mur Mur', 'Le Moulin', 'Marseille', 900, new Date(Date.now() - 7.2 * J), { releve: jourParis() }); // chiffre à rentrer
+  const c = concert('Mur Mur', 'Le Moulin', 'Marseille', 900, new Date(Date.now() - 7.2 * J), { releve: jourParis() }); // chiffres à rentrer
+  const c2 = concert('Bouche Bée', 'La Cave', 'Lyon', 300, new Date(Date.now() - 7.1 * J), { releve: jourParis() });
+  for (const j of [...autres.slice(2), moi]) parier(c2, j, 140);
   for (const j of [...autres.slice(0, 9), moi]) parier(c, j, 350);
 }
 const heureRonde = (d) => new Date(Math.ceil(d / H) * H);
@@ -58,6 +61,9 @@ const ouvert = (nom, salle, ville, jauge, dans, nb, plus) => {
 };
 ouvert('Zénobie', 'Le Grand Zénith', 'Paris', 6000, 5 * H, 8, { gros: true });
 ouvert('Papier Mâché', 'Salle Pleyard', 'Paris', 1200, 3 * J, 4, { prevente: 60 });
+ouvert('Mégaphone', 'La Cave', 'Lyon', 300, 26 * H, 6);
+ouvert('Les Grands Ducs', 'Le Moulin', 'Marseille', 900, 6 * J, 1);
+parier(ouvert('Chat Perché', 'Le Hangar', 'Nantes', 650, 2 * J, 9), moi, 300); // pari déjà posé
 const A_VENIR = [['Radio Silence', 'Le Hangar', 'Nantes', 650], ['Les Invisibles', 'La Cave', 'Lyon', 300], ['Sauvage Dimanche', 'Le Moulin', 'Marseille', 900]];
 
 const etat = (c) => (c.annule ? 'annule' : c.vendus != null ? 'revele' : c.cloture > new Date() ? 'ouvert' : 'ferme');

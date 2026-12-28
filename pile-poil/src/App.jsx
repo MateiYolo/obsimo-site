@@ -63,7 +63,7 @@ export function App() {
       if (a === 'equipe') return <Equipe />;
       if (a === 'nouveau') return <Fiche key={chemin} {...cadre} c={undefined} modele={concert} />;
       if (concert && b === 'chiffre') return <Chiffre key={chemin} {...cadre} />;
-      if (concert && b === 'pret') return <Pret c={concert} />;
+      if (concert && b === 'pret') return <Pret key={chemin} {...cadre} />;
       if (concert) return <Fiche key={chemin} {...cadre} />;
     }
     return <main className="page"><h1>Il n’y a rien ici</h1><p><Lien className="gros-bouton" vers="/">Voir les concerts</Lien></p></main>;

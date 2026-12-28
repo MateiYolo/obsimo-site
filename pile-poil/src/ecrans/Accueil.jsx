@@ -9,6 +9,7 @@ export function Accueil({ donnees }) {
   const tri = concerts.filter((c) => c.etat !== 'annule').sort(parUrgence);
   const joues = tri.filter((c) => urgence(c) === 4);
   const enJeu = tri.filter((c) => urgence(c) < 4);
+  const aJouer = enJeu.filter((c) => urgence(c) < 2), poses = enJeu.filter((c) => urgence(c) > 1);
   const tranquille = enJeu.length > 0 && urgence(enJeu[0]) > 1;
 
   return (
@@ -17,10 +18,16 @@ export function Accueil({ donnees }) {
       {(classement || moi.serie > 1) && <MaPlace classement={classement} serie={moi.serie} />}
       {!enJeu.length && <Vide moi={moi} />}
       {tranquille && <AJour moi={moi} suite={enJeu} />}
-      {enJeu.length > 0 && (
+      {aJouer.length > 0 && (
         <div className="affiches">
-          {enJeu.map((c, i) => <Lien key={c.id} vers={`/concert/${c.id}`} className="lien-affiche" style={{ '--i': i }}><Affiche c={c} grande={i === 0 && urgence(c) < 2} /></Lien>)}
+          {aJouer.map((c, i) => <Lien key={c.id} vers={`/concert/${c.id}`} className="lien-affiche" style={{ '--i': i }}><Affiche c={c} grande={i === 0} /></Lien>)}
         </div>
+      )}
+      {poses.length > 0 && (
+        <section className="poses">
+          <h2>{poses.some((c) => c.monPari) ? 'Paris posés' : 'En attente du chiffre'}</h2>
+          <ul>{poses.map((c, i) => <li key={c.id} style={{ '--i': i }}><Bandelette c={c} /></li>)}</ul>
+        </section>
       )}
       {joues.length > 0 && (
         <section className="joues">
@@ -92,6 +99,15 @@ export function Affiche({ c, grande, seule }) {
     </article>
   );
 }
+
+// Un pari posé n'attend plus rien de toi : une ligne suffit.
+const Bandelette = ({ c }) => (
+  <Lien vers={`/concert/${c.id}`} className="bandelette" style={{ ...encres(c.palette), viewTransitionName: `concert-${c.id}` }}>
+    <Soleil>{c.monPari ? <Enveloppe petite /> : <span aria-hidden="true">–</span>}</Soleil>
+    <span><strong>{c.artiste}</strong><small>{c.monPari ? lieu(c) : 'Fermé sans toi'}</small></span>
+    <span className="quand">{c.etat === 'ouvert' ? <><small>ferme dans</small><Rebours d={c.cloture} /></> : <><small>chiffre</small>{bientot(c.releve, jourCourt)}</>}</span>
+  </Lien>
+);
 
 const Souvenir = ({ c, i }) => (
   <Lien vers={`/concert/${c.id}`} className="souvenir" style={{ ...encres(c.palette), '--i': i, viewTransitionName: `concert-${c.id}` }}>
