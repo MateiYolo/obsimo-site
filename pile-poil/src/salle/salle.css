@@ -1,0 +1,23 @@
+.salle { background: var(--d); padding: 18px 18px 22px; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+.scene { height: 10px; width: 55%; margin: 0 auto 18px; background: var(--a); }
+.sieges { display: grid; grid-template-columns: repeat(20, 1fr); gap: 4px 3px; max-width: 520px; margin: auto; }
+.sieges i { aspect-ratio: 1; border-radius: 50%; background: var(--p); opacity: .18; transform: scale(.7); transition: opacity .18s, transform .18s, background .18s; }
+.sieges i.pris { opacity: 1; background: var(--b); transform: none; }
+
+.pari { padding: 16px 18px 28px; max-width: 556px; margin: auto; display: grid; gap: 14px; }
+.chiffre { display: block; }
+.chiffre input { width: 100%; border: 0; border-bottom: 3px solid var(--d); border-radius: 0; background: none; padding: 0; font: 400 64px/1.15 var(--titre); font-variant-numeric: tabular-nums; outline: 0; }
+.chiffre input:focus { border-color: var(--p); }
+.chiffre span { font-weight: 600; }
+.pari fieldset { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pari fieldset[hidden] { display: none; }
+.pari legend { font-weight: 700; padding: 0 0 8px; }
+.pari fieldset input { position: absolute; opacity: 0; }
+.pari fieldset span { display: grid; place-content: center; min-height: 48px; background: var(--p); font-weight: 600; cursor: pointer; }
+.pari fieldset input:checked + span { background: var(--d); color: var(--p); }
+.pari fieldset input:focus-visible + span { outline: 3px solid var(--d); outline-offset: 2px; }
+
+.reveal { min-height: 100svh; display: grid; place-content: center; justify-items: center; text-align: center; background: var(--d); color: var(--p); padding: 20px; }
+.reveal p { margin: 0; font-size: 19px; }
+.reveal strong { font: 400 clamp(56px, 19vw, 150px)/1.15 var(--titre); color: var(--a); font-variant-numeric: tabular-nums; }
+.reveal .lien { margin-top: 32px; }

@@ -1,0 +1,20 @@
+:root { color-scheme: light; --bg: #ff5a43; --a: #ffc93c; --b: #ff9fc0; --d: #1d1e60; --p: #fff6e8; --titre: 'Dela Gothic One', 'Arial Black', sans-serif; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--d); font: 17px/1.45 'Figtree Variable', system-ui, sans-serif; }
+#app > div { min-height: 100svh; background: var(--bg); color: var(--d); }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; min-height: 44px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--d); outline-offset: 2px; }
+h1, h2 { font: 400 30px/1.08 var(--titre); margin: 0; text-wrap: balance; overflow-wrap: break-word; }
+.lien { text-decoration: underline; text-underline-offset: 4px; padding: 0; font-weight: 600; }
+
+.gros-bouton { width: 100%; min-height: 56px; padding: 0 20px; background: var(--d); color: var(--p); font-weight: 700; font-size: 18px; transition: transform .15s; }
+.gros-bouton:active { transform: scale(.97); }
+.gros-bouton:disabled { opacity: .45; cursor: default; }
+.erreur { margin: 0; font-weight: 700; }
+.erreur:empty { display: none; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.demo { display: flex; flex-wrap: wrap; gap: 0 14px; padding: 4px 18px; }
+.demo [aria-pressed=true] { font-weight: 700; text-decoration: underline; }
