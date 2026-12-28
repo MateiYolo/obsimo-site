@@ -36,7 +36,8 @@ concert = {
   cloture, releve,                  // fin des paris (ISO) ; jour du relevé 'AAAA-MM-JJ'
 }
 moi = { id, pseudo, monstre }
-monstre = { type: 0-6, couleur: 0-5, motif: 0-3, yeux: 0-4, bouche: 0-4, pose: 0-4, acc: 0-4 }
+monstre = { type: 0-15, couleur: 0-5, motif: 0-3, yeux: 0-4, bouche: 0-4, pose: 0-4,
+            tete, visage, main }     // accessoires portés : un id de server/accessoires.js par place, ou null
 
 joueurs = [{                        // ceux qui ont parié, du meilleur au pire
   id, pseudo, monstre,
@@ -59,7 +60,7 @@ pixels CSS : c'est aussi elle qui règle la finesse de la trame, donc demander l
 
 `ouvrirMonstre` remplit `el`, qui doit avoir une taille. Le monstre a les pieds en bas, il lui faut à peu près un carré.
 Humeurs : `calme`, `content`, `fier`, `depite`, `impatient`. Il suit le doigt des yeux partout sur la page, s'écrase sous
-l'appui et saute au lâcher ; deux tapes de suite, il fait sa pose. `changer` accepte un monstre partiel
+l'appui et saute au lâcher ; deux tapes de suite, il fait sa pose, ou chante s'il a un micro. `changer` accepte un monstre partiel
 (`{ monstre: { yeux: 2 } }`) et n'agit que sur ce qui est donné.
 
 Les deux renvoient `null` sans WebGL. Le repli dessiné peut rester en place jusqu'à `surPret`, et pour de bon après
@@ -80,7 +81,14 @@ serrés seraient illisibles.
 - `decor.js` : gradins, soleil, cadrages ; `plateau.js` : rendu, caméra, nuit, projecteurs, boucle
 - `tickets.js` : les tickets qui remplissent la salle (encre `b`, cernés pendant le pari pour se détacher du soleil) et les confettis ; `acteurs.js` : le monstre d'un joueur et son enveloppe
 - `monstres.js`, `anatomie.js`, `pate.js` : les monstres, leur squelette mou et leur peau
+- `accessoires.js` : ce que les monstres portent, posé d'après la fiche de chaque forme
 - `encres.js` : la trame sérigraphiée, commune à tout ce qui est en 3D
+- Ajouter une forme : une fiche à la fin de `FICHES` et son nom à la fin de `TYPES` (`anatomie.js`), son fichier dans
+  `moules.js`, `TRAITS` dans `ecrans/Moi.jsx`, `CORPS` dans `Tete.jsx`, et `MONSTRE` dans `server/app.js` (API à redéployer).
+  Ne jamais changer l'ordre : les joueurs ont enregistré un numéro.
+- Ajouter un accessoire : une ligne dans `server/accessoires.js` (sa place, sa règle, et le `gagner(…)` qui va avec), son
+  dessin sous le même id dans `TETE` ou `VISAGE` (`accessoires.js`). `vives(m)` donne les encres qui se voient sur le monstre
+  et sur sa pastille. Le vérifier sur les 16 formes : portrait, profil et révélation.
 - `moules/` : les monstres sculptés d'avance. Après une retouche de `anatomie.js` ou `pate.js` :
   `node src/salle/outils/cuire-moules.mjs`
 

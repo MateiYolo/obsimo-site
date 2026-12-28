@@ -11,6 +11,9 @@ export const MIN_PARIS = 5; // pour prétendre au trophée
 const distance = (pari, vendus) => Math.abs(Math.log((pari + 10) / (vendus + 10)));
 export const points = (pari, vendus) => Math.round(1000 * Math.exp(-2 * distance(pari, vendus)));
 
+// De combien on s'est trompé, en proportion (0.1 : 10 % trop haut, -0.1 : 10 % trop bas).
+export const erreur = (mise, vendus) => (mise + 10) / (vendus + 10) - 1;
+
 // paris : [{ joueur, montant, complet, duree }], resultat : { vendus, complet, duree }
 // → les paris triés du meilleur au pire, avec points (bonus compris), bonus, ecart, gagnant, plantade.
 export function noter(paris, resultat) {

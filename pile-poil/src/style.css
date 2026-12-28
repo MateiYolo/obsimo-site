@@ -288,6 +288,7 @@ details[open]:not(.membres details) > summary::after { rotate: 45deg; }
 .traits button::after { content: ''; position: absolute; inset: auto 6px 7px; height: 4px; background: var(--d); transform: scaleX(0); transition: transform .25s var(--rebond); }
 .traits [aria-selected=true]::after { transform: none; }
 .choix { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 4px; min-height: 70px; align-items: center; }
+.choix.deux-rangs { grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-flow: row; gap: 2px; }
 .choix label { position: relative; cursor: pointer; display: grid; place-items: center; padding: 4px 0; animation: pousse .35s var(--rebond) both; animation-delay: calc(var(--i) * 30ms); }
 .choix input { position: absolute; opacity: 0; }
 .choix .tete { width: min(100%, 72px); transition: transform .2s var(--rebond); }
@@ -380,6 +381,38 @@ details[open]:not(.membres details) > summary::after { rotate: 45deg; }
 @media (max-width: 359px) { .tache .soleil { display: none; } .rangs li { grid-template-columns: 34px 44px 1fr 66px; } .forme { display: none; } }
 
 /* à plusieurs sur un téléphone, seule la première affiche prend toute la place */
+/* ---------- Accessoires : garde-robe et déblocage ---------- */
+.traits { overflow-x: auto; scrollbar-width: none; margin-inline: -6px; }
+.traits button { flex: none; padding: 0 6px; font-size: 16px; }
+.traits button::after { inset-inline: 4px; }
+.garde-robe { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px 4px; max-height: max(200px, 33svh); overflow-y: auto; overscroll-behavior: contain; margin-inline: -6px; }
+.garde-robe li { animation: pousse .35s var(--rebond) both; animation-delay: calc(min(var(--i), 12) * 25ms); }
+.garde-robe button { width: 100%; height: 100%; padding: 6px 3px 10px; display: grid; justify-items: center; align-content: start; gap: 5px; }
+.garde-robe .tete { width: 64px; transition: transform .2s var(--rebond); }
+.garde-robe button:active .tete { transform: scale(.85); }
+.garde-robe [aria-pressed=true] { background: color-mix(in srgb, var(--d) 14%, transparent); box-shadow: inset 0 -5px 0 var(--d); }
+.garde-robe :focus-visible { outline-offset: -3px; }
+.garde-robe small { font-size: 13px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.app:has(.garde-robe) .bulle { bottom: 92px; }
+.garde-robe .secret .tete { display: grid; place-content: center; font: 400 30px/1 var(--titre); }
+.garde-robe .secret .tete, .a-gagner .tete, .tete.a-gagner { --fond: color-mix(in srgb, var(--d) 13%, var(--p)) !important; }
+/* une silhouette donne envie ; ce qui se porte sur le visage n'en change pas, alors il reste en gris */
+.a-gagner .tete :is(img, svg), .tete.a-gagner :is(img, svg) { filter: brightness(0); opacity: .55; }
+.a-gagner .tete.visage :is(img, svg), .tete.a-gagner.visage :is(img, svg) { filter: grayscale(1); opacity: .45; }
+.collection { display: flex; align-items: center; gap: 14px; padding: 10px 12px; margin-inline: -2px; text-decoration: none; box-shadow: 0 0 0 2px var(--d); }
+.collection .tete { width: 64px; }
+.collection > span:nth-child(2) { flex: 1; display: grid; }
+.collection strong { font: 400 20px/1.2 var(--titre); }
+.collection small { font-weight: 600; }
+.gain { min-height: calc(100svh - var(--bandeau)); display: grid; grid-template-rows: auto 1fr auto; justify-items: center; text-align: center; padding: 34px 18px max(18px, env(safe-area-inset-bottom)); overflow: hidden; }
+.gain header { display: grid; gap: 8px; align-content: end; min-height: 128px; max-width: 520px; animation: arrive .5s var(--rebond) both; }
+.gain p { font-weight: 700; }
+.gain .compte { font-size: 14px; }
+.gain h1 { font-size: clamp(30px, 9vw, 48px); outline: none; }
+.gain .soleil { --r: min(40vw, 21svh, 230px); align-self: center; margin: 20px 0; }
+.gain footer { display: grid; justify-items: center; gap: 12px; width: 100%; max-width: 420px; }
+.gain .lien { justify-self: center; }
+
 @media (max-width: 799px) {
   .lien-affiche .affiche:not(.grande) { --max: 40px; }
   .lien-affiche .affiche:not(.grande) header { padding-top: 16px; padding-bottom: 0; }

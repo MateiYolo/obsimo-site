@@ -6,6 +6,10 @@ export const PALETTES = [
   { nom: 'Lilas et tomate', bg: '#b7a6ff', a: '#ff5a43', b: '#ffe04d', d: '#2a1a5e', p: '#fff8ec', ombre: '#7566c9' },
 ];
 
+// L'encre derrière un monstre, selon sa couleur. Jamais celle de son corps ni de son motif : il se lit sur n'importe quel
+// écran. Ses accessoires l'évitent aussi (src/salle/accessoires.js).
+export const FONDS = ['b', 'a', 'a', 'b', 'a', 'p'];
+
 export const encres = (i = 0) => {
   const { bg, a, b, d, p } = PALETTES[i];
   return { '--bg': bg, '--a': a, '--b': b, '--d': d, '--p': p };

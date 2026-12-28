@@ -10,7 +10,7 @@ npm run dev      # http://localhost:5173/pile-poil/demo : tout le jeu, sans serv
 npm test         # TEST_DATABASE_URL=postgres://… (base jetable !) pour tester aussi le serveur
 ```
 
-Pour jouer en local : une base Postgres avec `supabase/migrations/20261228000000_pile_poil.sql`, son adresse dans
+Pour jouer en local : une base Postgres avec les migrations `supabase/migrations/*_pile_poil*.sql`, son adresse dans
 `.env.local` (`DATABASE_URL=`), une ligne dans `pilepoil.joueurs` avec `admin = true`. Les codes de connexion s'affichent
 dans le terminal.
 
@@ -20,6 +20,7 @@ dans le terminal.
 - `src/demo/` : le jeu entier dans le navigateur avec une équipe inventée ; `/pile-poil/demo/salle` pour la 3D seule
 - `server/vues.js` : ce que chaque joueur a le droit de voir (partagé avec la démo)
 - `server/regles.js` : points, classement, trimestres, date du relevé
+- `server/accessoires.js` : les accessoires des monstres et comment on les gagne
 - `src/salle/` : le pari et la révélation (contrat dans `src/salle/README.md`)
 - `src/palettes.js` : les 4 palettes d'encres, une par concert à tour de rôle
 
@@ -36,4 +37,6 @@ dans le terminal.
   codes de connexion se prennent dans Billetterie → L'équipe.
 
 Un pari ne sort du serveur que vers son auteur, jusqu'à ce que le résultat soit déclaré. Les scores ne sont pas stockés :
-ils se recalculent à partir des paris et du chiffre.
+ils se recalculent à partir des paris et du chiffre. Les accessoires aussi : `pilepoil.gains` ne note que ceux déjà fêtés,
+pour les garder si un chiffre est corrigé. La couronne fait exception, elle suit le premier du trimestre. Chacun ne voit sur
+les autres que ce que les révélations qu'il a regardées lui ont appris.

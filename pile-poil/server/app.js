@@ -1,10 +1,11 @@
 // L'API de Pile Poil : Request → Response, sans rien de propre à Deno pour tourner aussi en local (vite.config.js) et
 // dans les tests. Règle d'or : un pari ne sort d'ici que vers son auteur, ou vers tous une fois le résultat déclaré.
+import { COURONNE_GARDEE, PLACES, accessoire } from './accessoires.js';
 import { DUREES, dernierJourCorrection, jourParis } from './regles.js';
-import { monstreDe, reveles, vueAccueil, vueClassement, vueRevelation } from './vues.js';
+import { garderobeDe, monstreDe, reveles, vueAccueil, vueClassement, vueRevelation } from './vues.js';
 
 const COOKIE = 'pilepoil';
-const MONSTRE = { type: 7, couleur: 6, motif: 4, yeux: 5, bouche: 5, pose: 5, acc: 5 }; // nombre de choix par réglage
+const MONSTRE = { type: 16, couleur: 6, motif: 4, yeux: 5, bouche: 5, pose: 5 }; // nombre de choix par réglage
 const JOURS_SESSION = 180;
 
 class Refus extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -13,7 +14,7 @@ const refuser = (message, status = 400) => { throw new Refus(status, message); }
 const hex = (octets) => [...new Uint8Array(octets)].map((o) => o.toString(16).padStart(2, '0')).join('');
 const empreinte = async (texte) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texte)));
 const auHasard = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
-const monstreAuHasard = () => ({ ...Object.fromEntries(Object.entries(MONSTRE).map(([k, n]) => [k, auHasard(n)])), acc: 0 }); // les accessoires se gagnent
+const monstreAuHasard = () => Object.fromEntries(Object.entries(MONSTRE).map(([k, n]) => [k, auHasard(n)])); // les accessoires se gagnent
 
 /* ---------- Lecture des champs ---------- */
 
@@ -59,7 +60,7 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
     if (!j) return null;
     const cle = await empreinte(j);
     const [moi] = await sql`
-      select j.id, j.pseudo, j.monstre, j.admin, s.vu < now() - interval '1 day' as vieux
+      select j.id, j.pseudo, j.monstre, j.admin, j.arrivee, s.vu < now() - interval '1 day' as vieux
       from pilepoil.sessions s join pilepoil.joueurs j on j.id = s.joueur
       where s.empreinte = ${cle} and s.vu > now() - make_interval(days => ${JOURS_SESSION}) and j.depart is null`;
     if (moi?.vieux) await sql`update pilepoil.sessions set vu = now() where empreinte = ${cle}`;
@@ -117,20 +118,21 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
   const etat = (c) => (c.annule ? 'annule' : c.revele ? 'revele' : c.ouvert ? 'ouvert' : 'ferme');
   const lire = async (id) => (await sql`select ${COLONNES} from pilepoil.concerts c where c.id = ${Number(id)}`)[0] ?? refuser('Ce concert n’existe pas.', 404);
 
-  // Tout le jeu tient en quatre lectures (une quinzaine de joueurs, une centaine de concerts par an).
+  // Tout le jeu tient en cinq lectures (une quinzaine de joueurs, une centaine de concerts par an).
   async function toutLire(moi) {
-    const [concerts, paris, vus, joueurs] = await Promise.all([
+    const [concerts, paris, vus, joueurs, gains] = await Promise.all([
       sql`select ${COLONNES} from pilepoil.concerts c order by c.cloture, c.id`,
       sql`select * from pilepoil.paris_valides order by cree`,
       sql`select concert from pilepoil.vus where joueur = ${moi.id}`,
       sql`select id, pseudo, monstre, arrivee, depart from pilepoil.joueurs order by pseudo`,
+      sql`select joueur, accessoire from pilepoil.gains`,
     ]);
-    return { concerts: concerts.map((c) => ({ ...c, etat: etat(c) })), paris, vus: vus.map((v) => v.concert), joueurs };
+    return { concerts: concerts.map((c) => ({ ...c, etat: etat(c) })), paris, vus: vus.map((v) => v.concert), joueurs, gains };
   }
 
   const accueil = async ({ moi }) => vueAccueil(await toutLire(moi), moi, jourParis());
   const revelation = async ({ moi, id }) => vueRevelation(await toutLire(moi), moi, Number(id), jourParis()) ?? refuser('Le résultat n’est pas encore tombé.', 404);
-  const classement = async ({ moi, url }) => vueClassement(await toutLire(moi), url.searchParams.get('saison'), jourParis());
+  const classement = async ({ moi, url }) => vueClassement(await toutLire(moi), moi, url.searchParams.get('saison'), jourParis());
 
   async function parier({ moi, id, corps }) {
     const c = await lire(id);
@@ -244,8 +246,28 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
     const [pris] = await sql`select 1 from pilepoil.joueurs where lower(pseudo) = lower(${pseudo}) and id <> ${moi.id}`;
     if (pris) refuser('Ce pseudo est déjà pris.');
     const m = corps.monstre;
-    const monstre = m ? { ...Object.fromEntries(Object.entries(MONSTRE).map(([k, n]) => [k, entier(m[k], 'ton monstre', 0, n - 1)])), acc: moi.monstre.acc ?? 0 } : moi.monstre;
+    let { monstre } = moi;
+    if (m) {
+      monstre = Object.fromEntries(Object.entries(MONSTRE).map(([k, n]) => [k, entier(m[k], 'ton monstre', 0, n - 1)]));
+      const garde = garderobeDe(await toutLire(moi), moi, jourParis());
+      for (const p of PLACES) {
+        const id = m[p] ?? null;
+        if (id && !(accessoire(id)?.place === p && garde.possede(moi.id, id))) refuser('Cet accessoire n’est pas encore à toi.');
+        monstre[p] = id;
+      }
+    }
     await sql`update pilepoil.joueurs set pseudo = ${pseudo}, monstre = ${sql.json(monstre)} where id = ${moi.id}`;
+    return { ok: true };
+  }
+
+  // Un accessoire fêté est gagné pour de bon. `porter` : il l'enfile tout de suite.
+  async function feter({ moi, corps }) {
+    const garde = garderobeDe(await toutLire(moi), moi, jourParis());
+    const id = garde.nouveaux.find((x) => x === corps.id);
+    if (!id) return { ok: true }; // déjà fêté, sur un autre téléphone par exemple
+    const a = accessoire(id === COURONNE_GARDEE ? 'couronne' : id);
+    await sql`insert into pilepoil.gains (joueur, accessoire) values (${moi.id}, ${id}) on conflict do nothing`;
+    if (corps.porter === true) await sql`update pilepoil.joueurs set monstre = ${sql.json({ ...monstreDe(moi), [a.place]: a.id })} where id = ${moi.id}`;
     return { ok: true };
   }
 
@@ -258,6 +280,7 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
     ['GET', 'accueil', accueil],
     ['GET', 'classement', classement],
     ['POST', 'profil', profil],
+    ['POST', 'accessoires', feter],
     ['POST', 'concerts/:n/pari', parier],
     ['GET', 'concerts/:n/revelation', revelation],
     ['POST', 'concerts/:n/vu', marquerVu],

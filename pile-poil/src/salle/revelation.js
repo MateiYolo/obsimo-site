@@ -179,7 +179,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
   const renvoyer = (as) => {
     for (const a of as) {
       a.tailleBut = 0.92;
-      a.m.mood = 0;
+      a.m.mood = a.repos;
       a.aller(a.place, 0.8, 3.2);
     }
   };
@@ -303,7 +303,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       appeler(gagnants);
       yield 0.95;
       for (const a of gagnants) {
-        a.m.mood = 3;
+        a.m.mood = a.m.mic ? 4 : 3; // avec un micro, il chante sa victoire
         a.tag.classList.add('tete');
       }
       tickets.energie = calme ? 0 : 0.7;
@@ -352,7 +352,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       yield 0.6;
       for (const a of plantes) {
         a.cone = { y: calme ? 0 : 6, v: 0 };
-        a.m.coiffer();
+        a.m.punir();
       }
       yield 0.62;
       if (!calme) plateau.secousse = 0.8;
@@ -488,7 +488,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
     boite.style.setProperty('--r', r.toFixed(1));
     for (const a of acteurs)
       if (a.tag) {
-        if (a.cone) a.tete.y += 1.15 * a.taille;
+        if (a.cone) a.tete.y += (a.m.cone.userData.haut - a.m.top) * a.taille;
         const e = plateau.ecran(a.tete),
           l = (a.large / 2) * 1.22 + 4;
         a.tag.style.transform = `translate(${borner(e.x, l, plateau.W - l).toFixed(1)}px,${(e.y - 3).toFixed(1)}px)`;

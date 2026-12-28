@@ -1,36 +1,21 @@
 // Les monstres hors de la salle 3D : une tête par joueur dans les listes, un monstre vivant là où il compte.
 // Le rendu vient de src/salle ; en attendant, ou sans WebGL, on garde un monstre dessiné.
 import { useEffect, useRef, useState } from 'react';
-import { PALETTES } from './palettes.js';
+import { FONDS, PALETTES } from './palettes.js';
 import { ouvrirMonstre, portraits } from './salle/index.js';
 
 const urls = new Map(); // clé du monstre → adresse de son portrait, ou promesse
-const lots = {};
 
 function portrait(monstre, palette, taille) {
-  const groupe = `${palette}|${taille}`;
-  const cle = `${groupe}|${['type', 'couleur', 'motif', 'yeux', 'bouche', 'pose', 'acc'].map((k) => monstre[k]).join()}`;
+  const cle = `${palette}|${taille}|${['type', 'couleur', 'motif', 'yeux', 'bouche', 'pose', 'tete', 'visage', 'main'].map((k) => monstre[k]).join()}`;
   if (!urls.has(cle)) {
-    const demande = new Promise((ok) => {
-      // toutes les têtes d'un écran partent en un seul lot
-      if (!lots[groupe]) {
-        lots[groupe] = [];
-        setTimeout(async () => {
-          const lot = lots[groupe];
-          delete lots[groupe];
-          const r = await portraits(lot.map((l) => l.monstre), { palette, taille }).catch(() => null);
-          lot.forEach((l, i) => l.ok(r?.[i] ?? null));
-        });
-      }
-      lots[groupe].push({ monstre, ok });
-    }).then((url) => { urls.set(cle, url); return url; });
+    // chaque tête s'affiche dès qu'elle est prête, sans attendre les autres
+    const demande = portraits([monstre], { palette, taille }).then((r) => r?.[0] ?? null, () => null)
+      .then((url) => { urls.set(cle, url); return url; });
     urls.set(cle, demande);
   }
   return urls.get(cle);
 }
-
-// L'encre derrière chaque monstre, jamais celle de son corps ni de son motif : il se lit sur n'importe quel écran.
-const FONDS = ['b', 'a', 'a', 'b', 'a', 'p'];
 
 // `fond` : 'rond' (une pastille), 'colle' (détouré comme un autocollant, pour les foules) ou rien.
 export function Tete({ monstre, palette = 0, taille = 72, nom = '', fond = 'rond', style, className = '', ...props }) {
@@ -76,6 +61,15 @@ const CORPS = [
   'M20 100V46C20 30 30 20 50 20s30 10 30 26v54Z',
   'M8 100V74a19 19 0 0 1 13-30 24 24 0 0 1 45-9 20 20 0 0 1 21 24 20 20 0 0 1 5 24v17Z',
   'M10 100V48c0-24 80-24 80 0v52Z',
+  'M32 100V84a30 30 0 0 1-8-46 34 26 0 0 1 52 0 30 30 0 0 1-8 46v16Z',
+  'M22 88a32 26 0 0 1-9-32C-2 44 2 24 16 22l2 14 10-10c6 10 2 18-4 24 14-14 38-14 52 0-6-6-10-14-4-24l10 10 2-14c14 2 18 22 3 34a32 26 0 0 1-9 32l4 12H18Z',
+  'M8 100c0-16 14-18 26-18-18-8-18-50 16-50s34 42 16 50c12 0 14-6 14-14 14 6 14 32 2 32Z',
+  'M20 100V56c0-8 4-14 10-18L20 4c8-8 18 0 18 8l6 20h10L66 8c8-10 20-2 16 8L70 38c6 4 10 10 10 18v44Z',
+  'M4 100 12 46l12-4a27 26 0 0 1 52 0l12 4 8 54h-7l-8-47-7-1a24 32 0 0 1-48 0l-7 1-8 47Z',
+  'M14 26q0-6 6-6h60q6 0 6 6v74H14Z',
+  'M50 8a44 46 0 0 1 24 85v7H26v-7A44 46 0 0 1 50 8Zm0 24a8 8 0 1 0 0 14 8 8 0 1 0 0-14Z',
+  'M22 100V44H8C2 44 0 40 4 34 22 4 78 4 96 34c4 6 2 10-4 10H78v56Z',
+  'M50 2l16 32 30 4q6 4 0 10L80 66l8 34H12l8-34L4 48q-6-6 0-10l30-4Z',
 ];
 
 function Dessin({ monstre: m, palette, nom }) {

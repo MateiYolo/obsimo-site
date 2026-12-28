@@ -15,7 +15,7 @@ before(async () => {
   if (skip) return;
   sql = postgres(URL_BASE, { prepare: false, onnotice() {} });
   await sql`drop schema if exists pilepoil cascade`;
-  await sql.unsafe(await readFile(new URL('../../supabase/migrations/20261228000000_pile_poil.sql', import.meta.url), 'utf8'));
+  for (const f of ['20261228000000_pile_poil', '20261228120000_pile_poil_accessoires']) await sql.unsafe(await readFile(new URL(`../../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
   await sql`insert into pilepoil.joueurs (email, pseudo, admin, arrivee) values ('jeanne@test.fr', 'Jeanne', true, now() - interval '1 year')`;
   app = creerApp({ sql, envoyer: async (m) => { mails.push(m); } });
 });
@@ -114,11 +114,25 @@ test('la boucle complète', { skip }, async () => {
   await appel(momo, `concerts/${id}/vu`, {});
   assert.equal((await appel(momo, 'classement')).lignes[0].joueur.pseudo, 'Momo');
 
+  // les accessoires : annoncés après la révélation, portés, et invisibles pour qui n'a pas encore regardé
+  const { garderobe, monstre } = (await appel(momo, 'accueil')).moi;
+  assert.deepEqual([...garderobe.nouveaux].sort(), ['aureole', 'hautdeforme', 'lunettes']);
+  assert.deepEqual((await appel(kiki, 'accueil')).moi.garderobe.miens, []);
+  assert.equal((await appel(kiki, 'profil', { pseudo: 'Kiki', monstre: { ...monstre, tete: 'cone' } })).status, 400, 'pas encore à elle');
+  await appel(momo, 'accessoires', { id: 'aureole', porter: true });
+  await appel(momo, 'accessoires', { id: 'canard', porter: true });
+  const apres = (await appel(momo, 'accueil')).moi;
+  assert.deepEqual([apres.monstre.tete, apres.garderobe.nouveaux.includes('aureole')], ['aureole', false]);
+  assert.equal((await appel(kiki, 'accueil')).concerts[0].parieurs.find((j) => j.pseudo === 'Momo').monstre.tete, null);
+  assert.equal((await appel(momo, 'profil', { pseudo: 'Momo', monstre: { ...apres.monstre, tete: 'lunettes' } })).status, 400, 'pas la bonne place');
+  assert.equal((await appel(momo, 'profil', { pseudo: 'Momo', monstre: { ...apres.monstre, visage: 'lunettes' } })).status, 200);
+
   // corriger le chiffre corrige tout ; la fiche et l'annulation sont verrouillées
   await appel(jeanne, `concerts/${id}/resultat`, { vendus: 80 });
   const l = (await appel(momo, 'classement')).lignes[0];
   assert.deepEqual([l.joueur.pseudo, l.moyenne], ['Kiki', points(77, 80) + 100]);
   assert.equal((await appel(momo, 'accueil')).concerts[0].corrige, true);
+  assert.equal((await appel(momo, 'accueil')).moi.monstre.tete, 'aureole', 'un accessoire fêté reste');
   assert.equal((await appel(jeanne, `concerts/${id}`, fiche())).status, 409);
   assert.equal((await appel(jeanne, `concerts/${id}/annuler`, {})).status, 409);
 });
