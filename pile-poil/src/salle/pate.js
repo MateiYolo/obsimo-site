@@ -6,13 +6,18 @@ const smin = (a, b, k) => {
   return Math.min(a, b) - h * h * k * 0.25;
 };
 
-// part : { c, r, k } ellipsoïde  |  { p: [[x,y,z]…], r: [r0, r1], k, chain } membre souple ; `spine` par défaut
+// part : { c, r, k } ellipsoïde, ou boîte de demi-côtés r avec `coins`, ou anneau debout avec `trou` : [rayon, épaisseur]  |  { p: [[x,y,z]…], r: [r0, r1], k, chain } membre souple ; `spine` par défaut
 function dist(P, x, y, z) {
   if (P.c) {
     const a = x - P.c[0],
       b = y - P.c[1],
-      c = z - P.c[2],
-      [u, v, w] = P.r,
+      c = z - P.c[2];
+    if (P.trou) return Math.hypot(Math.hypot(a, b) - P.trou[0], c) - P.trou[1];
+    if (P.coins) {
+      const q = [a, b, c].map((v, i) => Math.abs(v) - P.r[i] + P.coins);
+      return Math.hypot(...q.map((v) => Math.max(v, 0))) + Math.min(Math.max(...q), 0) - P.coins;
+    }
+    const [u, v, w] = P.r,
       k0 = Math.hypot(a / u, b / v, c / w),
       k1 = Math.hypot(a / (u * u), b / (v * v), c / (w * w));
     return k1 < 1e-6 ? -Math.min(u, v, w) : (k0 * (k0 - 1)) / k1;

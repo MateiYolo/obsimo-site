@@ -10,7 +10,7 @@ const PALETTE = 1;
 /* ---------- L'atelier : choisir son monstre et son pseudo ---------- */
 
 const TRAITS = [
-  ['type', 'Forme', ['Poilu', 'Cyclope', 'Fantôme', 'Poulpe', 'Trois-yeux', 'Nuage', 'Gueulard']],
+  ['type', 'Forme', ['Poilu', 'Cyclope', 'Fantôme', 'Poulpe', 'Trois-yeux', 'Nuage', 'Gueulard', 'Long-cou', 'Crabe', 'Serpentin', 'Oreillard', 'Échasse', 'Pavé', 'Bouée', 'Champignon', 'Étoile']],
   ['couleur', 'Encre', ['1', '2', '3', '4', '5', '6']],
   ['yeux', 'Yeux', ['Ronds', 'Endormis', 'Méfiants', 'Étonnés', 'Dilatés']],
   ['bouche', 'Bouche', ['Sourire', 'Blasé', 'Rire', 'Crocs', 'Langue']],
@@ -44,7 +44,7 @@ export function Atelier({ moi, recharger, fini }) {
         <div className="traits" role="tablist">
           {TRAITS.map(([k, n], i) => <button key={k} type="button" role="tab" aria-selected={i === trait} onClick={() => { vibrer(4); setTrait(i); }}>{n}</button>)}
         </div>
-        <fieldset key={cle} className="choix">
+        <fieldset key={cle} className={`choix ${choix.length > 7 ? 'deux-rangs' : ''}`}>
           <legend className="invisible">{nom}</legend>
           {choix.map((c, i) => (
             <label key={c} style={{ '--i': i }}>

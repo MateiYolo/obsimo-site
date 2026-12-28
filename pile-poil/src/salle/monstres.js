@@ -39,7 +39,9 @@ export const pairs = () => {
 function skin(c1, c2, kind, u, s, isFur) {
   const m = mat(c1),
     base = m.onBeforeCompile,
-    F = s.face;
+    F = s.face,
+    big = s.mouth.big,
+    [vy, vx, vr, bas] = s.ventre ?? [s.mouth.y - (big ? 0.74 : 0.6), 0.52, big ? 0.5 : 0.48, 0.44];
   m.onBeforeCompile = (sh) => {
     base(sh);
     Object.assign(sh.uniforms, u, { uC2: { value: new THREE.Color(c2) } });
@@ -74,14 +76,14 @@ function skin(c1, c2, kind, u, s, isFur) {
         '#include <color_fragment>',
         `#include <color_fragment>
       { float q=9.; vec3 r=vR; float wv=sin(r.x*6.+r.y*3.)*.03+sin(r.y*9.-r.x*4.)*.018;
-        ${kind === 1 ? `q=length(vec2(r.x/.52,(r.y-${(s.mouth.y - (s.mouth.big ? 0.74 : 0.6)).toFixed(2)})/${s.mouth.big ? '.5' : '.48'}))-1.+wv*2.; q=max(q,.44-r.y+wv); if(r.z<.1)q=9.;` : ''}
+        ${kind === 1 ? `q=length(vec2(r.x/${vx.toFixed(2)},(r.y-${vy.toFixed(2)})/${vr.toFixed(2)}))-1.+wv*2.; q=max(q,${bas.toFixed(2)}-r.y+wv); if(r.z<.1)q=9.;` : ''}
         ${kind === 2 ? `q=spots(vec2(atan(r.x,r.z+.0001)*1.9+3.,r.y*2.3)+vec2(.2,.6))+wv; if(abs(r.x)>1.)q=spots(r.xy*3.6)+wv;` : ''}
         ${kind === 3 ? `q=abs(fract((r.y+(abs(r.x)>1.?r.x*1.6:0.)+wv*2.)*2.1)-.5)-.2-sin(r.x*3.+r.y*7.)*.04;` : ''}
         ${F && !isFur ? `q=min(q,max(length(vec2((r.x-${F.x.toFixed(2)})/${(F.rx + 0.1).toFixed(2)},(r.y-${F.y.toFixed(2)})/${(F.ry + 0.08).toFixed(2)}))-1.,.1-r.z));` : ''}
         float e=fwidth(q)+.0001; diffuseColor.rgb=mix(uC2,diffuseColor.rgb,smoothstep(-e,e,q)); }`,
       );
   };
-  m.customProgramCacheKey = () => ['mon', kind, !!isFur, s.top].join();
+  m.customProgramCacheKey = () => ['mon', kind, !!isFur, s.top, s.L, s.mouth.y].join();
   return m;
 }
 const spring = (o, k, to, f, z, dt) => {
@@ -312,7 +314,7 @@ export class Monster {
         );
     }
     if (a === 2) {
-      const y = s.stalks ? 1.05 : s.mouth.big ? 1.35 : (s.eyes[0]?.[1] ?? 1) - 0.1,
+      const y = s.casque ? s.casque : s.stalks ? 1.05 : s.mouth.big ? 1.35 : (s.eyes[0]?.[1] ?? 1) - 0.1,
         f = field(s.body);
       let x = 2;
       for (let i = 0; i < 40; i++) x -= f(x, y, 0) * 0.9;
@@ -374,7 +376,7 @@ export class Monster {
       }
     }
     if (a > 2)
-      g.position.set(stalk ? stalk.c.rest.at(-1).x : s.eyes[0] && s.top > 2.3 && cfg.type === 1 ? -0.1 : 0, top - 0.02, 0);
+      g.position.set(stalk ? stalk.c.rest.at(-1).x : s.hatX ?? 0, top - 0.02, 0);
     this.accS = { r: 0, y: 0 };
     if (cfg.pose === 4) {
       const h = this.limb.find((l) => l.c.kind === 'arm' && l.c.side === 1);
@@ -410,7 +412,7 @@ export class Monster {
     tranche(0.72, 0.86, ink.p);
     tranche(0.86, 1, vif);
     this.mesh(new THREE.BoxGeometry(R * 2.3, 0.12, R * 2.3), vif, g).position.y = 0.04;
-    g.position.set(stalk ? stalk.c.rest.at(-1).x : this.cfg.type === 1 ? -0.1 : 0, (s.hatY ?? s.top) - 0.05, 0);
+    g.position.set(stalk ? stalk.c.rest.at(-1).x : s.hatX ?? 0, (s.hatY ?? s.top) - 0.05, 0);
     g.rotation.set(0.06, 0.5, -0.12);
     g.userData.y = g.position.y;
     return g;
@@ -460,7 +462,7 @@ export class Monster {
       tw += Math.sin(beat) * 0.1 * dance;
     }
     st += this.port - moral * 0.13 - this.appui * 0.2;
-    if (this.tape && !s.legs) st += Math.max(0, Math.sin(t * 10)) * 0.03 * this.tape;
+    if (this.tape && !s.legs && !s.pattes) st += Math.max(0, Math.sin(t * 10)) * 0.03 * this.tape;
     const a = this.act;
     if (a) {
       a.t += dt;
@@ -507,7 +509,7 @@ export class Monster {
       }
     }
     lx += clamp((this.spin ?? 0) * 0.05, -0.28, 0.28);
-    const soft = [3, 2.7, 1.9, 2.3, 2.6, 2.1, 3][this.cfg.type];
+    const soft = s.mou ?? [3, 2.7, 1.9, 2.3, 2.6, 2.1, 3][this.cfg.type];
     spring(b, 'st', st, soft * 1.1, 0.42, dt);
     spring(b, 'lx', lx, soft * 0.75, 0.5, dt);
     spring(b, 'lz', lz, soft * 0.75, 0.5, dt);
@@ -531,7 +533,11 @@ export class Monster {
         if (p === 4 && k < 0) p = 2;
         if (a?.k === 'gratte' && a.s === k && P < 2)
           T.set(k * 0.34 + Math.sin(t * 24) * 0.06, s.top - 0.02 + Math.cos(t * 24) * 0.05, 0.2);
-        else if (p === 0 || (p === 1 && k < 0)) T.set(R.x + k * 0.2, R.y - L * 0.8, 0.14 + Math.sin(t * 0.9 + k) * 0.03);
+        else if (p === 0 || (p === 1 && k < 0)) {
+          const [ex, ey] = s.arms.repos ?? [];
+          if (ex) T.set(R.x + k * L * ex, R.y + L * ey + Math.sin(t * 0.9 + k) * 0.03, 0.14);
+          else T.set(R.x + k * 0.2, R.y - L * 0.8, 0.14 + Math.sin(t * 0.9 + k) * 0.03);
+        }
         else if (p === 1) T.set(R.x + k * L * 0.5 + Math.sin(t * 6) * 0.16, R.y + L * 0.74, 0.2);
         else if (p === 2) T.set(R.x + k * L * 0.48, R.y + L * (-0.18 + 0.16 * up), 0.42);
         else if (p === TIENT) {
@@ -565,8 +571,8 @@ export class Monster {
         springV(l.tip, T, this.y > 0 ? 6 : 9, 0.6, dt);
         if (this.y <= 0) l.tip.y = Math.max(l.tip.y, F.y - 0.01);
         T.set(
-          (R.x + l.tip.x) / 2 + k * clamp((1 - b.st) * 0.5, -0.02, 0.22),
-          (R.y + l.tip.y) / 2,
+          (R.x + l.tip.x) / 2 + k * (clamp((1 - b.st) * 0.5, -0.02, 0.22) + (c.genou?.[0] ?? 0)),
+          (R.y + l.tip.y) / 2 + (c.genou?.[1] ?? 0),
           (R.z + l.tip.z) / 2 + clamp((1 - b.st) * 0.4, 0, 0.2),
         );
         springV(l.mid, T, 9, 0.7, dt);
@@ -633,7 +639,7 @@ export class Monster {
       E.set(Math.atan((2 * b.lz * u) / H), b.tw * (i ? u + 0.3 : 0.1), -Math.atan((2 * b.lx * u) / H), 'YXZ');
       Qt.setFromEuler(E);
       M1.compose(
-        A1.set(b.hx + b.lx * u * u, y0 + L[0] * (s.legs ? 0.5 + 0.5 * b.st : 1) + (y - L[0]) * b.st, b.lz * u * u),
+        A1.set(b.hx + b.lx * u * u, y0 + L[0] * (s.legs || s.pattes ? 0.5 + 0.5 * b.st : 1) + (y - L[0]) * b.st, b.lz * u * u),
         Qt,
         A3.set(sq * br, b.st, sq * br),
       );
@@ -859,7 +865,7 @@ export class Monster {
   get top() {
     const s = this.s;
     return (
-      Math.max(s.top, s.stalks ? 2.85 : 0, s.hatY ?? 0) + (s.float ?? 0) * 0.4 + (this.cfg.acc > 2 ? 0.35 : s.horns ? 0.2 : 0)
+      Math.max(s.top, s.stalks ? 2.85 : 0, s.hatY ?? 0, s.haut ?? 0) + (s.float ?? 0) * 0.4 + (this.cfg.acc > 2 ? 0.35 : s.horns ? 0.2 : 0)
     );
   }
   dispose() {
