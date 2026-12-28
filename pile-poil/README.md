@@ -25,8 +25,9 @@ dans le terminal.
 - **Pages** : projet Vercel `obsimo-pile-poil` (dossier racine `pile-poil`). Le `vercel.json` du site relaie
   `/pile-poil` vers lui, et le sien relaie `/pile-poil/api` vers l'Edge Function.
 - **API** : Edge Function `pile-poil` du projet Supabase « Obsimo », `verify_jwt = false` (la connexion est gérée dans
-  `app.js`). À redéployer à la main après un changement dans `server/` : `index.ts`, `app.js`, `regles.js`, `mail.js`,
-  `deno.json`.
+  `app.js`). Elle ne suit pas les déploiements Vercel : après un changement dans `server/`, redéployer `index.ts` et
+  `deno.json`, en remplaçant `./app.js` et `./mail.js` par leur adresse `raw.githubusercontent.com` au commit voulu (le
+  code est embarqué au déploiement).
 - **Base** : schéma `pilepoil`, absent de l'API REST de Supabase. Rien n'est lisible sans passer par l'Edge Function.
 - **Mails** : secrets `RESEND_API_KEY` et `MAIL_DE` de l'Edge Function (domaine à vérifier chez Resend). Sans eux, les
   codes de connexion se prennent dans Billetterie → L'équipe.

@@ -32,7 +32,7 @@ export function Concert({ concert: c, donnees, recharger }) {
       {c.etat === 'ouvert' && (
         <p className="consigne">
           {c.jaugeChangee && <strong>La jauge est passée à {nb(c.jauge)}, revois ton pari. </strong>}
-          Combien de billets vendus d’ici {jour(c.releve)} ?{c.prevente ? ` ${pluriel(c.prevente, 'billet')} déjà en prévente.` : ''} Ça ferme dans {dans(c.cloture)}.
+          Combien de billets vendus d’ici {jour(c.releve)}&nbsp;?{c.prevente ? ` ${pluriel(c.prevente, 'billet')} déjà en prévente.` : ''} Ça ferme dans {dans(c.cloture)}.
         </p>
       )}
       {c.etat === 'ouvert' && parie && (
