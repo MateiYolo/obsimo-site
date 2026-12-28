@@ -1,0 +1,13 @@
+{
+  "framework": "vite",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/pile-poil/api/(.*)", "destination": "https://gzmbrpzeajjmoluceryb.supabase.co/functions/v1/pile-poil/$1" },
+    { "source": "/pile-poil", "destination": "/pile-poil/index.html" },
+    { "source": "/pile-poil/((?!assets/).*)", "destination": "/pile-poil/index.html" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
+    { "source": "/pile-poil/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
+  ]
+}
