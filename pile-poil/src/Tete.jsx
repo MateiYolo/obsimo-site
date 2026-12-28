@@ -50,7 +50,7 @@ export function Vivant({ monstre, palette = 0, humeur = 'calme', className = '' 
 
 // Un monstre vivant devant son soleil, qui change d'encre si le monstre a la même.
 export const Vedette = ({ monstre, palette = 0, humeur }) => (
-  <div className="soleil vedette" style={{ '--a': PALETTES[palette][FONDS[monstre.couleur]] }}><div><Vivant monstre={monstre} palette={palette} humeur={humeur} /></div></div>
+  <div className="soleil vedette" style={{ '--a': PALETTES[palette][FONDS[monstre.couleur]], '--b': PALETTES[palette][FONDS[monstre.couleur] === 'b' ? 'a' : 'b'] }}><div><Vivant monstre={monstre} palette={palette} humeur={humeur} /></div></div>
 );
 
 /* ---------- Le monstre dessiné ---------- */
