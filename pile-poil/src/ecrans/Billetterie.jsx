@@ -1,10 +1,10 @@
-// L'espace de Jeanne : créer un concert, rentrer le chiffre, tenir la liste de l'équipe.
+// L'espace de Jeanne : rentrer le chiffre, relancer, tenir la liste de l'équipe. Créer un concert : Fiche.jsx.
 import { useEffect, useState } from 'react';
-import { dateReleve, jourParis } from '../../server/regles.js';
-import { Champ, EnGrand, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil, useEnvoi } from '../commun.jsx';
+import { jourParis } from '../../server/regles.js';
+import { EnGrand, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil, useEnvoi } from '../commun.jsx';
 import { Tete } from '../Tete.jsx';
 import { annonce, annonces, invitation, invitations } from '../jeu.js';
-import { DUREES, NOM_DUREE, aller, api, bientot, dire, jour, jourCourt, lieu, moment, nb, pluriel, vibrer } from '../outils.js';
+import { DUREES, NOM_DUREE, aller, api, bientot, dire, jour, jourCourt, lieu, nb, pluriel, vibrer } from '../outils.js';
 import { encres } from '../palettes.js';
 import { Affiche } from './Accueil.jsx';
 
@@ -63,8 +63,11 @@ const Groupe = ({ nom, liste, info, tous, replie, children }) => liste.length > 
   </section>
 );
 
-const Haut = ({ titre, sous, vers = '/billetterie' }) => (
-  <header className="haut"><Lien vers={vers} aria-label="Retour"><Icone nom="retour" /></Lien><div><h1>{titre}</h1>{sous && <p>{sous}</p>}</div></header>
+export const Haut = ({ titre, sous, retour }) => (
+  <header className="haut">
+    {retour ? <button type="button" aria-label="Retour" onClick={retour}><Icone nom="retour" /></button> : <Lien vers="/billetterie" aria-label="Retour"><Icone nom="retour" /></Lien>}
+    <div><h1>{titre}</h1>{sous && <p>{sous}</p>}</div>
+  </header>
 );
 
 /* ---------- Le chiffre ---------- */
@@ -132,102 +135,19 @@ export function Pret({ c, concerts }) {
       <Partager className="gros-bouton" texte={ouvert ? invitation(c) : annonce(c)}>{ouvert ? 'Envoyer le lien' : 'Prévenir l’équipe'}</Partager>
       <div className="boutons">
         {lot.length > 1 && <Partager texte={ouvert ? invitations(lot) : annonces(lot)}>{ouvert ? `Un message pour les ${lot.length} paris` : `Un message pour les ${lot.length} résultats`}</Partager>}
-        {ouvert && <Lien className="bouton" vers="/billetterie/nouveau">Ajouter un autre concert</Lien>}
+        {ouvert && <><Lien className="bouton" vers={`/billetterie/nouveau/${c.id}`}>Même artiste, autre salle</Lien><Lien className="bouton" vers="/billetterie/nouveau">Ajouter un autre concert</Lien></>}
         <Lien className="bouton" vers={`/concert/${c.id}`}>{ouvert ? 'Parier' : 'Regarder la révélation'}</Lien><Lien className="bouton" vers="/billetterie">Billetterie</Lien>
       </div>
     </main>
   );
 }
 
-/* ---------- La fiche ---------- */
-
-const Puces = ({ nom, choix, valeur, choisir }) => (
+export const Puces = ({ nom, choix, valeur, choisir }) => (
   <fieldset className="puces">
     <legend>{nom}</legend>
     {choix.map(([v, texte]) => <button key={texte} type="button" aria-pressed={valeur === v} onClick={() => { vibrer(); choisir(v); }}>{texte}</button>)}
   </fieldset>
 );
-// Au clavier, un champ date passe par des années comme 0002 : tant que l'année n'est pas crédible, il compte pour vide.
-const credible = (d) => (/^20\d\d-\d\d-\d\d$/.test(d) ? d : '');
-const local = (iso) => { const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
-
-const ANNEES = { min: '2020-01-01', max: '2099-12-31' };
-
-export function Fiche({ c, modele, concerts, recharger }) {
-  const [f, setF] = useState(() => {
-    const de = c || modele;
-    const [date, h] = c ? local(c.cloture).split('T') : ['', '10:00'];
-    return {
-      artiste: de?.artiste ?? '', salle: c?.salle ?? '', ville: c?.ville ?? '', jauge: c?.jauge ?? '', date: c?.date ?? '',
-      vente: date, heure: h, gros: de?.gros ?? false, prevente: c?.prevente ?? '', releve: c?.releve ?? '',
-    };
-  });
-  const [annuler, setAnnuler] = useState(false);
-  // les dernières salles utilisées d'abord
-  const salles = [...new Map(concerts.map((x) => [x.salle.toLowerCase(), x])).values()].reverse();
-  const vente = credible(f.vente);
-  const propose = vente ? dateReleve(vente, f.gros) : '';
-  const [releveLibre, setReleveLibre] = useState(!!c && c.releve !== propose);
-  const releve = releveLibre ? f.releve : propose;
-  const cloture = vente && f.heure ? new Date(`${vente}T${f.heure}`) : null;
-
-  const poser = (neuf) => setF((x) => ({ ...x, ...neuf }));
-  const prendre = (s) => poser({ salle: s.salle, ville: s.ville, jauge: s.jauge });
-  const changer = (k) => (e) => {
-    const v = e.target.value;
-    poser({ [k]: v });
-    const connue = k === 'salle' && salles.find((s) => s.salle.toLowerCase() === v.trim().toLowerCase());
-    if (connue) prendre(connue);
-  };
-  const nombre = (v) => (v === '' ? null : Number(v));
-  const envoi = useEnvoi(async () => {
-    const { vente: _, heure, ...reste } = f;
-    const { id } = await api(c ? `concerts/${c.id}` : 'concerts', { ...reste, releve, cloture: cloture.toISOString(), jauge: nombre(f.jauge), prevente: nombre(f.prevente) });
-    await recharger();
-    if (c) dire('Fiche enregistrée');
-    aller(c ? '/billetterie' : `/billetterie/${id}/pret`, { remplacer: true });
-  });
-  const annulation = useEnvoi(async () => { await api(`concerts/${c.id}/annuler`, {}); await recharger(); aller('/billetterie', { remplacer: true }); });
-
-  const apercu = {
-    id: 0, artiste: f.artiste || 'Artiste', salle: f.salle || 'Salle', ville: f.ville, jauge: Number(f.jauge) || 0, parieurs: [], etat: 'ouvert', monPari: null,
-    cloture: cloture ?? new Date(Date.now() + 6048e5), palette: c ? c.palette : Math.max(0, ...concerts.map((x) => x.id)) % 4,
-  };
-  return (
-    <main className="edition">
-      <Haut titre={c ? 'Modifier' : 'Nouveau concert'} />
-      <div className="modele" aria-hidden="true"><Affiche c={apercu} seule /></div>
-      <form className="formulaire" onSubmit={(e) => { e.preventDefault(); envoi.lancer(); }}>
-        <Champ nom="Artiste" required maxLength={80} autoComplete="off" value={f.artiste} onChange={changer('artiste')} />
-        {!c && salles.length > 0 && <Puces nom="Une salle habituelle" choix={salles.slice(0, 5).map((s) => [s, s.salle])} valeur={salles.find((s) => s.salle === f.salle)} choisir={prendre} />}
-        <Champ nom={salles.length && !c ? 'Ou une autre' : 'Salle'} required maxLength={80} autoComplete="off" value={f.salle} onChange={changer('salle')} />
-        <div className="duo">
-          <Champ nom="Ville" maxLength={80} autoComplete="off" value={f.ville} onChange={changer('ville')} />
-          <Champ nom="Jauge" required type="number" min="1" max="200000" inputMode="numeric" value={f.jauge} onChange={changer('jauge')} />
-        </div>
-        <div className="duo">
-          <Champ nom="Mise en vente" required type="date" {...ANNEES} value={f.vente} onChange={changer('vente')} />
-          <Champ nom="À" required type="time" value={f.heure} onChange={changer('heure')} />
-        </div>
-        <Puces nom="Heure habituelle" choix={['10:00', '11:00', '12:00', '18:00'].map((h) => [h, `${h.slice(0, 2)} h`])} valeur={f.heure} choisir={(heure) => poser({ heure })} />
-        <label className="bascule"><input type="checkbox" role="switch" checked={f.gros} onChange={(e) => { vibrer(); poser({ gros: e.target.checked }); }} /><i /><span><strong>Gros concert</strong><small>Relevé dès le lendemain, et on peut parier « complet ».</small></span></label>
-        {credible(releve) && cloture && <p className="resume">Les paris ferment {moment(cloture)}. Tu rentres le chiffre <strong>{jour(releve)}</strong>.</p>}
-        <details open={!!(releveLibre || f.date || f.prevente)}>
-          <summary>Prévente, dates</summary>
-          <Champ nom="Déjà vendus en prévente" type="number" min="0" inputMode="numeric" value={f.prevente} onChange={changer('prevente')} aide="Visible de tous pendant les paris." />
-          <div className="duo">
-            <Champ nom="Date du concert" type="date" {...ANNEES} value={f.date} onChange={changer('date')} />
-            <Champ nom="Jour du relevé" type="date" {...ANNEES} value={releve} onChange={(e) => { poser({ releve: e.target.value }); setReleveLibre(true); }} />
-          </div>
-        </details>
-        <Erreur>{envoi.erreur || annulation.erreur}</Erreur>
-        <button className="gros-bouton" disabled={envoi.envoi}>{c ? 'Enregistrer' : 'Ouvrir les paris'}</button>
-        {c && !annuler && <button type="button" className="lien" onClick={() => setAnnuler(true)}>Annuler ce pari</button>}
-        {annuler && <p><strong>Le concert disparaît du jeu, sans points pour personne. On ne peut pas revenir en arrière.</strong><br /><button type="button" className="bouton" disabled={annulation.envoi} onClick={annulation.lancer}>Oui, annuler le pari</button></p>}
-      </form>
-    </main>
-  );
-}
 
 /* ---------- L'équipe ---------- */
 
