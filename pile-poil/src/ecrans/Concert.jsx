@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Monte } from '../Monte.jsx';
 import { Tete, Vedette, Vivant } from '../Tete.jsx';
-import { Enveloppe, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil } from '../commun.jsx';
+import { EnGrand, Enveloppe, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil } from '../commun.jsx';
 import { deCombien, erreur as proportion, invitation, suite, urgence, vantardise, verdict } from '../jeu.js';
 import { NOM_DUREE, api, bientot, enumerer, jour, lieu, nb, ordinal, pari, pluriel, vibrer } from '../outils.js';
 import { ouvrirPari, ouvrirRevelation } from '../salle/index.js';
@@ -66,7 +66,7 @@ function Pose({ c, donnees, changer }) {
         {p ? (
           <Soleil>
             <Enveloppe sceau={moi.monstre} palette={c.palette}>
-              <strong>{p.complet ? 'Complet' : nb(p.montant)}</strong>{p.complet && p.duree && <small>{NOM_DUREE[p.duree]}</small>}
+              {p.complet ? <EnGrand mot="Complet" /> : <EnGrand n={p.montant} />}{p.complet && p.duree && <small>{NOM_DUREE[p.duree]}</small>}
             </Enveloppe>
           </Soleil>
         ) : <Vedette monstre={moi.monstre} palette={c.palette} humeur="depite" />}
@@ -112,7 +112,7 @@ function Revele({ c, donnees, recharger }) {
     <section className="scene rideau">
       <Soleil><span className="mystere">?</span></Soleil>
       <h2>Le chiffre est tombé</h2>
-      <p>{c.monPari ? `Tu avais dit ${pari(c.monPari)}.` : 'Tu n’avais pas parié, mais tu peux juger les autres.'}</p>
+      <p>{c.monPari ? `Tu avais dit ${pari(c.monPari)}.` : c.parieurs.length ? 'Tu n’avais pas parié, mais tu peux juger les autres.' : 'Personne n’avait parié.'}</p>
       <Erreur>{erreur}</Erreur>
       <button className="gros-bouton" disabled={!r} onClick={() => { vibrer([10, 40, 10, 40, 30]); setShow(true); }}>Lancer la révélation</button>
       <div className="rang-de-tetes" aria-hidden="true">{c.parieurs.map((j, i) => <Tete key={j.id} monstre={j.monstre} palette={c.palette} fond="colle" style={{ '--i': i }} />)}</div>
@@ -125,21 +125,22 @@ function Resultat({ c, r, erreur, donnees, revoir }) {
   const moi = r?.joueurs.find((j) => j.id === r.moiId);
   const place = moi && 1 + r.joueurs.filter((j) => j.points > moi.points).length;
   const v = moi && verdict(moi, vendus);
-  const gagne = moi?.rangAvant && moi.rangAvant - moi.rangApres;
+  const egaux = moi?.gagnant ? r.joueurs.filter((j) => j.gagnant && j.id !== moi.id) : [];
+  const gagne = moi?.rangAvant && moi.rangApres && moi.rangAvant - moi.rangApres;
   return (
     <>
       <section className="scene">
-        <Soleil><strong>{complet ? 'Complet' : <Grimpe n={vendus} />}</strong><small>{complet ? NOM_DUREE[duree] ?? `${nb(c.jauge)} places` : `vendus sur ${nb(c.jauge)}`}</small></Soleil>
+        <Soleil>{complet ? <EnGrand mot="Complet" /> : <EnGrand n={vendus}><Grimpe n={vendus} /></EnGrand>}<small>{complet ? NOM_DUREE[duree] ?? `${nb(c.jauge)} places` : `vendus sur ${nb(c.jauge)}`}</small></Soleil>
         {c.corrige && <p>Le chiffre a été corrigé après coup.</p>}
       </section>
       {moi && (
         <section className="mon-score">
           <Vivant monstre={donnees.moi.monstre} palette={c.palette} humeur={v.humeur} />
           <div>
-            <h2>{v.mot}</h2>
+            <h2>{egaux.length && v.mot === 'Le plus proche !' ? 'À égalité !' : v.mot}</h2>
             <p className="points"><Grimpe n={moi.points} delai={500} /><small>points</small></p>
-            <p>Tu avais dit {pari(moi)}{moi.complet ? '' : `, ${deCombien(moi.ecart)}`}.</p>
-            <p>{moi.rangAvant && gagne > 0 ? `Tu gagnes ${pluriel(gagne, 'place')} : te voilà ${ordinal(moi.rangApres)} au classement.` : gagne < 0 ? `Tu passes ${ordinal(moi.rangApres)} au classement.` : `Tu es ${ordinal(moi.rangApres)} au classement.`}</p>
+            <p>Tu avais dit {pari(moi)}{moi.complet ? '' : `, ${deCombien(moi.ecart)}`}.{egaux.length > 0 && ` Ex æquo avec ${enumerer(egaux.map((j) => j.pseudo), 2)}.`}</p>
+            {moi.rangApres && <p>{moi.rangAvant && gagne > 0 ? `Tu gagnes ${pluriel(gagne, 'place')} : te voilà ${ordinal(moi.rangApres)} au classement.` : gagne < 0 ? `Tu passes ${ordinal(moi.rangApres)} au classement.` : `Tu es ${ordinal(moi.rangApres)} au classement.`}</p>}
           </div>
         </section>
       )}
@@ -162,6 +163,7 @@ function Resultat({ c, r, erreur, donnees, revoir }) {
 // Le vrai chiffre au milieu, chacun s'en écarte à gauche (trop bas) ou à droite (trop haut).
 function Ecarts({ r, palette }) {
   const ecart = (j) => Math.log(1 + proportion(j.pari, r.vendus));
+  const egalite = r.joueurs.filter((j) => j.gagnant).length > 1;
   const max = Math.max(0.2, ...r.joueurs.map((j) => Math.abs(ecart(j))));
   return (
     <>
@@ -174,7 +176,7 @@ function Ecarts({ r, palette }) {
             <li key={j.id} className={`${j.id === r.moiId ? 'moi' : ''} ${j.gagnant ? 'gagnant' : ''}`} style={{ '--i': i }}>
               <Tete monstre={j.monstre} palette={palette} />
               <div>
-                <p><strong>{j.pseudo}</strong> {pari(j)}{j.gagnant && <em>Le plus proche</em>}{j.plantade && <em className="plantade">La plantade</em>}</p>
+                <p><strong>{j.pseudo}</strong> {pari(j)}{j.gagnant && <em>{egalite ? 'À égalité' : 'Le plus proche'}</em>}{j.plantade && <em className="plantade">La plantade</em>}</p>
                 <span className="piste"><i style={{ width: `${Math.max(1.5, Math.abs(x) * 50)}%`, [x < 0 ? 'right' : 'left']: '50%', '--sens': x < 0 ? '100%' : '0%' }} /></span>
               </div>
               <b>{nb(j.points)}</b>
