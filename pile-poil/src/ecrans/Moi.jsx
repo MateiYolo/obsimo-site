@@ -22,8 +22,8 @@ const hasard = (n) => Math.floor(Math.random() * n);
 
 export function Atelier({ moi, recharger, fini, ouvert }) {
   const [monstre, setMonstre] = useState(moi.monstre);
-  const traits = fini ? [GARDE_ROBE, ...TRAITS] : TRAITS; // rien à se mettre avant le premier pari
-  const [trait, setTrait] = useState(ouvert || !fini ? 0 : 1);
+  const traits = fini && moi.garderobe ? [GARDE_ROBE, ...TRAITS] : TRAITS; // rien à se mettre avant le premier pari
+  const [trait, setTrait] = useState(ouvert || traits === TRAITS ? 0 : 1);
   const [pseudo, setPseudo] = useState(moi.pseudo || '');
   const [humeur, setHumeur] = useState('calme');
   const envoi = useEnvoi(async () => {
@@ -137,7 +137,7 @@ export function Moi({ donnees, recharger }) {
             <div><dd>{moi.serie}</dd><dt>{moi.serie > 1 ? 'paris d’affilée' : 'pari d’affilée'}</dt></div>
           </dl>
         ) : <p>Tes chiffres arrivent après ta première révélation.</p>}
-        <Collection garderobe={moi.garderobe} monstre={moi.monstre} />
+        {moi.garderobe && <Collection garderobe={moi.garderobe} monstre={moi.monstre} />}
         {t && (
           <div className="tendance">
             <h2>{t.mot}</h2>

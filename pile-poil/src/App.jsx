@@ -48,7 +48,7 @@ export function App() {
   }, [palette]);
 
   // un accessoire se découvre entre deux écrans ou juste après une révélation, jamais pendant un pari ou avant un résultat
-  const gain = donnees && donnees.moi.pseudo && donnees.moi.garderobe.nouveaux.length > 0
+  const gain = donnees && donnees.moi.pseudo && donnees.moi.garderobe?.nouveaux.length > 0
     && (page === 'concert' ? concert?.etat === 'revele' && concert.vu : ['', 'classement', 'moi'].includes(page) && !a);
 
   if (essai) return <Suspense><EssaiSalle /></Suspense>;

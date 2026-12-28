@@ -363,6 +363,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
   saisie.oninput = () => {
     const t = saisie.value.replace(/\D/g, '');
     saisie.value = t;
+    if (Number(t) > jauge) saisie.value = jauge; // on ne vend pas plus que la salle
     if (t) choisir(Math.min(jauge, Number(t)));
   };
   saisie.onblur = () => {

@@ -1,7 +1,8 @@
 // La révélation, en six temps : le noir, les enveloppes, la salle qui se remplit, le gagnant, la plantade, et toi.
 // Tout est écrit comme une partition (`scenario`) : chaque `yield` dit combien de temps on attend avant la suite.
 import * as THREE from 'three';
-import { NOM_DUREE, nb } from '../outils.js';
+import { pilePoil } from '../jeu.js';
+import { NOM_DUREE, enumerer, nb } from '../outils.js';
 import { Acteur } from './acteurs.js';
 import { Compteur } from './compteur.js';
 import { colonnes, creerDecor } from './decor.js';
@@ -14,7 +15,6 @@ const borner = (x, a, b) => Math.min(b, Math.max(a, x)),
   V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const PLACES = 56;
 const TICKETS = ['#c43c40', '#17866f', '#ee9a2a', '#8d78e4']; // un ton sous le fond : les tickets se font oublier derrière les joueurs
-const liste = (noms) => (noms.length < 2 ? noms.join('') : `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}`);
 const billets = (n) => `${nb(n)} billet${n > 1 ? 's' : ''}`;
 
 // Où chacun s'assoit. Les places suivent l'ordre des paris, moitié selon les chiffres, moitié selon le rang : des paris
@@ -154,19 +154,28 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
   const eteindre = () => plateau.spots.forEach((_, i) => plateau.eclairer(i, null));
   // Fait descendre des monstres sur le devant de la scène, sous les projecteurs ; les autres restent à leur place.
   const appeler = (as) => {
-    const ecart = Math.min(2.9, 12 / as.length);
+    // à plus de quatre, sur plusieurs rangs, en quinconce
+    const rangs = Math.ceil(as.length / 4),
+      parRang = Math.ceil(as.length / rangs),
+      ecart = Math.min(2.9, 12 / parRang);
     as.forEach((a, i) => {
+      const k = Math.floor(i / parRang),
+        m = Math.min(parRang, as.length - k * parRang),
+        x = (i % parRang) - (m - 1) / 2 + (rangs > 1 && m === parRang ? (k % 2 ? 0.2 : -0.2) : 0);
       a.place = decor.sieges[plan.sieges[plan.tri.indexOf(a.j)]];
       a.tag.classList.remove('passe');
       a.tailleBut = as.length > 3 ? 1 : 1.25;
       a.m.root.renderOrder = 1;
-      a.aller(V((i - (as.length - 1) / 2) * ecart, 0, 3.6), 0.85, 3.4);
+      a.aller(V(x * ecart, 0, 3.6 - k * 2.3), 0.85, 3.4);
     });
     if (as.length > 3) plateau.eclairer(0, V(0, 1.4, 3.6), 7);
     else as.forEach((a, i) => plateau.eclairer(i, a.coeur, 2.5));
-    plateau.cadrer(decor.avant(Math.max(7.4, as.length * ecart + 1.8)), 3.2);
+    plateau.cadrer(decor.avant(Math.max(7.4, parRang * ecart + (rangs > 1 ? 3 : 1.8))), 3.2);
     boite.classList.add('gros-plan');
   };
+  // Sous les projecteurs, chacun garde son étiquette ; à plus de trois elles se marchent dessus, on ne laisse que la tienne.
+  const montrerTags = (as) =>
+    acteurs.forEach((a) => a.tag.classList.toggle('sous', !as.includes(a) || (as.length > 3 && a.j.id !== moiId)));
   const renvoyer = (as) => {
     for (const a of as) {
       a.tailleBut = 0.92;
@@ -277,17 +286,19 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
     );
     yield 1.4;
     const gagnants = acteurs.filter((a) => a.j.gagnant),
-      noms = (as) => liste(as.map((a) => a.j.pseudo));
+      noms = (as) => enumerer(as.map((a) => a.j.pseudo));
     mener(null);
     if (gagnants.length) {
       const g = gagnants[0].j,
         ecart = Math.abs(g.pari - vendus),
-        pile = g.complet && complet ? false : ecart <= vendus * 0.02,
-        un = gagnants.length === 1;
+        plein = g.complet && complet,
+        pile = !plein && pilePoil(ecart, vendus),
+        un = gagnants.length === 1,
+        distance = plein ? 'complet, avec la bonne durée' : ecart ? `à ${billets(ecart)} près` : 'au billet près';
       acteurs.forEach((a) => {
         a.moral = a.j.gagnant ? 0 : 0.35;
-        a.tag.classList.toggle('sous', !a.j.gagnant);
       });
+      montrerTags(gagnants);
       nuit(true);
       appeler(gagnants);
       yield 0.95;
@@ -299,10 +310,16 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       fete = true;
       if (!calme) for (const a of gagnants) confettis.tirer(a.pos.clone().add(V(0, 1.2, -2.6)), { large: 5, force: 11 });
       dire(
-        pile ? 'Pile poil !' : un ? `${g.pseudo}, le plus proche` : `${noms(gagnants)}, à égalité`,
-        g.complet && complet
-          ? `${un ? `${g.pseudo} avait` : 'Ils avaient'} dit complet, et la bonne durée. +${nb(g.points)}`
-          : `${pile ? (un ? `${g.pseudo}, ` : `${noms(gagnants)}, `) : ''}${ecart ? `à ${billets(ecart)} près` : 'au billet près'}. +${nb(g.points)}`,
+        pile
+          ? 'Pile poil !'
+          : un
+            ? `${g.pseudo}, le plus proche`
+            : gagnants.length === 2
+              ? `${noms(gagnants)}, à égalité`
+              : gagnants.length === n
+                ? 'Tout le monde à égalité !'
+                : `${gagnants.length} à égalité !`,
+        `${pile || gagnants.length > 2 ? `${noms(gagnants)}, ` : ''}${distance}. +${nb(g.points)}${un ? '' : ' chacun'}`,
         true,
       );
       for (let i = 0; i < 3; i++) {
@@ -322,7 +339,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
     if (plantes.length) {
       const [p] = plantes,
         ecart = Math.abs(p.j.pari - vendus);
-      acteurs.forEach((a) => a.tag.classList.toggle('sous', !a.j.plantade));
+      montrerTags(plantes);
       dire('Et la plantade du jour…');
       nuit(true);
       appeler(plantes);
@@ -345,9 +362,9 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
         a.m.nextLook = 6;
       });
       dire(
-        noms(plantes),
+        plantes.length > 2 ? `${plantes.length} dans le décor` : noms(plantes),
         plantes.length > 1
-          ? 'Ex æquo dans le décor. Un cône chacun.'
+          ? `${plantes.length > 2 ? `${noms(plantes)}, ex æquo.` : 'Ex æquo dans le décor.'} Un cône chacun.`
           : `${p.j.complet ? 'avait dit complet' : `avait dit ${nb(p.j.pari)}`}. ${ecart ? `À ${billets(ecart)} près, c’était ça.` : ''}`,
       );
       yield 2.8;
@@ -372,14 +389,16 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       if (!moi.j.plantade) moi.m.jump(0.9);
       dire(
         `+${nb(points)} point${points > 1 ? 's' : ''} pour toi`,
-        !x
+        !y
+          ? ''
+          : !x
           ? `Tu entres au classement, à la ${r(y)} place`
           : y < x
             ? `Tu passes de la ${r(x)} à la ${r(y)} place`
             : y > x
               ? `Tu descends de la ${r(x)} à la ${r(y)} place`
               : `Tu restes à la ${r(y)} place`,
-        y < (x ?? 99),
+        !!y && y < (x ?? 99),
       );
       yield 2.8;
     } else {

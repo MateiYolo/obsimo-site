@@ -1,5 +1,5 @@
 // Ce que les écrans disent du jeu : quoi faire ensuite, comment nommer un écart, quoi envoyer à l'équipe.
-import { erreur } from '../server/regles.js';
+import { BONUS, erreur } from '../server/regles.js';
 import { enumerer, lienVers, moment, nb, ordinal } from './outils.js';
 
 export { erreur };
@@ -16,9 +16,13 @@ export function suite(concerts, c) {
   return { prochain: memes[0] ?? reste[0], memes: memes.length };
 }
 
+// À 2 % près, c'est « pile poil » : le même seuil pendant la révélation et sur les écrans de résultat.
+export const pilePoil = (ecart, vendus) => Math.abs(erreur(vendus + ecart, vendus)) <= 0.02;
+
+// `points` comprend le bonus : 1 000 sans lui, c'est un « complet » bien vu.
 export function verdict({ ecart, gagnant, points }, vendus) {
   const e = Math.abs(erreur(vendus + ecart, vendus));
-  if (points >= 1000 || e <= 0.02) return { mot: 'Pile poil !', humeur: 'fier' };
+  if (points - (gagnant ? BONUS : 0) >= 1000 || pilePoil(ecart, vendus)) return { mot: 'Pile poil !', humeur: 'fier' };
   if (gagnant) return { mot: 'Le plus proche !', humeur: 'fier' };
   if (e <= 0.1) return { mot: 'À un poil près', humeur: 'content' };
   if (e <= 0.3) return { mot: 'Pas loin', humeur: 'content' };

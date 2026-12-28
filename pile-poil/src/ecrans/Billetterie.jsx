@@ -1,7 +1,7 @@
 // L'espace de Jeanne : créer un concert, rentrer le chiffre, tenir la liste de l'équipe.
 import { useEffect, useState } from 'react';
 import { dateReleve, jourParis } from '../../server/regles.js';
-import { Champ, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil, useEnvoi } from '../commun.jsx';
+import { Champ, EnGrand, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil, useEnvoi } from '../commun.jsx';
 import { Tete } from '../Tete.jsx';
 import { annonce, annonces, invitation, invitations } from '../jeu.js';
 import { DUREES, NOM_DUREE, aller, api, bientot, dire, jour, jourCourt, lieu, moment, nb, pluriel, vibrer } from '../outils.js';
@@ -89,7 +89,7 @@ export function Chiffre({ c, recharger }) {
   if (recap) {
     return cadre(
       <section className="scene">
-        <Soleil><strong>{complet ? 'Complet' : <Grimpe n={n} duree={500} />}</strong><small>{complet ? NOM_DUREE[duree] ?? `${nb(c.jauge)} places` : `vendus sur ${nb(c.jauge)}`}</small></Soleil>
+        <Soleil>{complet ? <EnGrand mot="Complet" /> : <EnGrand n={n}><Grimpe n={n} duree={500} /></EnGrand>}<small>{complet ? NOM_DUREE[duree] ?? `${nb(c.jauge)} places` : `vendus sur ${nb(c.jauge)}`}</small></Soleil>
         <h2>C’est le bon chiffre ?</h2>
         {!complet && n > c.jauge && <p><strong>Attention, c’est plus que la jauge.</strong></p>}
         <p>{c.etat === 'revele' ? 'Les points et le classement seront recalculés, et tout le monde verra que le chiffre a été corrigé.' : 'En publiant, la révélation s’ouvre pour tout le monde.'}</p>
@@ -102,7 +102,7 @@ export function Chiffre({ c, recharger }) {
   return cadre(
     <form className="scene" onSubmit={(e) => { e.preventDefault(); setRecap(true); }}>
       <Soleil>
-        {complet ? <strong>Complet</strong> : (
+        {complet ? <EnGrand mot="Complet" /> : (
           <label><span className="invisible">Billets vendus</span>
             <input inputMode="numeric" autoFocus placeholder="0" value={vendus} style={{ '--n': Math.max(3, vendus.length) }} onChange={(e) => setVendus(e.target.value.replace(/\D/g, '').slice(0, 6))} />
           </label>

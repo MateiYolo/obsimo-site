@@ -8,7 +8,8 @@ export const MIN_CONCERTS = 5; // un trimestre plus court s'ajoute au suivant
 export const MIN_PARIS = 5; // pour prétendre au trophée
 
 // 0 à 1000, sur l'écart en proportion. Le + 10 évite de massacrer tout le monde quand il se vend 4 billets.
-export const points = (pari, vendus) => Math.round(1000 * Math.exp(-2 * Math.abs(Math.log((pari + 10) / (vendus + 10)))));
+const distance = (pari, vendus) => Math.abs(Math.log((pari + 10) / (vendus + 10)));
+export const points = (pari, vendus) => Math.round(1000 * Math.exp(-2 * distance(pari, vendus)));
 
 // De combien on s'est trompé, en proportion (0.1 : 10 % trop haut, -0.1 : 10 % trop bas).
 export const erreur = (mise, vendus) => (mise + 10) / (vendus + 10) - 1;
@@ -22,13 +23,14 @@ export function noter(paris, resultat) {
     ecart: p.montant - resultat.vendus,
     points: resultat.complet && p.complet ? 1000 : points(p.montant, resultat.vendus),
   }));
-  const mini = Math.min(...notes.map((n) => Math.abs(n.ecart)));
+  // le plus proche se juge comme les points, en proportion, et avant l'arrondi : le gagnant est toujours en tête
+  const mini = Math.min(...paris.map((p) => distance(p.montant, resultat.vendus)));
   const pire = Math.min(...notes.map((n) => n.points));
   const meilleur = Math.max(...notes.map((n) => n.points));
   for (const n of notes) {
     // complet annoncé et arrivé : le bonus va à ceux qui ont trouvé la bonne durée ; sinon au(x) plus proche(s)
-    n.gagnant = plein ? n.complet && n.duree === resultat.duree : Math.abs(n.ecart) === mini;
-    n.plantade = pire < meilleur && n.points === pire;
+    n.gagnant = plein ? n.complet && n.duree === resultat.duree : distance(n.montant, resultat.vendus) === mini;
+    n.plantade = !n.gagnant && pire < meilleur && n.points === pire;
     n.bonus = n.gagnant ? BONUS : 0;
     n.points += n.bonus;
   }

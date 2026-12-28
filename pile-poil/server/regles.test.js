@@ -11,11 +11,20 @@ test('points : les valeurs du tableau du concept', () => {
   assert.equal(points(420, 420), 1000);
 });
 
-test('noter : le plus proche gagne le bonus, les ex aequo aussi', () => {
-  const n = noter([pari('a', 90), pari('b', 110), pari('c', 300)], { vendus: 100, complet: false });
-  assert.deepEqual(n.filter((x) => x.gagnant).map((x) => x.joueur).sort(), ['a', 'b']);
+test('noter : le plus proche gagne le bonus, ceux qui ont dit le même chiffre aussi', () => {
+  const n = noter([pari('a', 110), pari('b', 110), pari('c', 300)], { vendus: 100, complet: false });
+  assert.deepEqual(n.filter((x) => x.gagnant).map((x) => x.joueur), ['a', 'b']);
   assert.deepEqual(n.filter((x) => x.plantade).map((x) => x.joueur), ['c']);
   assert.equal(n.find((x) => x.joueur === 'b').points, points(110, 100) + 100);
+});
+
+test('noter : le gagnant est toujours celui qui a le plus de points', () => {
+  const n = noter([pari('a', 50), pari('b', 151)], { vendus: 100, complet: false });
+  assert.deepEqual(n.map((x) => [x.joueur, x.points, x.gagnant, x.plantade]), [['b', 567, true, false], ['a', 298, false, true]]);
+  // à 10 billets près de chaque côté, il n'y a qu'un gagnant
+  assert.deepEqual(noter([pari('a', 94), pari('b', 114)], { vendus: 104, complet: false }).map((x) => [x.joueur, x.gagnant]), [['b', true], ['a', false]]);
+  // l'arrondi des points ne crée pas d'égalité
+  assert.deepEqual(noter([pari('a', 9999), pari('b', 10000)], { vendus: 10000, complet: false }).map((x) => [x.joueur, x.gagnant]), [['b', true], ['a', false]]);
 });
 
 test('noter : un seul pari gagne sans être une plantade, aucun pari ne casse rien', () => {
