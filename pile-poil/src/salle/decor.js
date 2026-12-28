@@ -11,7 +11,7 @@ const PLACE = 1.7,
   SOCLE = 0.55;
 
 // Une marche : la bande entre deux arcs, de `bas` à `haut`.
-function bande(larg, rayon, r0, r1, bas, haut) {
+export function bande(larg, rayon, r0, r1, bas, haut) {
   const arc = (r) => {
     const a = Math.asin(larg / 2 / r);
     return [...Array(33)].map((_, i) => {

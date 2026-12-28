@@ -33,7 +33,7 @@
 .pp-pari .pp-chiffre button { pointer-events: auto; padding: 0 14px; color: inherit; display: grid; justify-items: center; }
 .scelle .pp-chiffre button { pointer-events: none; }
 .scelle .pp-sous { text-decoration: none; }
-.pp-saisie { position: absolute; left: 0; top: 0; width: calc(var(--r) * 1.75px); height: 1.3em; padding: 0; border: 0; border-bottom: 3px solid var(--d); border-radius: 0; background: var(--a); text-align: center; font: 400 calc(var(--r) * .56px)/1.2 var(--titre); outline: 0; }
+.pp-saisie { position: absolute; left: 0; top: 0; width: calc(var(--r) * 1.75px); height: 1.3em; padding: 0; border: 0; border-bottom: 3px solid var(--d); border-radius: 0; background: none; color: var(--d); text-align: center; font: 400 calc(var(--r) * .56px)/1.2 var(--titre); outline: 0; }
 .pp-saisie[hidden] { display: none; }
 .pp-haut { position: relative; pointer-events: none; }
 /* pas tout à fait opaque : sinon Chrome croit le haut de la salle caché derrière et ne le dessine plus quand le panneau grandit */
