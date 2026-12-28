@@ -88,3 +88,24 @@ export function aplat(color, opts = {}) {
   m.customProgramCacheKey = () => 'riso-aplat';
   return m;
 }
+
+// Les rayons de la fête, derrière le soleil ou le billet. Rangés au départ : c'est leur échelle qui les fait jaillir.
+export function rayonner(r, couleur, n = 18) {
+  const g = new THREE.Group(),
+    m = aplat(couleur),
+    e = 0.075;
+  for (let i = 0; i < n; i++) {
+    const t = (i / n) * 2 * Math.PI,
+      s = new THREE.Shape();
+    for (const [k, [a, l]] of [
+      [t - e * 0.5, r],
+      [t - e, 40],
+      [t + e, 40],
+      [t + e * 0.5, r],
+    ].entries())
+      s[k ? 'lineTo' : 'moveTo'](Math.sin(a) * l, Math.cos(a) * l);
+    g.add(new THREE.Mesh(new THREE.ShapeGeometry(s), m));
+  }
+  g.scale.setScalar(0.001);
+  return g;
+}

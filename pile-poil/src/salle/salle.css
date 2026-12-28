@@ -13,7 +13,6 @@
 .pp-rouleaux > .mille { margin-left: .22em; }
 .pp-rouleaux b { display: block; font-weight: 400; will-change: transform; }
 .pp-rouleaux i { display: grid; place-items: center; height: 1em; font-style: normal; }
-.pp-chiffre.avale > div { opacity: 0; transform: scale(.2); transition: transform .25s cubic-bezier(.5, -.4, .8, .4), opacity .1s .18s; }
 .secret .pp-rouleaux b { transform: translateY(-91.6667%) !important; transition: transform .7s cubic-bezier(.6, -.3, .2, 1.2); }
 .secret .pp-rouleaux > span:nth-child(2) b { transition-delay: .07s; }
 .secret .pp-rouleaux > span:nth-child(3) b { transition-delay: .14s; }
@@ -21,7 +20,7 @@
 .pp-mot { display: none; font-size: calc(var(--r) * .31px); }
 .en-mots .pp-mot { display: block; animation: pp-tampon .4s cubic-bezier(.2, 1.5, .4, 1) both; }
 .en-mots .pp-rouleaux { display: none; }
-.pp-sous { font: 600 clamp(13px, calc(var(--r) * .15px), 26px)/1.2 'Figtree Variable', system-ui, sans-serif; white-space: nowrap; margin-top: .35em; }
+.pp-sous { font: 600 clamp(11px, calc(var(--r) * .15px), 26px)/1.2 'Figtree Variable', system-ui, sans-serif; white-space: nowrap; margin-top: .35em; }
 .pp-chiffre > div { display: grid; justify-items: center; }
 .pp-chiffre.tampon > div { animation: pp-tampon .5s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes pp-tampon { from { transform: scale(1.7) rotate(-5deg); } 45% { transform: scale(.93) rotate(1deg); } }
@@ -33,7 +32,7 @@
 .pp-pari .pp-chiffre button { pointer-events: auto; padding: 0 14px; color: inherit; display: grid; justify-items: center; }
 .scelle .pp-chiffre button { pointer-events: none; }
 .scelle .pp-sous { text-decoration: none; }
-.pp-saisie { position: absolute; left: 0; top: 0; width: calc(var(--r) * 1.75px); height: 1.3em; padding: 0; border: 0; border-bottom: 3px solid var(--d); border-radius: 0; background: var(--a); text-align: center; font: 400 calc(var(--r) * .56px)/1.2 var(--titre); outline: 0; }
+.pp-saisie { position: absolute; left: 0; top: 0; width: calc(var(--r) * 1.75px); height: 1.3em; padding: 0; border: 0; border-bottom: 3px solid var(--d); border-radius: 0; background: none; color: var(--d); text-align: center; font: 400 calc(var(--r) * .56px)/1.2 var(--titre); outline: 0; }
 .pp-saisie[hidden] { display: none; }
 .pp-haut { position: relative; pointer-events: none; }
 /* pas tout à fait opaque : sinon Chrome croit le haut de la salle caché derrière et ne le dessine plus quand le panneau grandit */
