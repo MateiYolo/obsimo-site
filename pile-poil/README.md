@@ -14,7 +14,7 @@ Pour jouer en local : une base Postgres avec les migrations `supabase/migrations
 `.env.local` (`DATABASE_URL=`), une ligne dans `pilepoil.joueurs` avec `admin = true`. Les codes de connexion s'affichent
 dans le terminal.
 
-- `src/ecrans/` : les écrans (React) ; `Billetterie.jsx` est l'espace de Jeanne
+- `src/ecrans/` : les écrans (React) ; `Billetterie.jsx` est l’espace de Jeanne, `Fiche.jsx` la création d’un concert
 - `server/app.js` : l'API, `server/index.ts` : son enveloppe Supabase
 - `src/jeu.js` : quoi faire ensuite, verdicts, messages à partager ; `src/Tete.jsx` : les monstres hors de la salle
 - `src/demo/` : le jeu entier dans le navigateur avec une équipe inventée ; `/pile-poil/demo/salle` pour la 3D seule
