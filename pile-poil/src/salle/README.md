@@ -1,13 +1,15 @@
 # La salle : le contrat entre la boucle de jeu et la 3D
 
-Ce dossier appartient à la salle et à la révélation. Le reste de l'app n'importe que `index.js`, qui exporte deux
-fonctions sans framework.
+Ce dossier appartient à la salle et à la révélation. Le reste de l'app n'importe que `index.js`, qui exporte
+quatre fonctions sans framework.
 
 Page d'essai sans serveur ni compte : `npm run dev`, puis `/pile-poil/demo` (données inventées dans `demo.js`).
 
 ```js
 ouvrirPari(el, { concert, moi, valeur }, { surChange(pari), surValider(pari), surScelle() })  → { detruire() }
 ouvrirRevelation(el, { concert, vendus, complet, duree, moiId, joueurs, rumeurs }, { surFin() }) → { detruire() }
+ouvrirMonstre(el, { monstre, palette, humeur }, { surPret(), surPanne() }) → { changer({ monstre, palette, humeur }), detruire() } ou null
+portraits([monstre], { palette, taille }) → Promise de [url], ou de null
 ```
 
 `el` est vide et occupe tout l'écran sous l'en-tête (pari) ou tout l'écran (révélation). `surValider` renvoie une
@@ -50,6 +52,19 @@ Cas à tenir : `joueurs` vide ou à un seul élément, personne en `plantade` qu
 `vendus` au-dessus de `jauge` (rare, mais Jeanne a le dernier mot). Les paris des autres ne quittent jamais le serveur
 avant le résultat.
 
+## Les monstres hors de la salle
+
+`portraits` renvoie des bustes carrés à fond transparent, dans l'ordre de la liste, gardés en mémoire. `taille` est en
+pixels CSS : c'est aussi elle qui règle la finesse de la trame, donc demander la taille affichée.
+
+`ouvrirMonstre` remplit `el`, qui doit avoir une taille. Le monstre a les pieds en bas, il lui faut à peu près un carré.
+Humeurs : `calme`, `content`, `fier`, `depite`, `impatient`. Il suit le doigt des yeux partout sur la page, s'écrase sous
+l'appui et saute au lâcher ; deux tapes de suite, il fait sa pose. `changer` accepte un monstre partiel
+(`{ monstre: { yeux: 2 } }`) et n'agit que sur ce qui est donné.
+
+Les deux renvoient `null` sans WebGL. Le repli dessiné peut rester en place jusqu'à `surPret`, et pour de bon après
+`surPanne` (réseau coupé). Tous partagent un seul rendu WebGL (`vivant.js`), libéré quand plus rien ne s'en sert.
+
 ## Dans la cuisine
 
 Tout est vu depuis la scène : les gradins montent face à nous, le soleil porte le chiffre, et la hauteur dans la salle est
@@ -57,7 +72,7 @@ le nombre de billets. Un monstre vaut 1 à 1 000 billets selon la jauge (`echell
 au plus. Pendant la révélation, les places suivent l'ordre des paris sans être proportionnelles (`placer`), sinon des paris
 serrés seraient illisibles.
 
-- `index.js` : les deux fonctions du contrat
+- `index.js` : les fonctions du contrat, chargées à la demande
 - `pari.js`, `revelation.js` : les deux écrans ; la révélation est une partition, `scenario()`, à lire de haut en bas
 - `decor.js` : gradins, soleil, cadrages ; `plateau.js` : rendu, caméra, nuit, projecteurs, boucle
 - `foule.js` : le public et les confettis ; `acteurs.js` : le monstre d'un joueur et son enveloppe

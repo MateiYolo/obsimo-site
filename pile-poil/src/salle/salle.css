@@ -97,3 +97,4 @@
 .pp-tag b { font-size: 17px; } .pp-legende { min-height: 140px; } }
 @media (prefers-reduced-motion: reduce) { .pp *, .pp *::before { animation: none !important; transition: none !important; } }
 .pp-panne { padding: 40px 20px; font-weight: 700; text-align: center; }
+.pp-vivant { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

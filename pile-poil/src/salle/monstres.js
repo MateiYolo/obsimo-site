@@ -74,7 +74,7 @@ function skin(c1, c2, kind, u, s, isFur) {
         '#include <color_fragment>',
         `#include <color_fragment>
       { float q=9.; vec3 r=vR; float wv=sin(r.x*6.+r.y*3.)*.03+sin(r.y*9.-r.x*4.)*.018;
-        ${kind === 1 ? `q=length(vec2(r.x/.52,(r.y-${(s.mouth.y - (s.mouth.big ? 0.3 : 0.6)).toFixed(2)})/${s.mouth.big ? '.95' : '.48'}))-1.+wv*2.; q=max(q,.44-r.y+wv); if(r.z<.1)q=9.;` : ''}
+        ${kind === 1 ? `q=length(vec2(r.x/.52,(r.y-${(s.mouth.y - (s.mouth.big ? 0.74 : 0.6)).toFixed(2)})/${s.mouth.big ? '.5' : '.48'}))-1.+wv*2.; q=max(q,.44-r.y+wv); if(r.z<.1)q=9.;` : ''}
         ${kind === 2 ? `q=spots(vec2(atan(r.x,r.z+.0001)*1.9+3.,r.y*2.3)+vec2(.2,.6))+wv; if(abs(r.x)>1.)q=spots(r.xy*3.6)+wv;` : ''}
         ${kind === 3 ? `q=abs(fract((r.y+(abs(r.x)>1.?r.x*1.6:0.)+wv*2.)*2.1)-.5)-.2-sin(r.x*3.+r.y*7.)*.04;` : ''}
         ${F && !isFur ? `q=min(q,max(length(vec2((r.x-${F.x.toFixed(2)})/${(F.rx + 0.1).toFixed(2)},(r.y-${F.y.toFixed(2)})/${(F.ry + 0.08).toFixed(2)}))-1.,.1-r.z));` : ''}
@@ -133,6 +133,10 @@ export class Monster {
     this.body = { st: 1, lx: 0, lz: 0, tw: 0, hx: 0, hz: 0 };
     this.mood = cfg.pose;
     this.moral = 0; // 0 en forme, 1 complètement dégonflé
+    this.appui = 0; // 1 : un doigt l'écrase
+    this.port = 0; // au-dessus de 0, il se tient plus droit
+    this.tape = 0; // 1 : il tape du pied
+    this.mine = null; // { open, smile, w } prend le pas sur sa bouche habituelle
     this.y = 0;
     this.vy = 0;
     this.look = { x: 0, y: 0 };
@@ -455,7 +459,8 @@ export class Monster {
       hx += Math.sin(beat - 0.6) * 0.06 * dance;
       tw += Math.sin(beat) * 0.1 * dance;
     }
-    st -= moral * 0.13;
+    st += this.port - moral * 0.13 - this.appui * 0.2;
+    if (this.tape && !s.legs) st += Math.max(0, Math.sin(t * 10)) * 0.03 * this.tape;
     const a = this.act;
     if (a) {
       a.t += dt;
@@ -554,8 +559,9 @@ export class Monster {
       }
       if (c.kind === 'leg') {
         const F = c.rest.at(-1),
-          step = dance && !still ? Math.max(0, Math.sin(beat + (k > 0 ? 0 : PI))) * 0.06 * dance : 0;
-        T.set(F.x + (this.y > 0 ? k * 0.1 : 0), F.y + this.y * 0.92 + step + (this.y > 0 ? -0.06 : 0), F.z + step * 0.5);
+          step = dance && !still ? Math.max(0, Math.sin(beat + (k > 0 ? 0 : PI))) * 0.06 * dance : 0,
+          tap = k > 0 ? Math.max(0, Math.sin(t * 10)) * 0.13 * this.tape : 0;
+        T.set(F.x + (this.y > 0 ? k * 0.1 : 0), F.y + this.y * 0.92 + step + tap + (this.y > 0 ? -0.06 : 0), F.z + step * 0.5);
         springV(l.tip, T, this.y > 0 ? 6 : 9, 0.6, dt);
         if (this.y <= 0) l.tip.y = Math.max(l.tip.y, F.y - 0.01);
         T.set(
@@ -746,9 +752,10 @@ export class Monster {
         { open: 0.12, smile: 0.55, w: 1.2 },
         { open: 0.38, smile: 0.55, w: 1 },
       ][cfg.bouche];
-    let o = Math.max(base.open, sing),
-      sm = base.smile,
-      wd = base.w;
+    const mine = this.mine ?? base;
+    let o = Math.max(mine.open, sing),
+      sm = mine.smile,
+      wd = mine.w;
     if (this.act?.k === 'soupir') {
       o = Math.max(o, 0.7 * Math.sin((this.act.t / this.act.d) * PI));
       sm *= 0.3;

@@ -21,6 +21,22 @@ export function setInk(i) {
 }
 setInk(0);
 
+// Travaille avec une autre palette, en plein jour, puis rend les encres comme elles étaient.
+export function avecEncres(i, faire) {
+  const avant = PALETTES.indexOf(ink),
+    px = U.uPx.value,
+    nuit = U.uNuit.value;
+  setInk(i);
+  U.uNuit.value = 0;
+  try {
+    return faire();
+  } finally {
+    setInk(avant);
+    U.uPx.value = px;
+    U.uNuit.value = nuit;
+  }
+}
+
 // Les ombres sont des points d'encre qui grossissent. La nuit est la même trame, qui avance jusqu'à tout couvrir,
 // sauf sous les projecteurs.
 const TRAME = `
