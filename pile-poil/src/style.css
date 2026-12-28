@@ -69,6 +69,8 @@ h1 { font-size: clamp(32px, 9.5vw, 46px); line-height: 1; }
 .bandeau button { min-height: 40px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .onglets { position: fixed; inset: auto 0 0; z-index: 5; height: var(--barre); padding-bottom: env(safe-area-inset-bottom); background: var(--p); display: flex; view-transition-name: onglets; }
 .onglets .logo { display: none; }
+/* clavier ouvert, l'iPhone pose la barre au milieu de l'écran : elle s'efface le temps d'écrire */
+@media (max-width: 799px) and (pointer: coarse) { .app:has(textarea:focus, input:not([type=radio], [type=checkbox]):focus) > .onglets { display: none; } }
 .onglets a { flex: 1; display: grid; justify-items: center; align-content: center; gap: 1px; text-decoration: none; font-size: 12.5px; font-weight: 700; }
 .picto { position: relative; display: grid; place-items: center; width: 56px; height: 34px; transition: background .2s; }
 .picto .tete { width: 36px; }

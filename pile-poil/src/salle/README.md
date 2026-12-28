@@ -59,7 +59,7 @@ avant le résultat.
 pixels CSS : c'est aussi elle qui règle la finesse de la trame, donc demander la taille affichée.
 
 `ouvrirMonstre` remplit `el`, qui doit avoir une taille. Le monstre a les pieds en bas, il lui faut à peu près un carré.
-Humeurs : `calme`, `content`, `fier`, `depite`, `impatient`. Il suit le doigt des yeux partout sur la page, s'écrase sous
+Humeurs : `calme`, `content`, `fier`, `depite`, `impatient`. Il suit la souris des yeux partout sur la page (pas le doigt), s'écrase sous
 l'appui et saute au lâcher ; deux tapes de suite, il fait sa pose, ou chante s'il a un micro. `changer` accepte un monstre partiel
 (`{ monstre: { yeux: 2 } }`) et n'agit que sur ce qui est donné.
 
