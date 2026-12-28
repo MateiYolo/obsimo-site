@@ -152,9 +152,9 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     heros.m.jump(1.3);
     if (!calme) confettis.tirer(V(0, decor.soleil.position.y - 3, decor.soleil.position.z + 2), { large: 10 });
   };
-  // Il ne bouge pas de la scène : seuls ses yeux suivent le doigt.
+  // Il ne bouge pas de la scène : seuls ses yeux suivent, et seulement la souris (voir vivant.js).
   const regarder = (e) => {
-    if (!heros) return;
+    if (!heros || e.pointerType !== 'mouse') return;
     const r = toile.getBoundingClientRect(),
       p = plateau.ecran(heros.tete);
     heros.m.lookTo = {
