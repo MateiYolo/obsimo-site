@@ -1,13 +1,11 @@
 import { useState } from 'react';
-import { Champ, Erreur, Icone, Lien, Soleil, useEnvoi } from '../commun.jsx';
-import { Tete, Vivant } from '../Tete.jsx';
+import { Champ, Erreur, Icone, Lien, useEnvoi } from '../commun.jsx';
+import { Tete, Vedette } from '../Tete.jsx';
 import { deCombien, erreur as proportion, verdict } from '../jeu.js';
 import { api, dire, nb, ordinal, pari, vibrer } from '../outils.js';
 import { encres } from '../palettes.js';
 
 const PALETTE = 1;
-// un monstre de la même encre que le soleil s'y fondrait
-const fond = (monstre) => (monstre.couleur === 0 ? 'clair' : '');
 
 /* ---------- L'atelier : choisir son monstre et son pseudo ---------- */
 
@@ -41,7 +39,7 @@ export function Atelier({ moi, recharger, fini }) {
         <h1>{fini ? 'Change de tête' : 'Fais-toi une tête'}</h1>
         <button className="de" onClick={() => choisir(Object.fromEntries(TRAITS.map(([k, , c]) => [k, hasard(c.length)])))} aria-label="Un monstre au hasard"><Icone nom="de" /></button>
       </header>
-      <Soleil className={fond(monstre)}><Vivant monstre={monstre} palette={PALETTE} humeur={humeur} /></Soleil>
+      <Vedette monstre={monstre} palette={PALETTE} humeur={humeur} />
       <form onSubmit={(e) => { e.preventDefault(); envoi.lancer(); }}>
         <div className="traits" role="tablist">
           {TRAITS.map(([k, n], i) => <button key={k} type="button" role="tab" aria-selected={i === trait} onClick={() => { vibrer(4); setTrait(i); }}>{n}</button>)}
@@ -83,7 +81,7 @@ export function Moi({ donnees, recharger }) {
   return (
     <main className="ma-page">
       <section className="scene">
-        <Soleil className={fond(moi.monstre)}><Vivant monstre={moi.monstre} palette={PALETTE} humeur={classement?.rang === 1 ? 'fier' : 'calme'} /></Soleil>
+        <Vedette monstre={moi.monstre} palette={PALETTE} humeur={classement?.rang === 1 ? 'fier' : 'calme'} />
         <h1>{moi.pseudo}</h1>
         <Lien className="bouton" vers="/moi/monstre">Changer de tête</Lien>
       </section>

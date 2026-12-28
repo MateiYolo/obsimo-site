@@ -350,12 +350,12 @@ export function creerMonstre(el, { monstre, palette = 0, humeur = 'calme' }, { s
   window.addEventListener('pointerup', lacher, o);
   window.addEventListener('pointercancel', lacher, o);
 
+  // clientWidth et pas getBoundingClientRect : le soleil arrive à l'échelle 0, et la toile garderait ses 300 × 150 par défaut.
   const mesurer = () => {
-      const r = el.getBoundingClientRect();
       dpr = Math.min(devicePixelRatio || 1, 2);
       const w = Math.round(el.clientWidth * dpr),
         h = Math.round(el.clientHeight * dpr);
-      if (!r.width || (toile.width === w && toile.height === h)) return;
+      if (!w || !h || (toile.width === w && toile.height === h)) return;
       toile.width = w;
       toile.height = h;
       v.dessiner();

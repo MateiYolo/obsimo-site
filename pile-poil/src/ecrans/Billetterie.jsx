@@ -147,7 +147,11 @@ const Puces = ({ nom, choix, valeur, choisir }) => (
     {choix.map(([v, texte]) => <button key={texte} type="button" aria-pressed={valeur === v} onClick={() => { vibrer(); choisir(v); }}>{texte}</button>)}
   </fieldset>
 );
+// Au clavier, un champ date passe par des années comme 0002 : tant que l'année n'est pas crédible, il compte pour vide.
+const credible = (d) => (/^20\d\d-\d\d-\d\d$/.test(d) ? d : '');
 const local = (iso) => { const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+
+const ANNEES = { min: '2020-01-01', max: '2099-12-31' };
 
 export function Fiche({ c, modele, concerts, recharger }) {
   const [f, setF] = useState(() => {
@@ -161,10 +165,11 @@ export function Fiche({ c, modele, concerts, recharger }) {
   const [annuler, setAnnuler] = useState(false);
   // les dernières salles utilisées d'abord
   const salles = [...new Map(concerts.map((x) => [x.salle.toLowerCase(), x])).values()].reverse();
-  const propose = f.vente ? dateReleve(f.vente, f.gros) : '';
+  const vente = credible(f.vente);
+  const propose = vente ? dateReleve(vente, f.gros) : '';
   const [releveLibre, setReleveLibre] = useState(!!c && c.releve !== propose);
   const releve = releveLibre ? f.releve : propose;
-  const cloture = f.vente && f.heure ? new Date(`${f.vente}T${f.heure}`) : null;
+  const cloture = vente && f.heure ? new Date(`${vente}T${f.heure}`) : null;
 
   const poser = (neuf) => setF((x) => ({ ...x, ...neuf }));
   const prendre = (s) => poser({ salle: s.salle, ville: s.ville, jauge: s.jauge });
@@ -176,7 +181,7 @@ export function Fiche({ c, modele, concerts, recharger }) {
   };
   const nombre = (v) => (v === '' ? null : Number(v));
   const envoi = useEnvoi(async () => {
-    const { vente, heure, ...reste } = f;
+    const { vente: _, heure, ...reste } = f;
     const { id } = await api(c ? `concerts/${c.id}` : 'concerts', { ...reste, releve, cloture: cloture.toISOString(), jauge: nombre(f.jauge), prevente: nombre(f.prevente) });
     await recharger();
     if (c) dire('Fiche enregistrée');
@@ -201,18 +206,18 @@ export function Fiche({ c, modele, concerts, recharger }) {
           <Champ nom="Jauge" required type="number" min="1" max="200000" inputMode="numeric" value={f.jauge} onChange={changer('jauge')} />
         </div>
         <div className="duo">
-          <Champ nom="Mise en vente" required type="date" value={f.vente} onChange={changer('vente')} />
+          <Champ nom="Mise en vente" required type="date" {...ANNEES} value={f.vente} onChange={changer('vente')} />
           <Champ nom="À" required type="time" value={f.heure} onChange={changer('heure')} />
         </div>
         <Puces nom="Heure habituelle" choix={['10:00', '11:00', '12:00', '18:00'].map((h) => [h, `${h.slice(0, 2)} h`])} valeur={f.heure} choisir={(heure) => poser({ heure })} />
         <label className="bascule"><input type="checkbox" role="switch" checked={f.gros} onChange={(e) => { vibrer(); poser({ gros: e.target.checked }); }} /><i /><span><strong>Gros concert</strong><small>Relevé dès le lendemain, et on peut parier « complet ».</small></span></label>
-        {releve && cloture && <p className="resume">Les paris ferment {moment(cloture)}. Tu rentres le chiffre <strong>{jour(releve)}</strong>.</p>}
+        {credible(releve) && cloture && <p className="resume">Les paris ferment {moment(cloture)}. Tu rentres le chiffre <strong>{jour(releve)}</strong>.</p>}
         <details open={!!(releveLibre || f.date || f.prevente)}>
           <summary>Prévente, dates</summary>
           <Champ nom="Déjà vendus en prévente" type="number" min="0" inputMode="numeric" value={f.prevente} onChange={changer('prevente')} aide="Visible de tous pendant les paris." />
           <div className="duo">
-            <Champ nom="Date du concert" type="date" value={f.date} onChange={changer('date')} />
-            <Champ nom="Jour du relevé" type="date" value={releve} onChange={(e) => { poser({ releve: e.target.value }); setReleveLibre(true); }} />
+            <Champ nom="Date du concert" type="date" {...ANNEES} value={f.date} onChange={changer('date')} />
+            <Champ nom="Jour du relevé" type="date" {...ANNEES} value={releve} onChange={(e) => { poser({ releve: e.target.value }); setReleveLibre(true); }} />
           </div>
         </details>
         <Erreur>{envoi.erreur || annulation.erreur}</Erreur>

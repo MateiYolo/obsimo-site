@@ -49,7 +49,7 @@ function Podium({ lignes, moi }) {
     <ol className="podium">
       {lignes.map((l, i) => (
         <li key={l.joueur.id} className={`m${i + 1}`}>
-          <Tete monstre={l.joueur.monstre} palette={2} taille={144} />
+          <Tete monstre={l.joueur.monstre} palette={2} taille={144} fond="colle" />
           <strong>{l.joueur.id === moi.id ? 'Toi' : l.joueur.pseudo}</strong>
           <div><b>{l.rang}</b><span><Grimpe n={l.moyenne} delai={300 + 250 * (2 - i)} /></span></div>
         </li>

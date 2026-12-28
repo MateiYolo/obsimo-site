@@ -68,3 +68,7 @@ test('saisons : un trimestre terminé trop court rejoint le suivant', () => {
   assert.equal(saisons(['2027-01-05'], '2027-02-01')('2027-T1'), '2027-T1');
   assert.equal(dernierJourCorrection('2027-T4'), '2028-01-07');
 });
+
+test('une année tapée à moitié ne bloque pas le calcul du relevé', () => {
+  assert.equal(dateReleve('0002-01-15', false).slice(0, 4), '0002');
+});

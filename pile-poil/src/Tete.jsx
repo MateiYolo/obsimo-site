@@ -29,7 +29,11 @@ function portrait(monstre, palette, taille) {
   return urls.get(cle);
 }
 
-export function Tete({ monstre, palette = 0, taille = 72, nom = '', className = '', ...props }) {
+// L'encre derrière chaque monstre, jamais celle de son corps ni de son motif : il se lit sur n'importe quel écran.
+const FONDS = ['b', 'a', 'a', 'b', 'a', 'p'];
+
+// `fond` : 'rond' (une pastille), 'colle' (détouré comme un autocollant, pour les foules) ou rien.
+export function Tete({ monstre, palette = 0, taille = 72, nom = '', fond = 'rond', style, className = '', ...props }) {
   const pret = portrait(monstre, palette, taille);
   const [, setRecu] = useState(0);
   useEffect(() => {
@@ -38,7 +42,7 @@ export function Tete({ monstre, palette = 0, taille = 72, nom = '', className = 
     return () => { actif = false; };
   }, [pret]);
   return (
-    <span className={`tete ${className}`} {...props}>
+    <span className={`tete ${fond} ${className}`} style={{ ...style, '--fond': PALETTES[palette][FONDS[monstre.couleur]] }} {...props}>
       {typeof pret === 'string' ? <img src={pret} alt={nom} draggable="false" /> : <Dessin monstre={monstre} palette={palette} nom={nom} />}
     </span>
   );
@@ -53,8 +57,13 @@ export function Vivant({ monstre, palette = 0, humeur = 'calme', className = '' 
     return () => module.current?.detruire();
   }, []);
   useEffect(() => { module.current?.changer({ monstre, palette, humeur }); }, [monstre, palette, humeur]);
-  return <div className={`vivant ${className}`}>{!pret && <Tete monstre={monstre} palette={palette} />}<div ref={el} /></div>;
+  return <div className={`vivant ${className}`}>{!pret && <Tete monstre={monstre} palette={palette} fond="" />}<div ref={el} /></div>;
 }
+
+// Un monstre vivant devant son soleil, qui change d'encre si le monstre a la même.
+export const Vedette = ({ monstre, palette = 0, humeur }) => (
+  <div className="soleil vedette" style={{ '--a': PALETTES[palette][FONDS[monstre.couleur]] }}><div><Vivant monstre={monstre} palette={palette} humeur={humeur} /></div></div>
+);
 
 /* ---------- Le monstre dessiné ---------- */
 
