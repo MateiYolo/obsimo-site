@@ -325,8 +325,10 @@ export function creerMonstre(el, { monstre, palette = 0, humeur = 'calme' }, { s
     }
   }
 
-  // ——— Le doigt ———
+  // ——— La souris et le doigt ———
+  // Les yeux ne suivent que la souris : sur un téléphone on touche surtout sous lui, il regarderait toujours par terre.
   const regarder = (e) => {
+      if (e.pointerType !== 'mouse') return;
       doigt = { x: e.clientX, y: e.clientY };
       regardFin = 1.8;
     },
