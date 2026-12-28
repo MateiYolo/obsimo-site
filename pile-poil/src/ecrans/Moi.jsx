@@ -12,7 +12,7 @@ const PALETTE = 1;
 
 const TRAITS = [
   ['type', 'Forme', ['Poilu', 'Cyclope', 'Fantôme', 'Poulpe', 'Trois-yeux', 'Nuage', 'Gueulard', 'Long-cou', 'Crabe', 'Serpentin', 'Oreillard', 'Échasse', 'Pavé', 'Bouée', 'Champignon', 'Étoile']],
-  ['couleur', 'Encre', ['1', '2', '3', '4', '5', '6']],
+  ['couleur', 'Couleurs', ['1', '2', '3', '4', '5', '6']],
   ['yeux', 'Yeux', ['Ronds', 'Endormis', 'Méfiants', 'Étonnés', 'Dilatés']],
   ['bouche', 'Bouche', ['Sourire', 'Blasé', 'Rire', 'Crocs', 'Langue']],
   ['motif', 'Motif', ['Uni', 'Ventre', 'Taches', 'Rayures']],
