@@ -12,9 +12,9 @@ ouvrirRevelation(el, { concert, vendus, complet, duree, moiId, joueurs, rumeurs 
 
 `el` est vide et occupe tout l'écran sous l'en-tête (pari) ou tout l'écran (révélation). `surValider` renvoie une
 promesse : elle échoue si le serveur refuse (réseau, ou clôture passée entre-temps) avec un `message` à afficher tel
-quel, donc l'enveloppe ne se ferme qu'une fois la promesse tenue. Un pari peut être changé jusqu'à la clôture : `valeur`
-est alors le pari déjà enregistré. `surScelle` (facultatif) est appelé une fois l'enveloppe rangée, environ 2,5 s après la
-réussite : c'est le moment de changer d'écran. Sans lui, la salle affiche elle-même « C'est sous enveloppe ». Après `surFin`, l'app affiche le tableau des points et le classement, avec un bouton
+quel, donc l'enveloppe ne se ferme qu'une fois la promesse tenue. `surScelle` est appelé ensuite, une fois l'enveloppe
+rangée (environ 2,5 s) : l'app passe à l'écran « pari posé ». Un pari peut être changé jusqu'à la clôture : `valeur` est
+alors le pari déjà enregistré. Après `surFin`, l'app affiche le tableau des points et le classement, avec un bouton
 pour rejouer.
 
 ```js

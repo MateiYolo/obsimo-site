@@ -20,7 +20,9 @@ export function Concert({ concert: c, donnees, recharger }) {
   }, [c.cloture, c.etat, recharger]);
 
   if (c.etat === 'revele') return <Resultat concert={c} recharger={recharger} />;
-  const valider = async (pari) => { await api(`concerts/${c.id}/pari`, pari); setParie(false); await recharger(); };
+  // l'écran de pari reste en place jusqu'à la fin de son animation : c'est lui qui dit quand passer à la suite
+  const valider = (pari) => api(`concerts/${c.id}/pari`, pari);
+  const sceller = async () => { await recharger(); setParie(false); };
 
   return (
     <main>
@@ -36,7 +38,7 @@ export function Concert({ concert: c, donnees, recharger }) {
         </p>
       )}
       {c.etat === 'ouvert' && parie && (
-        <Monte key={`${c.jauge}${c.gros}`} ouvrir={ouvrirPari} donnees={{ concert: c, moi, valeur: c.monPari }} rappels={{ surChange() {}, surValider: valider }} />
+        <Monte key={`${c.jauge}${c.gros}`} ouvrir={ouvrirPari} donnees={{ concert: c, moi, valeur: c.monPari }} rappels={{ surChange() {}, surValider: valider, surScelle: sceller }} />
       )}
       {(c.etat === 'ferme' || (c.etat === 'ouvert' && !parie)) && (
         <section className="page">
