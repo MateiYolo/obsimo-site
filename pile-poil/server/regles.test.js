@@ -18,6 +18,11 @@ test('noter : le plus proche gagne le bonus, les ex aequo aussi', () => {
   assert.equal(n.find((x) => x.joueur === 'b').points, points(110, 100) + 100);
 });
 
+test('noter : à deux, à égale distance de part et d’autre, personne n’est à la fois gagnant et planté', () => {
+  const n = noter([pari('a', 94), pari('b', 114)], { vendus: 104, complet: false });
+  assert.deepEqual(n.map((x) => [x.gagnant, x.plantade, x.bonus]), [[true, false, 100], [true, false, 100]]);
+});
+
 test('noter : un seul pari gagne sans être une plantade, aucun pari ne casse rien', () => {
   const [seul] = noter([pari('a', 5)], { vendus: 100, complet: false });
   assert.equal(seul.gagnant, true);

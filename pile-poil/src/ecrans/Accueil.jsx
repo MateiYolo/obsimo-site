@@ -1,4 +1,4 @@
-import { Enveloppe, Foule, Grimpe, Icone, Lien, Rebours, Soleil, Titre } from '../commun.jsx';
+import { EnGrand, Enveloppe, Foule, Grimpe, Icone, Lien, Rebours, Soleil, Titre } from '../commun.jsx';
 import { Vedette } from '../Tete.jsx';
 import { parUrgence, urgence } from '../jeu.js';
 import { bientot, jourCourt, lieu, nb, ordinal, pluriel } from '../outils.js';
@@ -42,7 +42,7 @@ export function Accueil({ donnees }) {
 const MaPlace = ({ classement: k, serie }) => (
   <Lien className="ma-place" vers="/classement">
     {k && <strong>{ordinal(k.rang)}<small> sur {k.sur}</small></strong>}
-    <span>{!k ? 'Bien parti' : k.devant ? `${nb(k.devant.ecart)} points derrière ${k.devant.pseudo}` : k.sur > 1 ? 'Personne devant toi' : 'Seul au classement'}</span>
+    <span>{!k ? 'Bien parti' : k.devant ? k.devant.ecart ? `${pluriel(k.devant.ecart, 'point')} derrière ${k.devant.pseudo}` : `Autant de points que ${k.devant.pseudo}, qui a gagné plus souvent` : k.sur > 1 ? 'Personne devant toi' : 'Seul au classement'}</span>
     {serie > 1 && <b className="serie"><Icone nom="feu" />{serie}<span className="invisible"> paris d’affilée</span></b>}
   </Lien>
 );
@@ -112,7 +112,7 @@ const Bandelette = ({ c }) => (
 const Souvenir = ({ c, i }) => (
   <Lien vers={`/concert/${c.id}`} className="souvenir" style={{ ...encres(c.palette), '--i': i, viewTransitionName: `concert-${c.id}` }}>
     <Titre balise="h3">{c.artiste}</Titre>
-    <Soleil><strong>{c.resultat.complet ? 'Complet' : <Grimpe n={c.resultat.vendus} />}</strong></Soleil>
+    <Soleil>{c.resultat.complet ? <EnGrand mot="Complet" /> : <EnGrand n={c.resultat.vendus}><Grimpe n={c.resultat.vendus} /></EnGrand>}</Soleil>
     <p>{c.maNote ? <><b className={c.maNote.gagnant ? 'gagne' : ''}>{nb(c.maNote.points)}</b> points</> : 'Pas joué'}</p>
   </Lien>
 );

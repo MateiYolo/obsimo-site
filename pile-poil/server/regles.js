@@ -25,7 +25,7 @@ export function noter(paris, resultat) {
   for (const n of notes) {
     // complet annoncé et arrivé : le bonus va à ceux qui ont trouvé la bonne durée ; sinon au(x) plus proche(s)
     n.gagnant = plein ? n.complet && n.duree === resultat.duree : Math.abs(n.ecart) === mini;
-    n.plantade = pire < meilleur && n.points === pire;
+    n.plantade = !n.gagnant && pire < meilleur && n.points === pire;
     n.bonus = n.gagnant ? BONUS : 0;
     n.points += n.bonus;
   }

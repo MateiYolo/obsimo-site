@@ -52,7 +52,15 @@ export function Titre({ children, balise: Balise = 'h2', className = '' }) {
   return <Balise className={`titre ${className}`} style={{ '--l': lettres }}>{children}</Balise>;
 }
 
-export const Rebours = ({ d }) => <time dateTime={d}>{useRebours(d)}</time>;
+// Un chiffre (ou un mot) en grand : il rétrécit quand il est long, pour rester dans son soleil ou son enveloppe.
+export function EnGrand({ n, mot, children }) {
+  return <strong className="grand" style={{ '--c': mot ? mot.length * 0.86 : String(n).length + (n > 999 ? 0.3 : 0) }}>{children ?? mot ?? nb(n)}</strong>;
+}
+
+export function Rebours({ d }) {
+  const reste = useRebours(d);
+  return <time dateTime={d} style={{ '--c': reste.length }}>{reste}</time>;
+}
 
 // Un nombre qui grimpe jusqu'à sa valeur, une seule fois, quand il arrive à l'écran.
 export function Grimpe({ n, duree = 900, delai = 0 }) {

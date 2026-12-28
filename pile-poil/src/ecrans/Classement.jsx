@@ -32,10 +32,10 @@ export function Classement({ moi }) {
           <Podium key={r.saison} lignes={r.lignes.slice(0, 3)} moi={moi} />
           <div className="page suite-podium">
             <ol className="rangs">{r.lignes.map((l, i) => <Rang key={l.joueur.id} l={l} i={i} moi={moi} />)}</ol>
-            {devant && <p className="objectif"><strong>{nb(devant.moyenne - mienne.moyenne)} points</strong> et tu rattrapes {devant.joueur.pseudo}.</p>}
+            {devant && <p className="objectif">{devant.moyenne > mienne.moyenne ? <><strong>{pluriel(devant.moyenne - mienne.moyenne, 'point')}</strong> et tu rattrapes {devant.joueur.pseudo}.</> : <>Autant de points que {devant.joueur.pseudo}, qui a gagné plus souvent.</>}</p>}
             <details>
               <summary>Comment ça compte ?</summary>
-              <p>C’est la moyenne de tes paris, sur 1 000. Le plus proche de chaque concert gagne 100 points en plus. Tu peux rater un concert sur quatre, ensuite chaque oubli vaut 0. Il faut 5 paris dans le trimestre pour prétendre au trophée.</p>
+              <p>C’est la moyenne de tes paris, sur 1 000. Le plus proche de chaque concert gagne 100 points en plus, et en cas d’égalité chacun les prend. Tu peux rater un concert sur quatre, ensuite chaque oubli vaut 0. Il faut 5 paris dans le trimestre pour prétendre au trophée.</p>
             </details>
           </div>
         </>
@@ -48,7 +48,7 @@ function Podium({ lignes, moi }) {
   return (
     <ol className="podium">
       {lignes.map((l, i) => (
-        <li key={l.joueur.id} className={`m${i + 1}`}>
+        <li key={l.joueur.id} className={`m${i + 1} r${l.rang}`}>
           <Tete monstre={l.joueur.monstre} palette={2} taille={144} fond="colle" />
           <strong>{l.joueur.id === moi.id ? 'Toi' : l.joueur.pseudo}</strong>
           <div><b>{l.rang}</b><span><Grimpe n={l.moyenne} delai={300 + 250 * (2 - i)} /></span></div>
