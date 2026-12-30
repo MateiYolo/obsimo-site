@@ -4,7 +4,7 @@ import { jourParis } from '../../server/regles.js';
 import { EnGrand, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil, useEnvoi } from '../commun.jsx';
 import { Tete } from '../Tete.jsx';
 import { annonce, annonces, invitation, invitations } from '../jeu.js';
-import { DUREES, NOM_DUREE, aller, api, bientot, dire, jour, jourCourt, lieu, nb, pluriel, vibrer } from '../outils.js';
+import { DUREES, NOM_DUREE, aller, api, bientot, dire, jourCourt, lieu, nb, pluriel, vibrer } from '../outils.js';
 import { encres } from '../palettes.js';
 import { Affiche } from './Accueil.jsx';
 
@@ -24,16 +24,16 @@ export function Billetterie({ donnees }) {
           <span className="appel">Rentrer<Icone nom="suite" /></span>
         </Lien>
       ))}
-      {!aRentrer.length && <p>{enAttente.length ? `Rien à faire. Prochain relevé ${bientot(enAttente[0].releve)} : ${enAttente[0].artiste}.` : 'Rien à faire pour l’instant.'}</p>}
+      {!aRentrer.length && <p>{enAttente.length ? `Rien à faire. Prochain chiffre à rentrer ${bientot(enAttente[0].releve)} : ${enAttente[0].artiste}.` : 'Rien à faire pour l’instant.'}</p>}
       <Lien className="gros-bouton" vers="/billetterie/nouveau"><Icone nom="plus" />Ajouter un concert</Lien>
 
-      <Groupe nom="Paris ouverts" liste={ouverts} tous={ouverts.length > 1 && <Partager texte={invitations(ouverts)}>Relancer pour les {ouverts.length}</Partager>} info={(c) => <>Ferme dans <Rebours d={c.cloture} />, {c.parieurs.length} sur {equipe.length} ont parié</>}>
+      <Groupe nom="Paris ouverts" liste={ouverts} tous={ouverts.length > 1 && <Partager texte={invitations(ouverts)}>Relancer pour les {ouverts.length}</Partager>} info={(c) => <>Fin des paris dans <Rebours d={c.cloture} />, {c.parieurs.length} sur {equipe.length} ont parié</>}>
         {(c) => <><Partager texte={invitation(c)}>Relancer</Partager><Lien className="bouton" vers={`/billetterie/${c.id}`}>Modifier</Lien></>}
       </Groupe>
-      <Groupe nom="En attente du relevé" liste={enAttente} info={(c) => `Relevé ${bientot(c.releve)}`}>
+      <Groupe nom="En attente du résultat" liste={enAttente} info={(c) => `Chiffre à rentrer ${bientot(c.releve)}`}>
         {(c) => <><Lien className="bouton" vers={`/billetterie/${c.id}/chiffre`}>Déjà complet ?</Lien><Lien className="bouton" vers={`/billetterie/${c.id}`}>Modifier</Lien></>}
       </Groupe>
-      <Groupe nom="Terminés" replie liste={finis} info={(c) => `Relevé ${jourCourt(c.releve)}`}>
+      <Groupe nom="Terminés" replie liste={finis} info={(c) => `Résultat du ${jourCourt(c.releve)}`}>
         {(c) => <><Partager texte={annonce(c)}>Annoncer</Partager><Lien className="bouton" vers={`/billetterie/nouveau/${c.id}`}>Dupliquer</Lien><Lien className="bouton" vers={`/billetterie/${c.id}/chiffre`}>Corriger</Lien></>}
       </Groupe>
 
@@ -86,7 +86,7 @@ export function Chiffre({ c, recharger }) {
     vibrer([10, 40, 30]);
     aller(`/billetterie/${c.id}/pret`, { remplacer: true });
   });
-  const cadre = (corps) => <main className="chiffre" style={encres(c.palette)}><Haut titre={c.artiste} sous={`${c.salle}, relevé ${jour(c.releve)}`} />{corps}</main>;
+  const cadre = (corps) => <main className="chiffre" style={encres(c.palette)}><Haut titre={c.artiste} sous={`${c.salle}, billets vendus au ${jourCourt(c.releve)}`} />{corps}</main>;
 
   if (c.etat === 'ouvert' || c.etat === 'annule') return cadre(<p className="page">{c.etat === 'ouvert' ? 'Les paris sont encore ouverts.' : 'Ce pari est annulé.'}</p>);
   if (recap) {
@@ -95,7 +95,7 @@ export function Chiffre({ c, recharger }) {
         <Soleil>{complet ? <EnGrand mot="Complet" /> : <EnGrand n={n}><Grimpe n={n} duree={500} /></EnGrand>}<small>{complet ? NOM_DUREE[duree] ?? `${nb(c.jauge)} places` : `vendus sur ${nb(c.jauge)}`}</small></Soleil>
         <h2>C’est le bon chiffre ?</h2>
         {!complet && n > c.jauge && <p><strong>Attention, c’est plus que la jauge.</strong></p>}
-        <p>{c.etat === 'revele' ? 'Les points et le classement seront recalculés, et tout le monde verra que le chiffre a été corrigé.' : 'En publiant, la révélation s’ouvre pour tout le monde.'}</p>
+        <p>{c.etat === 'revele' ? 'Les points et le classement seront recalculés, et tout le monde verra que le chiffre a été corrigé.' : 'Dès que tu publies, toute l’équipe peut voir le résultat.'}</p>
         <Erreur>{envoi.erreur}</Erreur>
         <button className="gros-bouton" disabled={envoi.envoi} onClick={envoi.lancer}>{c.etat === 'revele' ? 'Corriger le chiffre' : 'Publier'}</button>
         <button className="lien" onClick={() => setRecap(false)}>Revenir</button>
@@ -112,7 +112,7 @@ export function Chiffre({ c, recharger }) {
         )}
         <small>{complet ? `${nb(c.jauge)} places` : vendus ? `${Math.round((100 * n) / c.jauge)} % de la jauge` : 'billets vendus'}</small>
       </Soleil>
-      <p>{tot ? 'Le relevé n’est pas encore arrivé, tu peux seulement déclarer un complet.' : 'Préventes comprises, sans les invitations.'}</p>
+      <p>{tot ? `Tu pourras rentrer le chiffre ${bientot(c.releve)}. En attendant, tu peux seulement indiquer que c’est complet.` : 'Compte les préventes, mais pas les invitations.'}</p>
       {!tot && <button type="button" className="bouton" aria-pressed={complet} onClick={() => { vibrer(); setComplet(!complet); }}>{complet ? 'Finalement, pas complet' : 'C’est complet'}</button>}
       {complet && c.gros && <Puces nom="Complet en combien de temps ?" choix={DUREES.map((d) => [d, NOM_DUREE[d]])} valeur={duree} choisir={setDuree} />}
       <button className="gros-bouton" disabled={!ok}>Vérifier</button>
@@ -130,7 +130,7 @@ export function Pret({ c, concerts }) {
   const prevenir = ouvert ? 'Envoyer le lien à l’équipe' : lot.length > 1 ? `Prévenir pour les ${lot.length} résultats` : 'Prévenir l’équipe';
   return (
     <main className="page pret">
-      <h1>{ouvert ? 'Les paris sont ouverts' : 'La révélation est prête'}</h1>
+      <h1>{ouvert ? 'Les paris sont ouverts' : 'Le résultat est publié'}</h1>
       <Lien className="lien-affiche" vers={`/concert/${c.id}`}><Affiche c={{ ...c, vu: false, monPari: null }} /></Lien>
       {suivant && <Lien className="gros-bouton" vers={`/billetterie/${suivant.id}/chiffre`}>Chiffre suivant : {suivant.artiste}<Icone nom="suite" /></Lien>}
       <Partager className={suivant ? 'bouton' : 'gros-bouton'} texte={message}>{prevenir}</Partager>

@@ -81,14 +81,14 @@ export function Fiche({ c, modele, concerts, recharger }) {
     artiste: () => !f.artiste.trim() && 'Il manque l’artiste.',
     salle: () => !f.salle.trim() && 'Il manque la salle.',
     places: () => !(Number(f.jauge) > 0) && 'Il manque la jauge.',
-    vente: () => (!vente ? 'Choisis un jour.' : !f.heure ? 'Choisis une heure.' : !c && cloture <= new Date() && 'C’est déjà passé : choisis plus tard, que l’équipe ait le temps de parier.'),
-    releve: () => !(releve > vente) && 'Le relevé doit tomber après le jour de la mise en vente.',
+    vente: () => (!vente ? 'Choisis un jour.' : !f.heure ? 'Choisis une heure.' : !c && cloture <= new Date() && 'Cette date est déjà passée. Choisis-en une plus tard, pour que l’équipe ait le temps de parier.'),
+    releve: () => !(releve > vente) && 'Choisis un jour après la mise en vente.',
   };
   const envoi = useEnvoi(async () => {
     const { vente: _, heure, ...reste } = f;
     const { id } = await api(c ? `concerts/${c.id}` : 'concerts', { ...reste, releve, cloture: cloture.toISOString(), jauge: nombre(f.jauge), prevente: nombre(f.prevente) });
     await recharger();
-    if (c) dire('Fiche enregistrée');
+    if (c) dire('Concert enregistré');
     pas.quitter(c ? '/billetterie' : `/billetterie/${id}/pret`);
   });
   const valider = (e) => {
@@ -137,7 +137,7 @@ export function Fiche({ c, modele, concerts, recharger }) {
     releve: () => (
       <>
         {question('Tu rentres le chiffre quand ?')}
-        <Champ nom="Jour du relevé" required type="date" min={vente ? plusJours(vente, 1) : ANNEES.min} max={ANNEES.max} value={releveLibre ? f.releve : propose} onChange={(e) => { poser({ releve: e.target.value }); setReleveLibre(true); }} />
+        <Champ nom="Jour du résultat" required type="date" min={vente ? plusJours(vente, 1) : ANNEES.min} max={ANNEES.max} value={releveLibre ? f.releve : propose} onChange={(e) => { poser({ releve: e.target.value }); setReleveLibre(true); }} />
         {releveLibre && propose && <button type="button" className="lien" onClick={() => setReleveLibre(false)}>Remettre {jour(propose)}</button>}
         {suite}
       </>
@@ -153,7 +153,7 @@ export function Fiche({ c, modele, concerts, recharger }) {
           {f.prevente !== '' && <Ligne nom="Déjà vendus en prévente" valeur={pluriel(Number(f.prevente), 'billet')} ouvrir={() => pas.corriger('prevente')} />}
           {credible(f.date) && <Ligne nom="Date du concert" valeur={jour(f.date)} ouvrir={() => pas.corriger('date')} />}
         </div>
-        <label className="bascule"><input type="checkbox" role="switch" checked={f.gros} onChange={(e) => { vibrer(); poser({ gros: e.target.checked }); setReleveLibre(false); }} /><i /><span><strong>Ça peut partir très vite</strong><small>Pour les gros concerts : chiffre dès le lendemain, et on peut parier « complet ».</small></span></label>
+        <label className="bascule"><input type="checkbox" role="switch" checked={f.gros} onChange={(e) => { vibrer(); poser({ gros: e.target.checked }); setReleveLibre(false); }} /><i /><span><strong>Ça peut partir très vite</strong><small>Pour les gros concerts : tu rentres le chiffre dès le lendemain, et l’équipe peut parier « complet ».</small></span></label>
         {(f.prevente === '' || !credible(f.date)) && (
           <div className="boutons">
             {f.prevente === '' && <button type="button" className="bouton" onClick={() => pas.corriger('prevente')}><Icone nom="plus" />Prévente</button>}
@@ -267,7 +267,7 @@ function Annuler({ c, recharger, quitter }) {
   if (!sur) return <button type="button" className="lien" onClick={() => setSur(true)}>Annuler ce pari</button>;
   return (
     <div>
-      <p><strong>Le concert disparaît du jeu, sans points pour personne. On ne peut pas revenir en arrière.</strong></p>
+      <p><strong>Le concert sera retiré du jeu et personne n’aura de points. On ne peut pas revenir en arrière.</strong></p>
       <Erreur>{erreur}</Erreur>
       <button type="button" className="bouton" disabled={envoi} onClick={lancer}>Oui, annuler le pari</button>
     </div>

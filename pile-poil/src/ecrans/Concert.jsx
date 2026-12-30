@@ -27,19 +27,19 @@ export function Concert({ concert: c, donnees, recharger }) {
       <header className="tete-concert">
         <Lien vers="/" aria-label="Retour aux concerts"><Icone nom="retour" /></Lien>
         <div><h1>{c.artiste}</h1><p>{lieu(c)}</p></div>
-        {c.etat === 'ouvert' && <span className="delai"><small>ferme dans</small><Rebours d={c.cloture} /></span>}
+        {c.etat === 'ouvert' && <span className="delai"><small>fin des paris dans</small><Rebours d={c.cloture} /></span>}
       </header>
       {enTrain && (
         <>
           <p className="consigne">
-            {c.jaugeChangee && <strong>La jauge est passée à {nb(c.jauge)}, revois ton pari. </strong>}
-            Combien de billets vendus d’ici {jour(c.releve)}&nbsp;?{c.prevente ? ` Déjà ${nb(c.prevente)} en prévente.` : ''}
+            {c.jaugeChangee && <strong>La jauge est passée à {nb(c.jauge)}, vérifie ton pari. </strong>}
+            Combien de billets seront vendus d’ici {jour(c.releve)}&nbsp;?{c.prevente ? ` ${nb(c.prevente)} sont déjà vendus en prévente, compte-les dedans.` : ''}
           </p>
           <Monte key={`${c.jauge}${c.gros}`} ouvrir={ouvrirPari} donnees={{ concert: c, moi: donnees.moi, valeur: c.monPari }} rappels={{ surChange() {}, surValider: valider, surScelle: sceller }} />
         </>
       )}
       {(c.etat === 'ferme' || (c.etat === 'ouvert' && !parie)) && <Pose c={c} donnees={donnees} changer={() => setParie(true)} />}
-      {c.etat === 'annule' && <div className="page"><h2>Ce pari est annulé</h2><p>Il ne rapporte et ne coûte rien à personne.</p><Suite c={c} donnees={donnees} /></div>}
+      {c.etat === 'annule' && <div className="page"><h2>Ce pari est annulé</h2><p>Il ne compte pas dans le classement.</p><Suite c={c} donnees={donnees} /></div>}
       {c.etat === 'revele' && <Revele c={c} donnees={donnees} recharger={recharger} />}
     </main>
   );
@@ -49,7 +49,7 @@ export function Concert({ concert: c, donnees, recharger }) {
 function Suite({ c, donnees }) {
   const { prochain: autre, memes } = suite(donnees.concerts, c);
   return autre
-    ? <div>{memes > 1 && <p className="reste">{c.etat === 'revele' ? `Encore ${memes} révélations à voir` : `Encore ${memes} paris à poser`}</p>}<Lien className="gros-bouton" vers={`/concert/${autre.id}`}>{urgence(autre) === 0 ? `Le résultat : ${autre.artiste}` : `Parier sur ${autre.artiste}`}<Icone nom="suite" /></Lien></div>
+    ? <div>{memes > 1 && <p className="reste">{c.etat === 'revele' ? `Encore ${memes} résultats à voir` : `Encore ${memes} concerts où parier`}</p>}<Lien className="gros-bouton" vers={`/concert/${autre.id}`}>{urgence(autre) === 0 ? `Voir le résultat : ${autre.artiste}` : `Parier sur ${autre.artiste}`}<Icone nom="suite" /></Lien></div>
     : <Lien className="gros-bouton" vers="/">Retour aux concerts</Lien>;
 }
 
@@ -70,17 +70,17 @@ function Pose({ c, donnees, changer }) {
             </Enveloppe>
           </Soleil>
         ) : <Vedette monstre={moi.monstre} palette={c.palette} humeur="depite" />}
-        <h2>{!p ? 'Fermé sans toi' : ouvert ? 'C’est scellé' : 'Les paris sont fermés'}</h2>
-        <p>{p ? 'Garde l’enveloppe appuyée pour revoir ton chiffre.' : 'Tu peux rater un concert sur quatre sans que ça compte.'}</p>
-        <p><strong>Le chiffre tombe {bientot(c.releve)}.</strong></p>
+        <h2>{!p ? 'Tu n’as pas parié' : ouvert ? 'Ton pari est enregistré' : 'Les paris sont fermés'}</h2>
+        <p>{p ? 'Reste appuyé sur l’enveloppe pour revoir ton chiffre.' : 'Tu peux rater un concert sur quatre sans perdre de points.'}</p>
+        <p><strong>Résultat {bientot(c.releve)}.</strong></p>
       </section>
       <section className="page">
-        <h2>{c.parieurs.length ? `${nb(c.parieurs.length)} dans la salle` : 'Personne dans la salle'}</h2>
+        <h2>{c.parieurs.length ? `${pluriel(c.parieurs.length, 'personne')} ${c.parieurs.length > 1 ? 'ont' : 'a'} parié` : 'Personne n’a parié'}</h2>
         <ul className="presents">
           {c.parieurs.map((j, i) => <li key={j.id} style={{ '--i': i }}><Tete monstre={j.monstre} palette={c.palette} />{j.id === moi.id ? 'Toi' : j.pseudo}</li>)}
           {ouvert && attendus.map((j, i) => <li key={j.id} className="absent" style={{ '--i': c.parieurs.length + i }}><Tete fond="" monstre={j.monstre} palette={c.palette} />{j.pseudo}</li>)}
         </ul>
-        {ouvert && attendus.length > 0 && <p>On attend encore {enumerer(attendus.map((j) => j.pseudo))}.</p>}
+        {ouvert && attendus.length > 0 && <p>Pas encore de pari de {enumerer(attendus.map((j) => j.pseudo))}.</p>}
         <div className="actions">
           <Suite c={c} donnees={donnees} />
           <div className="boutons">
@@ -111,10 +111,10 @@ function Revele({ c, donnees, recharger }) {
   return (
     <section className="scene rideau">
       <Soleil><span className="mystere">?</span></Soleil>
-      <h2>Le chiffre est tombé</h2>
-      <p>{c.monPari ? `Tu avais dit ${pari(c.monPari)}.` : c.parieurs.length ? 'Tu n’avais pas parié, mais tu peux juger les autres.' : 'Personne n’avait parié.'}</p>
+      <h2>Le résultat est là</h2>
+      <p>{c.monPari ? `Tu avais parié ${pari(c.monPari)}.` : c.parieurs.length ? 'Tu n’avais pas parié, mais tu peux voir les paris des autres.' : 'Personne n’avait parié.'}</p>
       <Erreur>{erreur}</Erreur>
-      <button className="gros-bouton" disabled={!r} onClick={() => { vibrer([10, 40, 10, 40, 30]); setShow(true); }}>Lancer la révélation</button>
+      <button className="gros-bouton" disabled={!r} onClick={() => { vibrer([10, 40, 10, 40, 30]); setShow(true); }}>Découvrir le résultat</button>
       <div className="rang-de-tetes" aria-hidden="true">{c.parieurs.map((j, i) => <Tete key={j.id} monstre={j.monstre} palette={c.palette} fond="colle" style={{ '--i': i }} />)}</div>
     </section>
   );
@@ -131,7 +131,7 @@ function Resultat({ c, r, erreur, donnees, revoir }) {
     <>
       <section className="scene">
         <Soleil>{complet ? <EnGrand mot="Complet" /> : <EnGrand n={vendus}><Grimpe n={vendus} /></EnGrand>}<small>{complet ? NOM_DUREE[duree] ?? `${nb(c.jauge)} places` : `vendus sur ${nb(c.jauge)}`}</small></Soleil>
-        {c.corrige && <p>Le chiffre a été corrigé après coup.</p>}
+        {c.corrige && <p>La billetterie a corrigé ce chiffre après la publication.</p>}
       </section>
       {moi && (
         <section className="mon-score">
@@ -139,19 +139,19 @@ function Resultat({ c, r, erreur, donnees, revoir }) {
           <div>
             <h2>{egaux.length && v.mot === 'Le plus proche !' ? 'À égalité !' : v.mot}</h2>
             <p className="points"><Grimpe n={moi.points} delai={500} /><small>points</small></p>
-            <p>Tu avais dit {pari(moi)}{moi.complet ? '' : `, ${deCombien(moi.ecart)}`}.{egaux.length > 0 && ` Ex æquo avec ${enumerer(egaux.map((j) => j.pseudo), 2)}.`}</p>
-            {moi.rangApres && <p>{moi.rangAvant && gagne > 0 ? `Tu gagnes ${pluriel(gagne, 'place')} : te voilà ${ordinal(moi.rangApres)} au classement.` : gagne < 0 ? `Tu passes ${ordinal(moi.rangApres)} au classement.` : `Tu es ${ordinal(moi.rangApres)} au classement.`}</p>}
+            <p>Tu avais parié {pari(moi)}{moi.complet ? '' : `, ${deCombien(moi.ecart)}`}.{egaux.length > 0 && ` Ex æquo avec ${enumerer(egaux.map((j) => j.pseudo), 2)}.`}</p>
+            {moi.rangApres && <p>{moi.rangAvant && gagne > 0 ? `Tu gagnes ${pluriel(gagne, 'place')} : tu es maintenant ${ordinal(moi.rangApres)} au classement.` : gagne < 0 ? `Tu perds ${pluriel(-gagne, 'place')} : tu es maintenant ${ordinal(moi.rangApres)} au classement.` : `Tu es ${ordinal(moi.rangApres)} au classement.`}</p>}
           </div>
         </section>
       )}
       <section className="page">
         <Erreur>{erreur}</Erreur>
-        {r && (r.joueurs.length ? <Ecarts r={r} palette={c.palette} /> : <p>Personne n’avait parié sur celui-là.</p>)}
+        {r && (r.joueurs.length ? <Ecarts r={r} palette={c.palette} /> : <p>Personne n’avait parié sur ce concert.</p>)}
         <div className="actions">
           <Suite c={c} donnees={donnees} />
           <div className="boutons">
             {moi && <Partager texte={vantardise(c, moi, place, r.joueurs.length)}>Partager mon score</Partager>}
-            <button className="bouton" disabled={!r} onClick={revoir}>Revoir la révélation</button>
+            <button className="bouton" disabled={!r} onClick={revoir}>Revoir l’animation</button>
             <Lien className="bouton" vers="/classement">Classement</Lien>
           </div>
         </div>
@@ -167,7 +167,7 @@ function Ecarts({ r, palette }) {
   const max = Math.max(0.2, ...r.joueurs.map((j) => Math.abs(ecart(j))));
   return (
     <>
-      <h2>Qui a visé où</h2>
+      <h2>Les paris de l’équipe</h2>
       <p className="axe" aria-hidden="true"><span>Trop bas</span><b>{r.complet ? 'Complet' : nb(r.vendus)}</b><span>Trop haut</span></p>
       <ol className="ecarts">
         {r.joueurs.map((j, i) => {
@@ -176,7 +176,7 @@ function Ecarts({ r, palette }) {
             <li key={j.id} className={`${j.id === r.moiId ? 'moi' : ''} ${j.gagnant ? 'gagnant' : ''}`} style={{ '--i': i }}>
               <Tete monstre={j.monstre} palette={palette} />
               <div>
-                <p><strong>{j.pseudo}</strong> {pari(j)}{j.gagnant && <em>{egalite ? 'À égalité' : 'Le plus proche'}</em>}{j.plantade && <em className="plantade">La plantade</em>}</p>
+                <p><strong>{j.pseudo}</strong> {pari(j)}{j.gagnant && <em>{egalite ? 'À égalité' : 'Le plus proche'}</em>}{j.plantade && <em className="plantade">Le plus loin</em>}</p>
                 <span className="piste"><i style={{ width: `${Math.max(1.5, Math.abs(x) * 50)}%`, [x < 0 ? 'right' : 'left']: '50%', '--sens': x < 0 ? '100%' : '0%' }} /></span>
               </div>
               <b>{nb(j.points)}</b>

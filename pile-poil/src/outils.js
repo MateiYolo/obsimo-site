@@ -6,7 +6,7 @@ export { DUREES } from '../server/regles.js';
 /* ---------- Mots et nombres ---------- */
 
 export const nb = (n) => n.toLocaleString('fr-FR');
-export const NOM_DUREE = { '1h': 'Moins d’1 h', '3h': 'Moins de 3 h', jour: 'Dans la journée', releve: 'Avant le relevé' };
+export const NOM_DUREE = { '1h': 'Moins d’1 h', '3h': 'Moins de 3 h', jour: 'Dans la journée', releve: 'Après le 1er jour' };
 export const pluriel = (n, mot) => `${nb(n)} ${mot}${Math.abs(n) > 1 ? 's' : ''}`;
 export const ordinal = (n) => (n === 1 ? '1er' : `${n}e`);
 export const lieu = (c) => [c.salle, c.ville].filter(Boolean).join(', ');
@@ -62,10 +62,10 @@ export async function api(chemin, corps) {
   try {
     r = await fetch(`${RACINE}/api/${chemin}`, corps && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
   } catch {
-    throw new Error('Pas de réseau. Réessaie quand ça capte.');
+    throw new Error('Pas de réseau. Réessaie quand tu auras du réseau.');
   }
   const json = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(json.erreur || 'Ça a coincé. Réessaie dans un instant.'), { status: r.status });
+  if (!r.ok) throw Object.assign(new Error(json.erreur || 'Ça n’a pas marché. Réessaie dans un instant.'), { status: r.status });
   return json;
 }
 

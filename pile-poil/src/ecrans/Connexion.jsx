@@ -32,7 +32,7 @@ export function Connexion({ entrer }) {
       ) : (
         <form key="code" onSubmit={(e) => { e.preventDefault(); essai.lancer(code); }}>
           <p className="accroche">{etape.mail ? 'Regarde tes mails' : 'Demande ton code'}</p>
-          <p>{etape.mail ? `Si ${email} est sur la liste, un code à 6 chiffres vient d’y arriver.` : 'La billetterie peut te donner un code à 6 chiffres.'}</p>
+          <p>{etape.mail ? `Si ${email} est sur la liste de l’équipe, tu vas y recevoir un code à 6 chiffres.` : 'Demande un code à 6 chiffres à la personne qui gère la billetterie.'}</p>
           <label className={`cases ${essai.erreur ? 'non' : ''}`}>
             <span className="invisible">Ton code à 6 chiffres</span>
             <input inputMode="numeric" autoComplete="one-time-code" autoFocus value={code} onChange={taper} disabled={essai.envoi} />
