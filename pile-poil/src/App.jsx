@@ -30,6 +30,15 @@ export function App() {
     }
   }, []);
 
+  // Un pari accepté par le serveur s'affiche tout de suite, même si le réseau coupe avant le rechargement.
+  const garderPari = useCallback((id, monPari) => setDonnees((d) => d && {
+    ...d,
+    concerts: d.concerts.map((c) => (c.id !== id ? c : {
+      ...c, monPari, jaugeChangee: false,
+      parieurs: c.parieurs.some((j) => j.id === d.moi.id) ? c.parieurs : [...c.parieurs, { id: d.moi.id, pseudo: d.moi.pseudo, monstre: d.moi.monstre }],
+    })),
+  }), []);
+
   useEffect(() => {
     if (essai) return;
     recharger();
@@ -68,13 +77,13 @@ export function App() {
     if (page === '') return <Accueil donnees={donnees} />;
     if (page === 'classement') return <Classement moi={moi} />;
     if (page === 'moi') return a === 'monstre' ? <Atelier key={chemin} moi={moi} ouvert={b} recharger={recharger} fini={() => aller('/moi')} /> : <Moi donnees={donnees} recharger={recharger} />;
-    if (page === 'concert' && concert) return <Concert key={chemin} concert={concert} donnees={donnees} recharger={recharger} />;
+    if (page === 'concert' && concert) return <Concert key={chemin} concert={concert} donnees={donnees} recharger={recharger} garderPari={garderPari} />;
     if (page === 'billetterie' && moi.admin) {
       if (!a) return <Billetterie donnees={donnees} />;
       if (a === 'equipe') return <Equipe />;
       if (a === 'nouveau') return <Fiche key={chemin} {...cadre} c={undefined} modele={concert} />;
       if (concert && b === 'chiffre') return <Chiffre key={chemin} {...cadre} />;
-      if (concert && b === 'pret') return <Pret key={chemin} {...cadre} />;
+      if (concert && ['pret', 'corrige'].includes(b)) return <Pret key={chemin} {...cadre} corrige={b === 'corrige'} />;
       if (concert) return <Fiche key={chemin} {...cadre} />;
     }
     return <main className="page"><h1>Cette page n’existe pas</h1><p><Lien className="gros-bouton" vers="/">Voir les concerts</Lien></p></main>;

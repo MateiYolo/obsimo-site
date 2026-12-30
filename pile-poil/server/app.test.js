@@ -99,6 +99,11 @@ test('la boucle complète', { skip }, async () => {
   const baisse = (await appel(momo, 'accueil')).concerts[0];
   assert.deepEqual([baisse.monPari.montant, baisse.jaugeChangee], [302, true]);
 
+  // une jauge mal tapée puis corrigée rend les paris
+  await appel(jeanne, `concerts/${id}`, fiche());
+  assert.equal((await appel(momo, 'accueil')).concerts[0].monPari.montant, 310);
+  await appel(jeanne, `concerts/${id}`, fiche({ jauge: 302 }));
+
   await fermer(id);
   assert.equal((await appel(zaz, `concerts/${id}/pari`, { montant: 10 })).status, 409);
   assert.equal((await appel(momo, `concerts/${id}/resultat`, { vendus: 300 })).status, 403);
@@ -127,14 +132,28 @@ test('la boucle complète', { skip }, async () => {
   assert.equal((await appel(momo, 'profil', { pseudo: 'Momo', monstre: { ...apres.monstre, visage: 'hautdeforme' } })).status, 400, 'pas la bonne place');
   assert.equal((await appel(momo, 'profil', { pseudo: 'Momo', monstre: { ...apres.monstre, pose: 1 } })).status, 200);
 
-  // corriger le chiffre corrige tout ; la fiche et l'annulation sont verrouillées
+  // corriger le chiffre corrige tout ; la fiche est verrouillée, mais on peut encore retirer le concert du jeu
   await appel(jeanne, `concerts/${id}/resultat`, { vendus: 80 });
   const l = (await appel(momo, 'classement')).lignes[0];
   assert.deepEqual([l.joueur.pseudo, l.moyenne], ['Kiki', points(77, 80) + 100]);
   assert.equal((await appel(momo, 'accueil')).concerts[0].corrige, true);
   assert.equal((await appel(momo, 'accueil')).moi.monstre.tete, 'aureole', 'un accessoire fêté reste');
   assert.equal((await appel(jeanne, `concerts/${id}`, fiche())).status, 409);
-  assert.equal((await appel(jeanne, `concerts/${id}/annuler`, {})).status, 409);
+  assert.equal((await appel(momo, `concerts/${id}/annuler`, {})).status, 403);
+  assert.equal((await appel(jeanne, `concerts/${id}/annuler`, {})).status, 200);
+  assert.deepEqual([(await appel(momo, 'classement')).lignes, (await appel(momo, 'accueil')).concerts[0].etat], [[], 'annule']);
+  assert.equal((await appel(momo, `concerts/${id}/revelation`)).status, 404);
+  assert.equal((await appel(jeanne, `concerts/${id}/resultat`, { vendus: 90 })).status, 409);
+});
+
+test('trimestre figé : ni chiffre corrigé, ni concert retiré', { skip }, async () => {
+  const jeanne = await connecter('jeanne@test.fr');
+  const ids = [];
+  for (let i = 0; i < 5; i++) ids.push((await appel(jeanne, 'concerts', fiche())).id);
+  await sql`update pilepoil.concerts set cloture = '2025-02-01', releve = '2025-02-10', vendus = 10, revele = now() where id = any(${ids})`;
+  assert.equal((await appel(jeanne, `concerts/${ids[0]}/annuler`, {})).status, 409);
+  assert.equal((await appel(jeanne, `concerts/${ids[0]}/resultat`, { vendus: 11 })).status, 409);
+  await sql`delete from pilepoil.concerts where id = any(${ids})`;
 });
 
 test('mise en vente avancée : le pari fait après ne compte pas', { skip }, async () => {

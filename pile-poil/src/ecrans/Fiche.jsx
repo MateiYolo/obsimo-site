@@ -127,7 +127,7 @@ export function Fiche({ c, modele, concerts, recharger }) {
     vente: () => (
       <>
         <div>{question('En vente quand ?')}<p>Les paris ferment à ce moment-là.</p></div>
-        <Calendrier valeur={vente} min={c ? '' : jourParis()} choisir={(d) => { vibrer(); poser({ vente: d }); }} />
+        <Calendrier valeur={vente} min={c ? '' : jourParis()} choisir={(d) => { vibrer(); poser({ vente: d }); if (releveLibre && !(credible(f.releve) > d)) setReleveLibre(false); }} />
         <Heure valeur={f.heure} choisir={(heure) => poser({ heure })} />
         {suite}
       </>
@@ -261,15 +261,15 @@ function Heure({ valeur, choisir }) {
   );
 }
 
-function Annuler({ c, recharger, quitter }) {
+export function Annuler({ c, recharger, quitter, mot = 'Annuler ce pari' }) {
   const [sur, setSur] = useState(false);
   const { envoi, erreur, lancer } = useEnvoi(async () => { await api(`concerts/${c.id}/annuler`, {}); await recharger(); quitter('/billetterie'); });
-  if (!sur) return <button type="button" className="lien" onClick={() => setSur(true)}>Annuler ce pari</button>;
+  if (!sur) return <button type="button" className="lien" onClick={() => setSur(true)}>{mot}</button>;
   return (
     <div>
       <p><strong>Le concert sera retiré du jeu et personne n’aura de points. On ne peut pas revenir en arrière.</strong></p>
       <Erreur>{erreur}</Erreur>
-      <button type="button" className="bouton" disabled={envoi} onClick={lancer}>Oui, annuler le pari</button>
+      <button type="button" className="bouton" disabled={envoi} onClick={lancer}>{c.etat === 'revele' ? 'Oui, retirer le concert' : 'Oui, annuler le pari'}</button>
     </div>
   );
 }

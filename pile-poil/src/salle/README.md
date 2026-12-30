@@ -7,7 +7,7 @@ Page d'essai sans serveur ni compte : `npm run dev`, puis `/pile-poil/demo/salle
 
 ```js
 ouvrirPari(el, { concert, moi, valeur }, { surChange(pari), surValider(pari), surScelle() })  → { detruire() }
-ouvrirRevelation(el, { concert, vendus, complet, duree, moiId, joueurs, rumeurs, tour }, { surFin() }) → { detruire() }
+ouvrirRevelation(el, { concert, vendus, complet, duree, moiId, joueurs, rumeurs, tour }, { surGagnant(), surFin() }) → { detruire() }
 ouvrirMonstre(el, { monstre, palette, humeur }, { surPret(), surPanne() }) → { changer({ monstre, palette, humeur }), detruire() } ou null
 portraits([monstre], { palette, taille }) → Promise de [url], ou de null
 ```
@@ -16,7 +16,8 @@ portraits([monstre], { palette, taille }) → Promise de [url], ou de null
 promesse : elle échoue si le serveur refuse (réseau, ou clôture passée entre-temps) avec un `message` à afficher tel
 quel, donc l'enveloppe ne se ferme qu'une fois la promesse tenue. `surScelle` est appelé ensuite, une fois l'enveloppe
 rangée (environ 2,5 s) : l'app passe à l'écran « pari posé ». Un pari peut être changé jusqu'à la clôture : `valeur` est
-alors le pari déjà enregistré. Après `surFin`, l'app affiche le tableau des points et le classement, avec un bouton
+alors le pari déjà enregistré. `surGagnant` est appelé dès que le gagnant est à l'écran : à partir de là, quitter ne fait
+plus tout recommencer. Après `surFin`, l'app affiche le tableau des points et le classement, avec un bouton
 pour rejouer.
 
 ```js

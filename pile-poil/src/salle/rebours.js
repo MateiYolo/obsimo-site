@@ -26,7 +26,7 @@ const OBJETS = {
 };
 const dessinGage = (id, encre) => `<svg class="rb-gage" viewBox="0 0 100 110" aria-hidden="true" stroke="var(--d)" stroke-width="4" stroke-linejoin="round">${OBJETS[id].map(([e, d]) => `<path d="${d}" fill="var(--${e === 'x' ? encre : e})"/>`).join('')}</svg>`;
 
-export function creerRebours(el, { concert, vendus, complet, duree, moiId, joueurs, finale: nomFinale = 'projecteur' }, { surFin }) {
+export function creerRebours(el, { concert, vendus, complet, duree, moiId, joueurs, finale: nomFinale = 'projecteur' }, { surFin, surGagnant }) {
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches,
     palette = concert.palette;
   let vivant = true,
@@ -34,10 +34,12 @@ export function creerRebours(el, { concert, vendus, complet, duree, moiId, joueu
     passer = null, // toucher l'écran abrège l'attente en cours
     monstres = [];
   // Les ex aequo partagent une affiche. Du meilleur au pire.
-  const groupes = [];
+  // « Complet » sans la bonne durée rapporte la même chose quelle que soit la durée annoncée.
+  const groupes = [],
+    memeDuree = (a, b) => a.duree === b.duree || (complet && a.complet && b.complet && !a.gagnant);
   for (const j of joueurs) {
     const g = groupes.at(-1);
-    if (g && g[0].points === j.points && g[0].pari === j.pari && g[0].duree === j.duree && g[0].gagnant === j.gagnant) g.push(j);
+    if (g && g[0].points === j.points && g[0].pari === j.pari && memeDuree(g[0], j) && g[0].gagnant === j.gagnant) g.push(j);
     else groupes.push([j]);
   }
   const rangDe = (g) => 1 + joueurs.filter((j) => j.points > g[0].points).length,
@@ -45,7 +47,7 @@ export function creerRebours(el, { concert, vendus, complet, duree, moiId, joueu
     aMoi = (g) => g.some((j) => j.id === moiId),
     fond = (j) => `var(--${FONDS[j.monstre.couleur]})`,
     ditPari = (j) => (j.complet ? 'Complet' : nb(j.pari)),
-    enTemps = (j) => (j.complet && j.duree ? `<small>${NOM_DUREE[j.duree]}</small>` : ''),
+    enTemps = ([j, ...autres]) => (j.complet && j.duree && autres.every((x) => x.duree === j.duree) ? `<small>${NOM_DUREE[j.duree]}</small>` : ''),
     // Complet, et quelqu'un a la bonne durée : on la garde pour la finale.
     secret = complet && duree && groupes.length > 1 && groupes[0][0].gagnant && groupes[0][0].complet;
 
@@ -160,7 +162,7 @@ export function creerRebours(el, { concert, vendus, complet, duree, moiId, joueu
     a.style.rotate = `${penche * (1 + (k % 3) * 0.7)}deg`;
     a.innerHTML = `<b class="rb-rang">${k}<sup>${k === 1 ? 'er' : 'e'}</sup></b>${aMoi(g) ? '<em>Toi</em>' : ''}
       <div class="rb-tetes n${Math.min(3, g.length)}">${g.slice(0, 3).map((x) => `<span>${image(x, urls[g.indexOf(x)])}${dernier ? dessinGage(gage(concert.id), FONDS[x.monstre.couleur] === 'a' ? 'b' : 'a') : ''}</span>`).join('')}</div>
-      <div class="rb-texte"><h2>${noms(g)}</h2><p>Pari : <b>${ditPari(j)}</b>${enTemps(j)}</p></div>`;
+      <div class="rb-texte"><h2>${noms(g)}</h2><p>Pari : <b>${ditPari(j)}</b>${enTemps(g)}</p></div>`;
     scene.append(a);
     bouger(a, [{ transform: `translateY(60%) rotate(${penche * 14}deg) scale(1.1)`, opacity: 0 }, { opacity: 1, offset: 0.25 }, { transform: 'none' }], 420);
     bouger(a.querySelector('.rb-tetes'), [{ transform: 'translateY(45%) scale(1.1, .7)' }, { transform: 'translateY(-4%) scale(.95, 1.06)', offset: 0.6 }, { transform: 'none' }], 620, 'ease-out');
@@ -254,7 +256,7 @@ export function creerRebours(el, { concert, vendus, complet, duree, moiId, joueu
       c.style.setProperty('--fond', `var(--${encre.get(g)})`);
       c.style.setProperty('--rayon', `var(--${libres(g[0]).find((e) => e !== encre.get(g)) ?? 'p'})`);
       c.innerHTML = `<i class="rb-rayons"></i><div class="rb-vifs n${Math.min(3, g.length)}">${g.slice(0, 3).map(() => '<span></span>').join('')}</div>
-        <div class="rb-texte"><h2>${noms(g)}</h2><p${g[0].complet ? ' class="rb-mot"' : ''}>Pari : <b>${ditPari(g[0])}</b>${enTemps(g[0])}</p></div><b class="rb-second">2<sup>e</sup></b>`;
+        <div class="rb-texte"><h2>${noms(g)}</h2><p${g[0].complet ? ' class="rb-mot"' : ''}>Pari : <b>${ditPari(g[0])}</b>${enTemps(g)}</p></div><b class="rb-second">2<sup>e</sup></b>`;
       const vifs = [...c.querySelectorAll('.rb-vifs span')].map((s, i) => vivre(s, g[i], g2 ? 'impatient' : 'fier', urls[finale.indexOf(g)][i]));
       camps.set(g, { c, vifs });
       duel.append(c);
@@ -277,7 +279,7 @@ export function creerRebours(el, { concert, vendus, complet, duree, moiId, joueu
       await dormir(0.4);
       secouer(1.2);
       await dormir(1.6);
-      await FINALES[nomFinale]({ duel, camps, ordre, g1, g2, demander, dormir, animer, bouger, secouer, noms, vendus, complet, r: hasard(concert.id * 97 + vendus) });
+      await FINALES[nomFinale]({ duel, camps, ordre, g1, g2, demander, dormir, animer, bouger, secouer, noms, vendus, complet, bonneDuree: !!secret, r: hasard(concert.id * 97 + vendus) });
     }
 
     // 4. Le gagnant prend toute la place
@@ -294,8 +296,9 @@ export function creerRebours(el, { concert, vendus, complet, duree, moiId, joueu
     const seulMoi = aMoi(g1) && g1.length === 1,
       mieux = joueurs.length > 2 && g1.length === joueurs.length;
     G.c.querySelector('.rb-texte').innerHTML = `${pile ? '<em>Pile poil !</em>' : ''}<h2>${
-      mieux ? 'Tout le monde gagne' : seulMoi ? `Tu ${gagne ? 'gagnes' : 'finis 1er'}` : `${noms(g1)} ${gagne ? (aMoi(g1) ? 'gagnez' : g1.length > 1 ? 'gagnent' : 'gagne') : g1.length > 1 ? 'sont 1ers' : 'finit 1er'}`
-    } !</h2><p>Pari : <b>${ditPari(j)}</b>${complet ? (gagne && duree && j.complet ? `<br>${NOM_DUREE[duree]}, c’est la bonne durée` : '') : `<br>pour <b>${nb(vendus)}</b> ${vendus > 1 ? 'vendus' : 'vendu'}`}</p><p class="rb-gain">+${pluriel(j.points, 'point')}${g1.length > 1 ? ' chacun' : ''}</p>`;
+      mieux ? `Tout le monde ${gagne ? 'gagne' : 'finit 1er'}` : seulMoi ? `Tu ${gagne ? 'gagnes' : 'finis 1er'}` : `${noms(g1)} ${gagne ? (aMoi(g1) ? 'gagnez' : g1.length > 1 ? 'gagnent' : 'gagne') : g1.length > 1 ? 'sont 1ers' : 'finit 1er'}`
+    } !</h2><p>Pari : <b>${ditPari(j)}</b>${complet ? (gagne && duree && j.complet ? `<br>${NOM_DUREE[duree]}, c’est la bonne durée` : '') : `<br>pour <b>${nb(vendus)}</b> ${vendus > 1 ? 'vendus' : 'vendu'}`}</p><p class="rb-gain">+${pluriel(j.points, 'point')}${g1.length > 1 ? ' chacun' : ''}</p>${j.bonus ? `<p class="rb-bonus">dont ${j.bonus} pour ${complet && j.complet ? 'la bonne durée' : 'le plus proche'}</p>` : ''}`;
+    surGagnant?.();
     bouger(G.c.querySelector('.rb-texte'), [{ transform: 'scale(.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], 420);
     G.vifs.forEach((m) => m?.changer({ humeur: 'content' }));
     if (gagne) confettis();

@@ -68,7 +68,7 @@ parier(ouvert('Chat Perché', 'Le Hangar', 'Nantes', 650, 2 * J, 9), moi, 300); 
 const A_VENIR = [['Radio Silence', 'Le Hangar', 'Nantes', 650], ['Les Invisibles', 'La Cave', 'Lyon', 300], ['Sauvage Dimanche', 'Le Moulin', 'Marseille', 900]];
 
 const etat = (c) => (c.annule ? 'annule' : c.vendus != null ? 'revele' : c.cloture > new Date() ? 'ouvert' : 'ferme');
-const tout = () => ({ concerts: concerts.map((c) => ({ ...c, etat: etat(c), cloture: c.cloture })).sort((a, b) => a.cloture - b.cloture), paris, vus, joueurs, gains });
+const tout = () => ({ concerts: concerts.map((c) => ({ ...c, etat: etat(c), cloture: c.cloture })).sort((a, b) => a.cloture - b.cloture), paris: paris.map((p) => ({ ...p, montant: Math.min(p.montant, concerts.find((c) => c.id === p.concert).jauge) })), vus, joueurs, gains });
 // Les collègues portent ce qu'ils ont gagné, et changent de temps en temps.
 function habiller() {
   for (const [i, j] of autres.entries()) {

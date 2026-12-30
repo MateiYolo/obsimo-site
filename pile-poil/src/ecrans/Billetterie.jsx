@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react';
 import { jourParis } from '../../server/regles.js';
 import { EnGrand, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil, useEnvoi } from '../commun.jsx';
 import { Tete } from '../Tete.jsx';
-import { annonce, annonces, invitation, invitations } from '../jeu.js';
+import { annonce, annonces, correction, invitation, invitations } from '../jeu.js';
 import { DUREES, NOM_DUREE, aller, api, bientot, dire, jourCourt, lieu, nb, pluriel, vibrer } from '../outils.js';
 import { encres } from '../palettes.js';
 import { Affiche } from './Accueil.jsx';
+import { Annuler } from './Fiche.jsx';
 
 export function Billetterie({ donnees }) {
   const { concerts, equipe } = donnees;
@@ -84,17 +85,21 @@ export function Chiffre({ c, recharger }) {
     await api(`concerts/${c.id}/resultat`, { vendus: complet ? undefined : n, complet, duree: duree || undefined });
     await recharger();
     vibrer([10, 40, 30]);
-    aller(`/billetterie/${c.id}/pret`, { remplacer: true });
+    aller(`/billetterie/${c.id}/${c.etat === 'revele' ? 'corrige' : 'pret'}`, { remplacer: true });
   });
   const cadre = (corps) => <main className="chiffre" style={encres(c.palette)}><Haut titre={c.artiste} sous={`${c.salle}, billets vendus au ${jourCourt(c.releve)}`} />{corps}</main>;
 
   if (c.etat === 'ouvert' || c.etat === 'annule') return cadre(<p className="page">{c.etat === 'ouvert' ? 'Les paris sont encore ouverts.' : 'Ce pari est annulé.'}</p>);
+  const part = Math.round((100 * n) / c.jauge);
+  const doute = complet ? '' : n > c.jauge ? 'Attention, c’est plus que la jauge.'
+    : n < c.prevente ? `Attention, c’est moins que les ${nb(c.prevente)} billets déjà vendus en prévente.`
+    : part < 5 ? `Attention, ça ne fait que ${part < 1 ? 'moins de 1' : part} % de la salle. Il ne manque pas un zéro ?` : '';
   if (recap) {
     return cadre(
       <section className="scene">
-        <Soleil>{complet ? <EnGrand mot="Complet" /> : <EnGrand n={n}><Grimpe n={n} duree={500} /></EnGrand>}<small>{complet ? NOM_DUREE[duree] ?? `${nb(c.jauge)} places` : `vendus sur ${nb(c.jauge)}`}</small></Soleil>
+        <Soleil>{complet ? <EnGrand mot="Complet" /> : <EnGrand n={n}><Grimpe n={n} duree={500} /></EnGrand>}<small>{complet ? NOM_DUREE[duree] ?? `${nb(c.jauge)} places` : `vendus sur ${nb(c.jauge)}, ${part} %`}</small></Soleil>
         <h2>C’est le bon chiffre ?</h2>
-        {!complet && n > c.jauge && <p><strong>Attention, c’est plus que la jauge.</strong></p>}
+        {doute && <p className="doute"><strong>{doute}</strong></p>}
         <p>{c.etat === 'revele' ? 'Les points et le classement seront recalculés, et tout le monde verra que le chiffre a été corrigé.' : 'Dès que tu publies, toute l’équipe peut voir le résultat.'}</p>
         <Erreur>{envoi.erreur}</Erreur>
         <button className="gros-bouton" disabled={envoi.envoi} onClick={envoi.lancer}>{c.etat === 'revele' ? 'Corriger le chiffre' : 'Publier'}</button>
@@ -116,21 +121,24 @@ export function Chiffre({ c, recharger }) {
       {!tot && <button type="button" className="bouton" aria-pressed={complet} onClick={() => { vibrer(); setComplet(!complet); }}>{complet ? 'Finalement, pas complet' : 'C’est complet'}</button>}
       {complet && c.gros && <Puces nom="Complet en combien de temps ?" choix={DUREES.map((d) => [d, NOM_DUREE[d]])} valeur={duree} choisir={setDuree} />}
       <button className="gros-bouton" disabled={!ok}>Vérifier</button>
+      {c.etat === 'revele'
+        ? <Annuler c={c} recharger={recharger} quitter={(vers) => aller(vers, { remplacer: true })} mot="Retirer ce concert du jeu" />
+        : <Lien className="lien" vers={`/billetterie/${c.id}`}>Vente reportée ou annulée ?</Lien>}
     </form>,
   );
 }
 
 // Après chaque publication, une seule chose à faire : prévenir l'équipe. L'affiche mène au concert, les onglets au reste.
-export function Pret({ c, concerts }) {
+export function Pret({ c, concerts, corrige }) {
   const ouvert = c.etat === 'ouvert';
   const suivant = !ouvert && concerts.filter((x) => x.etat === 'ferme' && x.releve <= jourParis()).sort((a, b) => a.releve.localeCompare(b.releve))[0];
   // les chiffres publiés le même jour partent dans le même message
-  const lot = concerts.filter((x) => x.etat === 'revele' && x.releve === c.releve);
-  const message = ouvert ? invitation(c) : lot.length > 1 ? annonces(lot) : annonce(c);
+  const lot = corrige ? [c] : concerts.filter((x) => x.etat === 'revele' && x.releve === c.releve);
+  const message = corrige ? correction(c) : ouvert ? invitation(c) : lot.length > 1 ? annonces(lot) : annonce(c);
   const prevenir = ouvert ? 'Envoyer le lien à l’équipe' : lot.length > 1 ? `Prévenir pour les ${lot.length} résultats` : 'Prévenir l’équipe';
   return (
     <main className="page pret">
-      <h1>{ouvert ? 'Les paris sont ouverts' : 'Le résultat est publié'}</h1>
+      <h1>{ouvert ? 'Les paris sont ouverts' : corrige ? 'Le chiffre est corrigé' : 'Le résultat est publié'}</h1>
       <Lien className="lien-affiche" vers={`/concert/${c.id}`}><Affiche c={{ ...c, vu: false, monPari: null }} /></Lien>
       {suivant && <Lien className="gros-bouton" vers={`/billetterie/${suivant.id}/chiffre`}>Chiffre suivant : {suivant.artiste}<Icone nom="suite" /></Lien>}
       <Partager className={suivant ? 'bouton' : 'gros-bouton'} texte={message}>{prevenir}</Partager>

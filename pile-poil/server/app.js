@@ -127,7 +127,14 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
       sql`select id, pseudo, monstre, arrivee, depart from pilepoil.joueurs order by pseudo`,
       sql`select joueur, accessoire from pilepoil.gains`,
     ]);
-    return { concerts: concerts.map((c) => ({ ...c, etat: etat(c) })), paris, vus: vus.map((v) => v.concert), joueurs, gains };
+    // on ne peut pas vendre plus que la jauge : un pari trop haut est plafonné à la lecture, jamais réécrit. Une jauge mal
+    // tapée puis corrigée rend donc à chacun son pari.
+    const jauges = new Map(concerts.map((c) => [c.id, c.jauge]));
+    return {
+      concerts: concerts.map((c) => ({ ...c, etat: etat(c) })),
+      paris: paris.map((p) => ({ ...p, montant: Math.min(p.montant, jauges.get(p.concert)) })),
+      vus: vus.map((v) => v.concert), joueurs, gains,
+    };
   }
 
   const accueil = async ({ moi }) => vueAccueil(await toutLire(moi), moi, jourParis());
@@ -166,20 +173,27 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
   async function modifier({ id, corps }) {
     const c = ficheConcert(corps);
     await sql.begin(async (sql) => {
-      const [avant] = await sql`select jauge, cloture > now() as ouvert, revele, annule from pilepoil.concerts where id = ${Number(id)} for update`;
+      const [avant] = await sql`select revele, annule from pilepoil.concerts where id = ${Number(id)} for update`;
       if (!avant) refuser('Ce concert n’existe pas.', 404);
       if (avant.annule) refuser('Ce pari est annulé.', 409);
       if (avant.revele) refuser('Le résultat est déjà publié, tu ne peux plus modifier ce concert.', 409);
       await sql`update pilepoil.concerts set ${sql(c)} where id = ${Number(id)}`;
-      // on ne peut pas vendre plus que la jauge : les paris encore ouverts redescendent avec elle
-      if (avant.ouvert && c.jauge < avant.jauge) await sql`update pilepoil.paris set montant = ${c.jauge} where concert = ${Number(id)} and montant > ${c.jauge}`;
     });
     return { ok: true };
   }
 
-  async function annuler({ id }) {
-    const [fait] = await sql`update pilepoil.concerts set annule = now() where id = ${Number(id)} and annule is null and revele is null returning id`;
-    if (!fait) refuser('Le résultat est déjà publié, tu ne peux plus annuler ce pari.', 409);
+  // Une fois le trimestre figé, son classement ne bouge plus : ni chiffre corrigé, ni concert retiré.
+  async function verifierTrimestre(moi, id, quoi) {
+    const saison = reveles(await toutLire(moi), jourParis()).find((x) => x.id === id).saison;
+    if (jourParis() > dernierJourCorrection(saison)) refuser(`Le trimestre est terminé, ${quoi}.`, 409);
+  }
+
+  // Même après la publication : un concert d'essai ou une vente annulée ne doit pas rester dans le classement.
+  async function annuler({ moi, id }) {
+    const c = await lire(id);
+    if (c.annule) return { ok: true };
+    if (c.revele) await verifierTrimestre(moi, c.id, 'le concert ne peut plus être retiré');
+    await sql`update pilepoil.concerts set annule = now() where id = ${c.id} and annule is null`;
     return { ok: true };
   }
 
@@ -191,10 +205,7 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
     if (!complet && jourParis() < c.releve) refuser('C’est trop tôt pour rentrer le chiffre.', 409);
     const duree = complet && c.gros ? (DUREES.includes(corps.duree) ? corps.duree : refuser('Choisis en combien de temps c’était complet.')) : null;
     const vendus = complet ? c.jauge : entier(corps.vendus, 'le nombre de billets vendus', 0, 200000);
-    if (c.revele) {
-      const saison = reveles(await toutLire(moi), jourParis()).find((x) => x.id === c.id).saison;
-      if (jourParis() > dernierJourCorrection(saison)) refuser('Le trimestre est terminé, le chiffre ne peut plus être corrigé.', 409);
-    }
+    if (c.revele) await verifierTrimestre(moi, c.id, 'le chiffre ne peut plus être corrigé');
     await sql`update pilepoil.concerts set vendus = ${vendus}, complet = ${complet}, duree = ${duree},
       corrige = case when revele is null then null else now() end, revele = coalesce(revele, now()) where id = ${c.id}`;
     return { ok: true };

@@ -6,7 +6,7 @@ import { deCombien, erreur as proportion, invitation, suite, urgence, vantardise
 import { NOM_DUREE, api, bientot, enumerer, jour, lieu, nb, ordinal, pari, pluriel, vibrer } from '../outils.js';
 import { ouvrirPari, ouvrirRevelation } from '../salle/index.js';
 
-export function Concert({ concert: c, donnees, recharger }) {
+export function Concert({ concert: c, donnees, recharger, garderPari }) {
   const [parie, setParie] = useState(!c.monPari || c.jaugeChangee);
 
   // les paris ferment pendant qu'on regarde la page
@@ -18,7 +18,7 @@ export function Concert({ concert: c, donnees, recharger }) {
   }, [c.cloture, c.etat, recharger]);
 
   // l'écran de pari reste en place jusqu'à la fin de son animation : c'est lui qui dit quand passer à la suite
-  const valider = (p) => api(`concerts/${c.id}/pari`, p);
+  const valider = async (p) => { await api(`concerts/${c.id}/pari`, p); garderPari(c.id, p); };
   const sceller = async () => { await recharger(); setParie(false); };
   const enTrain = c.etat === 'ouvert' && parie;
 
@@ -34,6 +34,7 @@ export function Concert({ concert: c, donnees, recharger }) {
           <p className="consigne">
             {c.jaugeChangee && <strong>La jauge est passée à {nb(c.jauge)}, vérifie ton pari. </strong>}
             Combien de billets seront vendus d’ici {jour(c.releve)}&nbsp;?{c.prevente ? ` ${nb(c.prevente)} sont déjà vendus en prévente, compte-les dedans.` : ''}
+            {!donnees.concerts.some((x) => x.vu) && <small>Plus tu es proche, plus tu gagnes de points. Ton pari reste secret jusqu’au résultat.</small>}
           </p>
           <Monte key={`${c.jauge}${c.gros}`} ouvrir={ouvrirPari} donnees={{ concert: c, moi: donnees.moi, valeur: c.monPari }} rappels={{ surChange() {}, surValider: valider, surScelle: sceller }} />
         </>
@@ -101,6 +102,8 @@ function Revele({ c, donnees, recharger }) {
   const [show, setShow] = useState(false);
   useEffect(() => { api(`concerts/${c.id}/revelation`).then(setR, (e) => setErreur(e.message)); }, [c.id]);
 
+  // le gagnant est à l'écran : on peut fermer là, le résultat est vu. L'app se met à jour en sortant.
+  const noterVu = () => { if (!c.vu) api(`concerts/${c.id}/vu`, {}).catch(() => {}); };
   const finir = async () => {
     if (!c.vu) await api(`concerts/${c.id}/vu`, {}).then(recharger).catch((e) => setErreur(e.message));
     setShow(false);
@@ -108,7 +111,7 @@ function Revele({ c, donnees, recharger }) {
   };
   // sa place dans la suite des relevés choisit la mise en scène (src/salle/mises.js)
   const tour = donnees.concerts.filter((x) => x.etat !== 'annule' && (x.releve < c.releve || (x.releve === c.releve && x.id < c.id))).length;
-  if (show) return <Monte ouvrir={ouvrirRevelation} donnees={{ ...r, tour }} rappels={{ surFin: finir }} className="plein" />;
+  if (show) return <Monte ouvrir={ouvrirRevelation} donnees={{ ...r, tour }} rappels={{ surGagnant: noterVu, surFin: finir }} className="plein" />;
   if (c.vu) return <Resultat c={c} r={r} erreur={erreur} donnees={donnees} revoir={() => setShow(true)} />;
   return (
     <section className="scene rideau">
@@ -141,6 +144,7 @@ function Resultat({ c, r, erreur, donnees, revoir }) {
           <div>
             <h2>{egaux.length && v.mot === 'Le plus proche !' ? 'À égalité !' : v.mot}</h2>
             <p className="points"><Grimpe n={moi.points} delai={500} /><small>points</small></p>
+            {moi.bonus > 0 && <p>{nb(moi.points - moi.bonus)} + {moi.bonus} {complet && moi.complet ? 'pour la bonne durée' : 'pour le plus proche'}</p>}
             <p>Tu avais parié {pari(moi)}{moi.complet ? '' : `, ${deCombien(moi.ecart)}`}.{egaux.length > 0 && ` Ex æquo avec ${enumerer(egaux.map((j) => j.pseudo), 2)}.`}</p>
             {moi.rangApres && <p>{moi.rangAvant && gagne > 0 ? `Tu gagnes ${pluriel(gagne, 'place')} : tu es maintenant ${ordinal(moi.rangApres)} au classement.` : gagne < 0 ? `Tu perds ${pluriel(-gagne, 'place')} : tu es maintenant ${ordinal(moi.rangApres)} au classement.` : `Tu es ${ordinal(moi.rangApres)} au classement.`}</p>}
           </div>
@@ -170,6 +174,7 @@ function Ecarts({ r, palette }) {
   return (
     <>
       <h2>Les paris de l’équipe</h2>
+      {r.joueurs.length > 1 && !r.complet && <p>L’écart se compte en proportion : parier la moitié du vrai chiffre, c’est aussi loin que parier le double.</p>}
       <p className="axe" aria-hidden="true"><span>Trop bas</span><b>{r.complet ? 'Complet' : nb(r.vendus)}</b><span>Trop haut</span></p>
       <ol className="ecarts">
         {r.joueurs.map((j, i) => {
@@ -178,7 +183,7 @@ function Ecarts({ r, palette }) {
             <li key={j.id} className={`${j.id === r.moiId ? 'moi' : ''} ${j.gagnant ? 'gagnant' : ''}`} style={{ '--i': i }}>
               <Tete monstre={j.monstre} palette={palette} />
               <div>
-                <p><strong>{j.pseudo}</strong> {pari(j)}{j.gagnant && <em>{egalite ? 'À égalité' : 'Le plus proche'}</em>}{j.plantade && <em className="plantade">La plantade</em>}</p>
+                <p><strong>{j.pseudo}</strong> {pari(j)}{j.gagnant && <em>{egalite ? 'À égalité' : r.complet && j.complet ? 'La bonne durée' : 'Le plus proche'}, +{j.bonus}</em>}{j.plantade && <em className="plantade">La plantade</em>}</p>
                 <span className="piste"><i style={{ width: `${Math.max(1.5, Math.abs(x) * 50)}%`, [x < 0 ? 'right' : 'left']: '50%', '--sens': x < 0 ? '100%' : '0%' }} /></span>
               </div>
               <b>{nb(j.points)}</b>
