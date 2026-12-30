@@ -33,7 +33,7 @@ export function bientot(d, ecrire = jour) {
   if (cible < t || memeJour(cible, t)) return 'aujourd’hui';
   return memeJour(cible, new Date(t.getTime() + 864e5)) ? 'demain' : ecrire(d);
 }
-export const heure = (d) => format({ hour: 'numeric', minute: '2-digit' })(d).replace(':', ' h ').replace(' h 00', ' h');
+export const heure = (d) => format({ hour: 'numeric', minute: '2-digit' })(d).replace(':', '\u00a0h ').replace('h 00', 'h');
 export const moment = (d) => `${jour(d)} à ${heure(d)}`;
 
 const deuxChiffres = (n) => String(n).padStart(2, '0');
