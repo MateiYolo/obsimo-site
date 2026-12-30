@@ -57,14 +57,14 @@ export function ouvrirMonstre(el, donnees, { surPret, surPanne } = {}) {
   if (!aWebgl()) return null;
   let module,
     detruit = false,
-    { monstre, palette, humeur } = donnees;
+    { monstre, palette, humeur, voisin } = donnees;
   const panne = () => {
     if (!detruit) surPanne?.();
   };
   vivant()
     .then((m) => {
       if (detruit) return;
-      module = m.creerMonstre(el, { monstre, palette, humeur }, { surPret });
+      module = m.creerMonstre(el, { monstre, palette, humeur, voisin }, { surPret });
       return module.pret;
     })
     .catch(panne);

@@ -106,6 +106,7 @@ export class Monster {
   constructor(cfg, seed = 1) {
     this.cfg = { ...cfg };
     this.r = hasard(seed * 977 + 13);
+    this.allure = 0.78 + hasard(seed * 31 + 7)() * 0.44; // chacun respire et se balance à son rythme
     const m = (this.m = moule(cfg.type)),
       s = (this.s = m.s);
     this.root = new THREE.Group();
@@ -338,7 +339,7 @@ export class Monster {
     this.pose(dt0);
   }
   phys(dt) {
-    const t = (this.t += dt),
+    const t = (this.t += dt * this.allure),
       b = this.body,
       s = this.s,
       P = this.mood,

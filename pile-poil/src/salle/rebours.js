@@ -16,6 +16,8 @@ const borner = (x, a, b) => Math.min(b, Math.max(a, x)),
   rangF = (k) => (k === 1 ? '1re' : `${k}e`);
 // Les encres du corps de chaque couleur de monstre (`pairs` dans monstres.js).
 const CORPS = [['a', 'd'], ['b', 'd'], ['p', 'bg'], ['d', 'a'], ['bg', 'p'], ['b', 'a']];
+// Crabe, serpentin, échasse : leurs pattes ou leur queue prennent toute la largeur.
+const LARGES = [8, 9, 11];
 // Ce qui tombe sur le plus loin, en dessin plat : des formes remplies, puis le même tracé au trait. [encre, tracé],
 // x : la première encre qui se voit sur l'affiche.
 const OBJETS = {
@@ -171,10 +173,10 @@ export function creerRebours(el, { concert, vendus, complet, duree, moiId, joueu
     annoncer(`${ordinal(k)} : ${enumerer(g.map((x) => x.pseudo))}, pari ${ditPari(j)}`);
   }
 
-  const vivre = (span, j, humeur, url) => {
+  const vivre = (span, j, humeur, url, voisin) => {
     // Le portrait tient la place tant que le monstre animé n'est pas prêt.
     span.innerHTML = image(j, url);
-    const m = ouvrirMonstre(span, { monstre: j.monstre, palette, humeur }, { surPret: () => span.querySelector('img')?.remove() });
+    const m = ouvrirMonstre(span, { monstre: j.monstre, palette, humeur, voisin }, { surPret: () => span.querySelector('img')?.remove() });
     if (m) monstres.push(m);
     return m;
   };
@@ -250,14 +252,24 @@ export function creerRebours(el, { concert, vendus, complet, duree, moiId, joueu
     // Deux camps, deux encres différentes, et une troisième pour les rayons du gagnant.
     const encre = new Map([[ordre[0], FONDS[ordre[0][0].monstre.couleur]]]);
     if (ordre[1]) encre.set(ordre[1], libres(ordre[1][0]).find((e) => e !== encre.get(ordre[0])));
-    for (const g of ordre) {
-      const c = document.createElement('section');
+    // Chacun attend à sa façon, tirée au sort : elle ne dit rien du gagnant.
+    const caracteres = ['nerveux', 'assure', 'inquiet', 'curieux'],
+      rnd = hasard(concert.id * 53 + 11);
+    for (let i = 3; i; i--) {
+      const k = Math.floor(rnd() * (i + 1));
+      [caracteres[i], caracteres[k]] = [caracteres[k], caracteres[i]];
+    }
+    const cote = nomFinale === 'podium' || matchMedia('(min-width: 760px) and (orientation: landscape)').matches;
+    let tire = 0;
+    for (const [n, g] of ordre.entries()) {
+      const c = document.createElement('section'),
+        sens = n ? -1 : 1; // l'autre est à sa droite ou à sa gauche, dessous ou dessus
       c.className = 'rb-camp';
       c.style.setProperty('--fond', `var(--${encre.get(g)})`);
       c.style.setProperty('--rayon', `var(--${libres(g[0]).find((e) => e !== encre.get(g)) ?? 'p'})`);
-      c.innerHTML = `<i class="rb-rayons"></i><div class="rb-vifs n${Math.min(3, g.length)}">${g.slice(0, 3).map(() => '<span></span>').join('')}</div>
+      c.innerHTML = `<i class="rb-rayons"></i><div class="rb-vifs n${Math.min(3, g.length)}">${g.slice(0, 3).map((j) => `<span${LARGES.includes(j.monstre.type) ? ' class="rb-large"' : ''}></span>`).join('')}</div>
         <div class="rb-texte"><h2>${noms(g)}</h2><p${g[0].complet ? ' class="rb-mot"' : ''}>Pari : <b>${ditPari(g[0])}</b>${enTemps(g)}</p></div><b class="rb-second">2<sup>e</sup></b>`;
-      const vifs = [...c.querySelectorAll('.rb-vifs span')].map((s, i) => vivre(s, g[i], g2 ? 'impatient' : 'fier', urls[finale.indexOf(g)][i]));
+      const vifs = [...c.querySelectorAll('.rb-vifs span')].map((s, i) => vivre(s, g[i], g2 ? caracteres[tire++ % 4] : 'fier', urls[finale.indexOf(g)][i], cote ? { x: 0.95 * sens, y: 0 } : { x: 0.2, y: -0.8 * sens }));
       camps.set(g, { c, vifs });
       duel.append(c);
     }
