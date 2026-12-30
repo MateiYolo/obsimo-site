@@ -24,20 +24,20 @@ export function verdict({ ecart, gagnant, points }, vendus) {
   const e = Math.abs(erreur(vendus + ecart, vendus));
   if (points - (gagnant ? BONUS : 0) >= 1000 || pilePoil(ecart, vendus)) return { mot: 'Pile poil !', humeur: 'fier' };
   if (gagnant) return { mot: 'Le plus proche !', humeur: 'fier' };
-  if (e <= 0.1) return { mot: 'À un poil près', humeur: 'content' };
+  if (e <= 0.1) return { mot: 'Très proche', humeur: 'content' };
   if (e <= 0.3) return { mot: 'Pas loin', humeur: 'content' };
-  if (e <= 0.7) return { mot: 'Un peu à côté', humeur: 'calme' };
-  return { mot: 'Dans les choux', humeur: 'depite' };
+  if (e <= 0.7) return { mot: 'Assez loin', humeur: 'calme' };
+  return { mot: 'Très loin', humeur: 'depite' };
 }
-export const deCombien = (ecart) => (ecart === 0 ? 'le compte exact' : `${nb(Math.abs(ecart))} de ${ecart > 0 ? 'trop' : 'moins'}`);
+export const deCombien = (ecart) => (ecart === 0 ? 'le chiffre exact' : `${nb(Math.abs(ecart))} trop ${ecart > 0 ? 'haut' : 'bas'}`);
 
 /* ---------- Messages à partager ---------- */
 
-export const invitation = (c) => `🎟️ ${c.artiste}, ${c.salle} : combien de billets vendus ${c.gros ? 'dès le lendemain' : 'en une semaine'} ? Tu as jusqu’à ${moment(c.cloture)} pour parier.\n${lienVers(`/concert/${c.id}`)}`;
-export const annonce = (c) => `🥁 ${c.artiste}, ${c.salle} : le chiffre est tombé. La révélation est prête.\n${lienVers(`/concert/${c.id}`)}`;
+export const invitation = (c) => `🎟️ ${c.artiste}, ${c.salle} : combien de billets vendus ${c.gros ? 'au bout d’un jour' : 'au bout d’une semaine'} ? Parie avant ${moment(c.cloture)}.\n${lienVers(`/concert/${c.id}`)}`;
+export const annonce = (c) => `🥁 ${c.artiste}, ${c.salle} : le résultat est arrivé. Viens voir qui a gagné.\n${lienVers(`/concert/${c.id}`)}`;
 // Plusieurs concerts d'un coup : un seul message plutôt qu'une rafale dans le groupe.
-export const invitations = (liste) => `🎟️ ${liste.length} paris ouverts sur Pile Poil :\n${liste.map((c) => `• ${c.artiste}, ${c.salle} : jusqu’à ${moment(c.cloture)}`).join('\n')}\n${lienVers('/')}`;
-export const annonces = (liste) => `🥁 ${liste.length} chiffres sont tombés : ${enumerer(liste.map((c) => c.artiste), 9)}. Les révélations sont prêtes.\n${lienVers('/')}`;
+export const invitations = (liste) => `🎟️ ${liste.length} paris ouverts sur Pile Poil :\n${liste.map((c) => `• ${c.artiste}, ${c.salle} : avant ${moment(c.cloture)}`).join('\n')}\n${lienVers('/')}`;
+export const annonces = (liste) => `🥁 ${liste.length} résultats sont arrivés : ${enumerer(liste.map((c) => c.artiste), 9)}. Viens voir qui a gagné.\n${lienVers('/')}`;
 // Le score sans le chiffre vendu : les autres n'ont peut-être pas encore vu la révélation.
 export function vantardise(c, moi, rang, sur) {
   const pleines = Math.round(Math.min(1000, moi.points) / 200);

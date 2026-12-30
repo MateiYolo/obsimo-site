@@ -30,7 +30,7 @@ export function Atelier({ moi, recharger, fini, ouvert }) {
     await api('profil', { pseudo, monstre });
     setHumeur('fier');
     await recharger();
-    if (fini) { dire('Nouvelle tête enregistrée'); fini(); }
+    if (fini) { dire('Ton monstre est enregistré'); fini(); }
   });
   const choisir = (neuf) => { vibrer(); setHumeur('content'); setMonstre({ ...monstre, ...neuf }); };
   const [cle, nom, choix] = traits[trait];
@@ -39,7 +39,7 @@ export function Atelier({ moi, recharger, fini, ouvert }) {
     <main className="atelier">
       <header>
         {fini && <Lien vers="/moi" aria-label="Retour"><Icone nom="retour" /></Lien>}
-        <h1>{fini ? 'Change de tête' : 'Fais-toi une tête'}</h1>
+        <h1>{fini ? 'Change ton monstre' : 'Crée ton monstre'}</h1>
         <button className="de" onClick={() => choisir(Object.fromEntries(TRAITS.map(([k, , c]) => [k, hasard(c.length)])))} aria-label="Un monstre au hasard"><Icone nom="de" /></button>
       </header>
       <Vedette monstre={monstre} palette={PALETTE} humeur={humeur} />
@@ -56,9 +56,9 @@ export function Atelier({ moi, recharger, fini, ouvert }) {
             </label>
           ))}
         </fieldset>}
-        {choix && <Champ nom="On t’appelle comment ?" required maxLength={20} autoComplete="nickname" value={pseudo} onChange={(e) => setPseudo(e.target.value)} />}
+        {choix && <Champ nom="Ton pseudo" required maxLength={20} autoComplete="nickname" value={pseudo} onChange={(e) => setPseudo(e.target.value)} />}
         <Erreur>{envoi.erreur}</Erreur>
-        <button className="gros-bouton" disabled={envoi.envoi}>{fini ? 'Garder cette tête' : 'C’est moi !'}</button>
+        <button className="gros-bouton" disabled={envoi.envoi}>{fini ? 'Enregistrer' : 'C’est parti'}</button>
       </form>
     </main>
   );
@@ -77,7 +77,7 @@ function GardeRobe({ garderobe: { miens, comptes }, monstre, choisir }) {
         const [clic, nom, legende] = [
           [() => choisir({ [a.place]: porte ? null : a.id }), a.nom, a.nom],
           [() => dire(`${a.nom} : ${a.regle.toLowerCase()}`), `${a.nom}, pas encore gagné : ${a.regle}`, avancee(a, comptes)],
-          [() => dire('Secret : à toi de trouver'), 'Accessoire secret, pas encore gagné', 'Secret'],
+          [() => dire('Accessoire secret : tu sauras comment le gagner en le gagnant'), 'Accessoire secret, pas encore gagné', 'Secret'],
         ][rang];
         return (
           <li key={a.id} style={{ '--i': i }}>
@@ -112,8 +112,8 @@ function tendance(joues) {
   if (joues.length < 3) return null;
   const e = joues.map((c) => proportion(c.resultat.vendus + c.maNote.ecart, c.resultat.vendus)).sort((a, b) => a - b);
   const pct = Math.round(100 * (e[Math.floor((e.length - 1) / 2)] + e[Math.ceil((e.length - 1) / 2)]) / 2);
-  if (Math.abs(pct) <= 5) return { pct, mot: 'Tu vises juste', aide: 'Autant de paris trop hauts que trop bas.' };
-  return pct > 0 ? { pct, mot: 'Tu es optimiste', aide: `En général, tu vises ${pct} % trop haut.` } : { pct, mot: 'Tu es pessimiste', aide: `En général, tu vises ${-pct} % trop bas.` };
+  if (Math.abs(pct) <= 5) return { pct, mot: 'Tu vises juste', aide: 'Tu paries aussi souvent trop haut que trop bas.' };
+  return pct > 0 ? { pct, mot: 'Tu es optimiste', aide: `En général, tu paries ${pct} % trop haut.` } : { pct, mot: 'Tu es pessimiste', aide: `En général, tu paries ${-pct} % trop bas.` };
 }
 
 export function Moi({ donnees, recharger }) {
@@ -127,7 +127,7 @@ export function Moi({ donnees, recharger }) {
       <section className="scene">
         <Vedette monstre={moi.monstre} palette={PALETTE} humeur={classement?.rang === 1 ? 'fier' : 'calme'} />
         <h1>{moi.pseudo}</h1>
-        <Lien className="bouton" vers="/moi/monstre">Changer de tête</Lien>
+        <Lien className="bouton" vers="/moi/monstre">Changer mon monstre</Lien>
       </section>
       <section className="page">
         {classement ? (
@@ -136,7 +136,7 @@ export function Moi({ donnees, recharger }) {
             <div><dd>{nb(classement.moyenne)}</dd><dt>points en moyenne</dt></div>
             <div><dd>{moi.serie}</dd><dt>{moi.serie > 1 ? 'paris d’affilée' : 'pari d’affilée'}</dt></div>
           </dl>
-        ) : <p>Tes chiffres arrivent après ta première révélation.</p>}
+        ) : <p>Tes statistiques s’afficheront après ton premier résultat.</p>}
         {moi.garderobe && <Collection garderobe={moi.garderobe} monstre={moi.monstre} />}
         {t && (
           <div className="tendance">

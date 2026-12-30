@@ -77,7 +77,7 @@ export function App() {
       if (concert && b === 'pret') return <Pret key={chemin} {...cadre} />;
       if (concert) return <Fiche key={chemin} {...cadre} />;
     }
-    return <main className="page"><h1>Il n’y a rien ici</h1><p><Lien className="gros-bouton" vers="/">Voir les concerts</Lien></p></main>;
+    return <main className="page"><h1>Cette page n’existe pas</h1><p><Lien className="gros-bouton" vers="/">Voir les concerts</Lien></p></main>;
   };
 
   const onglets = !gain && donnees && donnees.moi.pseudo && page !== 'concert' && !(page === 'moi' && a);
@@ -114,7 +114,7 @@ function Bandeau({ donnees, recharger }) {
   const avancer = async () => {
     (await import('./demo/serveur.js')).avancer();
     await recharger();
-    dire('Les chiffres sont tombés');
+    dire('Une semaine a passé : les résultats sont arrivés');
     aller('/');
   };
   return (

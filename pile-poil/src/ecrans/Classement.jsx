@@ -25,21 +25,28 @@ export function Classement({ moi }) {
         {r.saisons.length > 1
           ? <select aria-label="Trimestre" value={r.saison} onChange={(e) => setSaison(e.target.value)}>{r.saisons.map((s) => <option key={s} value={s}>{nomSaison(s)}</option>)}</select>
           : <p>{nomSaison(r.saison)}, {pluriel(r.concerts, 'concert')}</p>}
-        {r.aVoir > 0 && <Lien className="note" vers="/">{r.aVoir > 1 ? `${r.aVoir} révélations t’attendent, leurs points arriveront ici après.` : 'Une révélation t’attend, ses points arriveront ici après.'}</Lien>}
+        {r.aVoir > 0 && <Lien className="note" vers="/">{r.aVoir > 1 ? `Tu as ${r.aVoir} résultats à voir. Leurs points s’ajouteront ici ensuite.` : 'Tu as un résultat à voir. Ses points s’ajouteront ici ensuite.'}</Lien>}
       </header>
       {r.lignes.length ? (
         <>
           <Podium key={r.saison} lignes={r.lignes.slice(0, 3)} moi={moi} />
           <div className="page suite-podium">
             <ol className="rangs">{r.lignes.map((l, i) => <Rang key={l.joueur.id} l={l} i={i} moi={moi} />)}</ol>
-            {devant && <p className="objectif">{devant.moyenne > mienne.moyenne ? <><strong>{pluriel(devant.moyenne - mienne.moyenne, 'point')}</strong> et tu rattrapes {devant.joueur.pseudo}.</> : <>Autant de points que {devant.joueur.pseudo}, qui a gagné plus souvent.</>}</p>}
+            {devant && <p className="objectif">{devant.moyenne > mienne.moyenne ? <>Il te manque <strong>{pluriel(devant.moyenne - mienne.moyenne, 'point')}</strong> de moyenne pour rattraper {devant.joueur.pseudo}.</> : <>Autant de points que {devant.joueur.pseudo}, qui a gagné plus souvent.</>}</p>}
             <details>
-              <summary>Comment ça compte ?</summary>
-              <p>C’est la moyenne de tes paris, sur 1 000. Tout se joue en proportion : 10 billets d’écart coûtent cher dans un club, presque rien dans un Zénith. Le plus proche de chaque concert gagne 100 points en plus, et ceux qui ont dit le même chiffre les prennent chacun. Tu peux rater un concert sur quatre, ensuite chaque oubli vaut 0. Il faut 5 paris dans le trimestre pour prétendre au trophée.</p>
+              <summary>Comment on compte les points ?</summary>
+              <ul>
+                <li>Chaque pari rapporte de 0 à 1 000 points. Plus tu es proche du vrai chiffre, plus tu en gagnes.</li>
+                <li>L’écart se compte en pourcentage : se tromper de 10 billets coûte cher sur 50 vendus, presque rien sur 5 000.</li>
+                <li>Le plus proche gagne 100 points de plus. En cas d’égalité, chacun les gagne.</li>
+                <li>Le classement suit la moyenne de tes paris du trimestre.</li>
+                <li>Tu peux rater un concert sur quatre. Au-delà, chaque concert raté compte 0.</li>
+                <li>Il faut au moins 5 paris dans le trimestre pour gagner le trophée.</li>
+              </ul>
             </details>
           </div>
         </>
-      ) : <p className="page">Le classement démarre à la première révélation.</p>}
+      ) : <p className="page">Le classement s’affichera après le premier résultat.</p>}
     </main>
   );
 }
@@ -64,7 +71,7 @@ function Rang({ l, i, moi }) {
     <li className={l.joueur.id === moi.id ? 'moi' : ''} style={{ '--i': i }}>
       <span className="place"><b>{l.rang}</b>{bouge !== 0 && <small className={bouge > 0 ? 'monte' : 'descend'}><span aria-hidden="true">{bouge > 0 ? '▲' : '▼'}</span><span className="invisible">{bouge > 0 ? 'gagne' : 'perd'} </span>{Math.abs(bouge)}</small>}</span>
       <Tete monstre={l.joueur.monstre} palette={2} />
-      <span className="qui"><strong>{l.joueur.id === moi.id ? 'Toi' : l.joueur.pseudo}</strong><small>{l.paris} sur {l.concerts}{l.zeros > 0 && `, ${pluriel(l.zeros, 'oubli')}`}</small></span>
+      <span className="qui"><strong>{l.joueur.id === moi.id ? 'Toi' : l.joueur.pseudo}</strong><small>{l.paris} {l.paris > 1 ? 'paris' : 'pari'} sur {l.concerts}{l.zeros > 0 && `, ${pluriel(l.zeros, 'oubli')}`}</small></span>
       <span className="forme" role="img" aria-label={`Derniers concerts : ${l.forme.map((p) => (p === null ? 'pas joué' : p)).join(', ')}`}>{l.forme.map((p, k) => <i key={k} className={p === null ? 'rien' : ''} style={{ height: `${p === null ? 8 : 12 + Math.min(1100, p) * 0.08}%` }} />)}</span>
       <b className="moyenne">{nb(l.moyenne)}</b>
     </li>

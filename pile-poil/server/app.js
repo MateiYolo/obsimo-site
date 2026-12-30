@@ -28,7 +28,7 @@ const entier = (v, nom, min, max) => (Number.isInteger(v) && v >= min && v <= ma
 const jour = (v, nom) => (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && !isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v) ? v : refuser(`Vérifie ${nom}.`));
 const mail = (v) => {
   const m = texte(v, 'l’adresse mail', 200).toLowerCase();
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m) ? m : refuser('Cette adresse mail a l’air fausse.');
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m) ? m : refuser('Cette adresse mail n’est pas valide.');
 };
 
 function ficheConcert(b) {
@@ -43,9 +43,9 @@ function ficheConcert(b) {
     gros: b.gros === true,
     prevente: b.prevente == null ? null : entier(b.prevente, 'la prévente', 0, 200000),
     cloture,
-    releve: jour(b.releve, 'la date du relevé'),
+    releve: jour(b.releve, 'le jour du résultat'),
   };
-  if (c.releve <= jourParis(cloture)) refuser('Le relevé doit tomber après le jour de la mise en vente.');
+  if (c.releve <= jourParis(cloture)) refuser('Le jour du résultat doit être après la mise en vente.');
   return c;
 }
 
@@ -84,7 +84,7 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
       where j.email = ${email} and j.depart is null group by j.id`;
     if (j && !j.recent && j.heure < 6) {
       const code = await nouveauCode(j.id, 10);
-      await envoyer({ a: email, sujet: `${code} : ton code Pile Poil`, texte: `Ton code pour entrer dans Pile Poil : ${code}\n\nIl marche pendant 10 minutes. Si tu n’as rien demandé, ignore ce mail.` });
+      await envoyer({ a: email, sujet: `${code} : ton code Pile Poil`, texte: `Ton code de connexion à Pile Poil : ${code}\n\nIl marche pendant 10 minutes. Si tu n’as rien demandé, ignore ce mail.` });
     }
     return { mail: true };
   }
@@ -131,14 +131,14 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
   }
 
   const accueil = async ({ moi }) => vueAccueil(await toutLire(moi), moi, jourParis());
-  const revelation = async ({ moi, id }) => vueRevelation(await toutLire(moi), moi, Number(id), jourParis()) ?? refuser('Le résultat n’est pas encore tombé.', 404);
+  const revelation = async ({ moi, id }) => vueRevelation(await toutLire(moi), moi, Number(id), jourParis()) ?? refuser('Le résultat n’est pas encore publié.', 404);
   const classement = async ({ moi, url }) => vueClassement(await toutLire(moi), moi, url.searchParams.get('saison'), jourParis());
 
   async function parier({ moi, id, corps }) {
     const c = await lire(id);
     const complet = c.gros && corps.complet === true;
     const montant = complet ? c.jauge : entier(corps.montant, 'ton pari', 0, c.jauge);
-    const duree = complet ? (DUREES.includes(corps.duree) ? corps.duree : refuser('Complet, oui, mais en combien de temps ?')) : null;
+    const duree = complet ? (DUREES.includes(corps.duree) ? corps.duree : refuser('Choisis en combien de temps ce sera complet.')) : null;
     // la clôture est vérifiée dans la même requête que l'écriture
     const [fait] = await sql`
       insert into pilepoil.paris (concert, joueur, montant, complet, duree, jauge)
@@ -158,7 +158,7 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
 
   async function creer({ corps }) {
     const c = ficheConcert(corps);
-    if (c.cloture <= new Date()) refuser('La mise en vente est déjà passée : personne n’aurait le temps de parier.');
+    if (c.cloture <= new Date()) refuser('La mise en vente est déjà passée. Choisis une date plus tard.');
     const [{ id }] = await sql`insert into pilepoil.concerts ${sql(c)} returning id`;
     return { id };
   }
@@ -169,7 +169,7 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
       const [avant] = await sql`select jauge, cloture > now() as ouvert, revele, annule from pilepoil.concerts where id = ${Number(id)} for update`;
       if (!avant) refuser('Ce concert n’existe pas.', 404);
       if (avant.annule) refuser('Ce pari est annulé.', 409);
-      if (avant.revele) refuser('Le résultat est déjà tombé, la fiche ne bouge plus.', 409);
+      if (avant.revele) refuser('Le résultat est déjà publié, tu ne peux plus modifier ce concert.', 409);
       await sql`update pilepoil.concerts set ${sql(c)} where id = ${Number(id)}`;
       // on ne peut pas vendre plus que la jauge : les paris encore ouverts redescendent avec elle
       if (avant.ouvert && c.jauge < avant.jauge) await sql`update pilepoil.paris set montant = ${c.jauge} where concert = ${Number(id)} and montant > ${c.jauge}`;
@@ -179,7 +179,7 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
 
   async function annuler({ id }) {
     const [fait] = await sql`update pilepoil.concerts set annule = now() where id = ${Number(id)} and annule is null and revele is null returning id`;
-    if (!fait) refuser('Le résultat est déjà tombé : les points restent.', 409);
+    if (!fait) refuser('Le résultat est déjà publié, tu ne peux plus annuler ce pari.', 409);
     return { ok: true };
   }
 
@@ -188,12 +188,12 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
     if (c.annule) refuser('Ce pari est annulé.', 409);
     if (c.ouvert) refuser('Les paris sont encore ouverts.', 409);
     const complet = corps.complet === true;
-    if (!complet && jourParis() < c.releve) refuser('Le relevé n’est pas encore arrivé.', 409);
-    const duree = complet && c.gros ? (DUREES.includes(corps.duree) ? corps.duree : refuser('Complet en combien de temps ?')) : null;
+    if (!complet && jourParis() < c.releve) refuser('C’est trop tôt pour rentrer le chiffre.', 409);
+    const duree = complet && c.gros ? (DUREES.includes(corps.duree) ? corps.duree : refuser('Choisis en combien de temps c’était complet.')) : null;
     const vendus = complet ? c.jauge : entier(corps.vendus, 'le nombre de billets vendus', 0, 200000);
     if (c.revele) {
       const saison = reveles(await toutLire(moi), jourParis()).find((x) => x.id === c.id).saison;
-      if (jourParis() > dernierJourCorrection(saison)) refuser('Ce trimestre est figé, le chiffre ne peut plus changer.', 409);
+      if (jourParis() > dernierJourCorrection(saison)) refuser('Le trimestre est terminé, le chiffre ne peut plus être corrigé.', 409);
     }
     await sql`update pilepoil.concerts set vendus = ${vendus}, complet = ${complet}, duree = ${duree},
       corrige = case when revele is null then null else now() end, revele = coalesce(revele, now()) where id = ${c.id}`;
@@ -310,16 +310,16 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
       if (route.acces === 'admin' && !moi.admin) refuser('C’est réservé à la billetterie.', 403);
       let corps = {};
       if (req.method === 'POST') {
-        if (!req.headers.get('content-type')?.includes('application/json')) refuser('Requête illisible.', 415);
+        if (!req.headers.get('content-type')?.includes('application/json')) refuser('Ça n’a pas marché. Recharge la page.', 415);
         corps = await req.json().catch(() => null);
-        if (!corps || typeof corps !== 'object') refuser('Requête illisible.');
+        if (!corps || typeof corps !== 'object') refuser('Ça n’a pas marché. Recharge la page.');
       }
       const r = await route.action({ req, url, moi, corps, id: chemin.match(route.motif)[1] });
       return r.cookie ? repondre(200, r.corps, r.cookie) : repondre(200, r);
     } catch (e) {
       if (e instanceof Refus) return repondre(e.status, { erreur: e.message });
       console.error(e);
-      return repondre(500, { erreur: 'Ça a coincé de notre côté. Réessaie dans un instant.' });
+      return repondre(500, { erreur: 'Ça n’a pas marché, c’est notre faute. Réessaie dans un instant.' });
     }
   };
 }

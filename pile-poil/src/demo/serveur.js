@@ -106,7 +106,7 @@ const ROUTES = {
   'POST connexion': () => ({ mail: true }),
   'POST code': (_, b) => { if (b.code === '000000') refuser('Ce code ne marche pas. Vérifie les chiffres.'); connecte = true; },
   'GET classement': (_, __, q) => vueClassement(tout(), moi, q.get('saison'), jourParis()),
-  'GET concerts/revelation': (n) => vueRevelation(tout(), moi, Number(n), jourParis()) ?? refuser('Le résultat n’est pas encore tombé.', 404),
+  'GET concerts/revelation': (n) => vueRevelation(tout(), moi, Number(n), jourParis()) ?? refuser('Le résultat n’est pas encore publié.', 404),
   'POST concerts/vu': (n) => { if (!vus.includes(Number(n))) vus.push(Number(n)); },
   'POST concerts/pari': (n, b) => {
     const c = trouver(n);
@@ -128,7 +128,7 @@ const ROUTES = {
   'POST sortie': () => { connecte = false; },
   'POST concerts': (n, b) => {
     if (n) return void Object.assign(trouver(n), fiche(b));
-    if (new Date(b.cloture) <= new Date()) refuser('La mise en vente est déjà passée : personne n’aurait le temps de parier.');
+    if (new Date(b.cloture) <= new Date()) refuser('La mise en vente est déjà passée. Choisis une date plus tard.');
     const { artiste, salle, ville, jauge, cloture, ...plus } = fiche(b);
     return { id: concert(artiste, salle, ville, jauge, cloture, plus).id };
   },

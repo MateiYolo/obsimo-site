@@ -25,7 +25,7 @@ export function Accueil({ donnees }) {
       )}
       {poses.length > 0 && (
         <section className="poses">
-          <h2>{poses.some((c) => c.monPari) ? 'Paris posés' : 'En attente du chiffre'}</h2>
+          <h2>{poses.some((c) => c.monPari) ? 'Paris enregistrés' : 'En attente du résultat'}</h2>
           <ul>{poses.map((c, i) => <li key={c.id} style={{ '--i': i }}><Bandelette c={c} /></li>)}</ul>
         </section>
       )}
@@ -42,7 +42,7 @@ export function Accueil({ donnees }) {
 const MaPlace = ({ classement: k, serie }) => (
   <Lien className="ma-place" vers="/classement">
     {k && <strong>{ordinal(k.rang)}<small> sur {k.sur}</small></strong>}
-    <span>{!k ? 'Bien parti' : k.devant ? k.devant.ecart ? `${pluriel(k.devant.ecart, 'point')} derrière ${k.devant.pseudo}` : `Autant de points que ${k.devant.pseudo}, qui a gagné plus souvent` : k.sur > 1 ? 'Personne devant toi' : 'Seul au classement'}</span>
+    <span>{!k ? 'Paris d’affilée' : k.devant ? k.devant.ecart ? `${pluriel(k.devant.ecart, 'point')} derrière ${k.devant.pseudo}` : `Autant de points que ${k.devant.pseudo}, qui a gagné plus souvent` : k.sur > 1 ? 'Tu es en tête' : 'Seul au classement'}</span>
     {serie > 1 && <b className="serie"><Icone nom="feu" />{serie}<span className="invisible"> paris d’affilée</span></b>}
   </Lien>
 );
@@ -52,7 +52,7 @@ function AJour({ moi, suite }) {
   return (
     <section className="a-jour">
       <Vedette monstre={moi.monstre} humeur="content" />
-      <div><h2>T’es à jour</h2><p>{chiffre ? `Prochain chiffre ${bientot(chiffre.releve)} : ${chiffre.artiste}.` : 'Tous tes paris sont posés, il n’y a plus qu’à attendre.'}</p></div>
+      <div><h2>T’es à jour</h2><p>{chiffre ? `Prochain résultat ${bientot(chiffre.releve)} : ${chiffre.artiste}.` : 'Tu as parié sur tous les concerts ouverts.'}</p></div>
     </section>
   );
 }
@@ -60,8 +60,8 @@ function AJour({ moi, suite }) {
 const Vide = ({ moi }) => (
   <section className="vide">
     <Vedette monstre={moi.monstre} humeur="impatient" />
-    <h2>Rien à parier pour l’instant</h2>
-    <p>{moi.admin ? 'Ajoute la prochaine mise en vente, et envoie le lien à l’équipe.' : 'Dès qu’une mise en vente arrive, son affiche se colle ici.'}</p>
+    <h2>Aucun pari ouvert pour l’instant</h2>
+    <p>{moi.admin ? 'Ajoute un concert, puis envoie le lien à l’équipe.' : 'Le prochain concert s’affichera ici dès que les paris ouvriront.'}</p>
     {moi.admin && <Lien className="gros-bouton" vers="/billetterie/nouveau">Ajouter un concert</Lien>}
   </section>
 );
@@ -71,16 +71,16 @@ const Vide = ({ moi }) => (
 function soleil(c) {
   switch (urgence(c)) {
     case 0: return <span className="mystere">?</span>;
-    case 1: return <><small>ça ferme dans</small><strong><Rebours d={c.cloture} /></strong></>;
-    default: return c.monPari ? <Enveloppe petite /> : <><small>chiffre</small><strong>{bientot(c.releve, jourCourt)}</strong></>;
+    case 1: return <><small>fin des paris dans</small><strong><Rebours d={c.cloture} /></strong></>;
+    default: return c.monPari ? <Enveloppe petite /> : <><small>résultat</small><strong>{bientot(c.releve, jourCourt)}</strong></>;
   }
 }
 function appel(c) {
   switch (urgence(c)) {
-    case 0: return ['Le chiffre est tombé', 'Voir la révélation'];
-    case 1: return c.jaugeChangee ? ['La jauge a changé', 'Revoir mon pari'] : [c.parieurs.length ? `${pluriel(c.parieurs.length, 'pari')} déjà posé${c.parieurs.length > 1 ? 's' : ''}` : 'Personne n’a encore osé', 'Parier'];
-    case 2: return ['Ton pari est posé', <>Ferme dans <Rebours d={c.cloture} /></>];
-    default: return [c.monPari ? 'Les paris sont fermés' : 'Fermé sans toi', `Chiffre ${bientot(c.releve, jourCourt)}`];
+    case 0: return ['Le résultat est là', 'Voir le résultat'];
+    case 1: return c.jaugeChangee ? ['La jauge a changé', 'Revoir mon pari'] : [c.parieurs.length ? `${pluriel(c.parieurs.length, 'personne')} ${c.parieurs.length > 1 ? 'ont' : 'a'} parié` : 'Personne n’a encore parié', 'Parier'];
+    case 2: return ['Ton pari est enregistré', <>Fin des paris dans <Rebours d={c.cloture} /></>];
+    default: return [c.monPari ? 'Les paris sont fermés' : 'Tu n’as pas parié', `Résultat ${bientot(c.releve, jourCourt)}`];
   }
 }
 
@@ -104,8 +104,8 @@ export function Affiche({ c, grande, seule }) {
 const Bandelette = ({ c }) => (
   <Lien vers={`/concert/${c.id}`} className="bandelette" style={{ ...encres(c.palette), viewTransitionName: `concert-${c.id}` }}>
     <Soleil>{c.monPari ? <Enveloppe petite /> : <span aria-hidden="true">–</span>}</Soleil>
-    <span><strong>{c.artiste}</strong><small>{c.monPari ? lieu(c) : 'Fermé sans toi'}</small></span>
-    <span className="quand">{c.etat === 'ouvert' ? <><small>ferme dans</small><Rebours d={c.cloture} /></> : <><small>chiffre</small>{bientot(c.releve, jourCourt)}</>}</span>
+    <span><strong>{c.artiste}</strong><small>{c.monPari ? lieu(c) : 'Tu n’as pas parié'}</small></span>
+    <span className="quand">{c.etat === 'ouvert' ? <><small>fin des paris dans</small><Rebours d={c.cloture} /></> : <><small>résultat</small>{bientot(c.releve, jourCourt)}</>}</span>
   </Lien>
 );
 
@@ -113,7 +113,7 @@ const Souvenir = ({ c, i }) => (
   <Lien vers={`/concert/${c.id}`} className="souvenir" style={{ ...encres(c.palette), '--i': i, viewTransitionName: `concert-${c.id}` }}>
     <Titre balise="h3">{c.artiste}</Titre>
     <Soleil>{c.resultat.complet ? <EnGrand mot="Complet" /> : <EnGrand n={c.resultat.vendus}><Grimpe n={c.resultat.vendus} /></EnGrand>}</Soleil>
-    <p>{c.maNote ? <><b className={c.maNote.gagnant ? 'gagne' : ''}>{nb(c.maNote.points)}</b> points</> : 'Pas joué'}</p>
+    <p>{c.maNote ? <><b className={c.maNote.gagnant ? 'gagne' : ''}>{nb(c.maNote.points)}</b> points</> : 'Tu n’as pas parié'}</p>
   </Lien>
 );
 
