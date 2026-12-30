@@ -44,7 +44,7 @@ async function projecteur(F) {
 
 // Les deux marches montent ensemble, puis une seule continue.
 async function podium(F) {
-  const { camps, ordre, g1, demander, dormir, animer, complet, vendus, r } = F,
+  const { camps, ordre, g1, demander, dormir, animer, complet, bonneDuree, vendus, r } = F,
     h = new Map(ordre.map((g) => [g, 24]));
   const monter = (gs, de, t) => {
     const depart = new Map(h);
@@ -55,9 +55,9 @@ async function podium(F) {
       }),
     );
   };
-  demander(g1[0].gagnant ? 'Le plus haut gagne' : 'Le plus haut finit 1er');
+  demander(bonneDuree ? 'Qui a la bonne durée ?' : complet ? 'Qui est le plus proche ?' : `Qui est le plus proche de ${nb(vendus)} ?`);
   await dormir(1.5);
-  if (!complet) demander(`Le plus proche de ${nb(vendus)} monte le plus haut`);
+  demander(bonneDuree ? 'La bonne durée monte le plus haut' : 'Le plus proche monte le plus haut');
   await monter(ordre, 7, 0.7);
   await dormir(0.35);
   // L'un prend de l'avance, l'autre le rattrape : une ou deux fois.

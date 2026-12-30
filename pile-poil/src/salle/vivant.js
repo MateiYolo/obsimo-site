@@ -173,9 +173,37 @@ const HUMEURS = {
     tous: [2.4, 4],
     elan: (v) => v.zieuter(v.hasard(2) ? 0.9 : -0.9, 0.25, 1),
   },
+  // Quatre caractères pour attendre côte à côte sans faire la même chose. `arrivee` remplace le salut.
+  nerveux: {
+    tape: 1,
+    mine: { open: 0, smile: -0.35, w: 0.75 },
+    tous: [0.9, 1.7],
+    arrivee: (v) => v.m.jump(0.3),
+    elan: (v) => v.varier([() => v.zieuter(0.9, 0.2, 0.5), () => v.zieuter(-0.9, 0.2, 0.5), () => v.agir('frisson'), () => v.voir(0.7)]),
+  },
+  assure: {
+    port: 0.06,
+    mine: { open: 0, smile: 0.9, w: 1.1 },
+    tous: [1.8, 3],
+    arrivee: (v) => v.poser(3, 1.3),
+    elan: (v) => v.varier([() => v.voir(1.4), () => v.m.jump(0.45), () => v.poser(3, 1.1)]),
+  },
+  inquiet: {
+    moral: 0.3,
+    mine: { open: 0.12, smile: -0.5, w: 0.7 },
+    tous: [2, 3.2],
+    arrivee: (v) => v.voir(1.2),
+    elan: (v) => v.varier([() => v.agir('gratte'), () => v.zieuter(0, 0.8, 1.2), () => v.agir('soupir')]),
+  },
+  curieux: {
+    mine: { open: 0, smile: 0.35, w: 0.9 },
+    tous: [1.5, 2.6],
+    arrivee: (v) => v.poser(1, 1.6),
+    elan: (v) => v.varier([() => v.agir('curieux'), () => v.voir(1.6), () => v.poser(1, 1)]),
+  },
 };
 
-export function creerMonstre(el, { monstre, palette = 0, humeur = 'calme' }, { surPret } = {}) {
+export function creerMonstre(el, { monstre, palette = 0, humeur = 'calme', voisin = { x: 0.9, y: 0 } }, { surPret } = {}) {
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches,
     toile = document.createElement('canvas'),
     { scene, cam } = studio(),
@@ -193,7 +221,8 @@ export function creerMonstre(el, { monstre, palette = 0, humeur = 'calme' }, { s
     taille = 0, // il pousse en arrivant
     tailleBut = 0,
     cadre = 0,
-    prochain = 1.2,
+    prochain = 0.9 + Math.random() * 0.9,
+    dernier = -1,
     poseFin = 0,
     regardFin = 0,
     tapes = [],
@@ -210,6 +239,13 @@ export function creerMonstre(el, { monstre, palette = 0, humeur = 'calme' }, { s
       v.m.act = { k, t: 0, d: { soupir: 2.4, curieux: 2, gratte: 1.5, frisson: 0.7 }[k], s: v.hasard(2) ? 1 : -1 };
       if (k === 'curieux') v.zieuter(v.m.act.s * 0.8, 0.1, 1.8);
     },
+    // un geste au hasard, jamais deux fois le même de suite
+    varier(gestes) {
+      const n = v.hasard(gestes.length - (dernier < 0 ? 0 : 1));
+      dernier = dernier >= 0 && n >= dernier ? n + 1 : n;
+      gestes[dernier]();
+    },
+    voir: (duree) => v.zieuter(voisin.x, voisin.y, duree),
     poser(p, duree) {
       v.m.mood = p;
       poseFin = duree;
@@ -281,12 +317,12 @@ export function creerMonstre(el, { monstre, palette = 0, humeur = 'calme' }, { s
   function incarner(neuf) {
     avecEncres(palette, () => {
       const vieux = v.m,
-        m = (v.m = new Monster(neuf, graine(neuf)));
+        m = (v.m = new Monster(neuf, graine(neuf) + v.hasard(1e5)));
       m.quiet = m.watched = true;
       m.calm = calme;
       creerOmbre();
       if (vieux) {
-        Object.assign(m, { look: vieux.look, lookTo: vieux.lookTo, moral: vieux.moral, port: vieux.port, t: vieux.t });
+        Object.assign(m, { look: vieux.look, lookTo: vieux.lookTo, moral: vieux.moral, port: vieux.port, t: vieux.t, phase: vieux.phase, allure: vieux.allure });
         if (vieux.s === m.s) {
           m.y = vieux.y;
           m.vy = vieux.vy;
@@ -313,7 +349,7 @@ export function creerMonstre(el, { monstre, palette = 0, humeur = 'calme' }, { s
     incarner(neuf);
     tailleBut = 1;
     // Il salue en arrivant. Un nouveau micro s'essaie tout de suite.
-    if (!calme && premier && humeur !== 'depite') v.poser(1, 1.6);
+    if (!calme && premier) HUMEURS[humeur].arrivee ? HUMEURS[humeur].arrivee(v) : humeur !== 'depite' && v.poser(1, 1.6);
     if (!calme && !premier && neuf.tete && neuf.tete !== ancien.tete) v.m.accS.y = 1.4; // le chapeau lui tombe dessus
     if (!calme && !premier && neuf.main && !ancien.main) v.poser(4, 2.6);
     else if (!poseFin) v.m.mood = v.repos;
@@ -403,7 +439,8 @@ export function creerMonstre(el, { monstre, palette = 0, humeur = 'calme' }, { s
     changer(neuf) {
       if (neuf.humeur && neuf.humeur !== humeur) {
         humeur = neuf.humeur;
-        prochain = 0.25;
+        prochain = 0.1 + Math.random() * 0.6;
+        dernier = -1;
       }
       const teinte = neuf.palette ?? palette;
       if (teinte === palette && !neuf.monstre) return Promise.resolve();
