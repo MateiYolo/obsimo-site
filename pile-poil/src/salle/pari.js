@@ -12,6 +12,18 @@ import { Confettis } from './tickets.js';
 const borner = (x, a, b) => Math.min(b, Math.max(a, x)),
   V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const PAS = [1, 5, 10, 50, 100, 500];
+// Beaucoup de concerts vendent 5 à 10 % de la jauge en une semaine : le curseur donne plus de place aux petits chiffres.
+// Un dixième de la salle est au tiers du rail, la moitié aux sept dixièmes. Le rail commence à la prévente, on ne peut
+// pas parier moins. Le billet, lui, montre la vraie part de la salle.
+const echelle = (mini, jauge) => ({
+  placeDe: (n) => Math.sqrt(borner((n - mini) / (jauge - mini || 1), 0, 1)),
+  billetsA: (place) => mini + (jauge - mini) * place * place,
+});
+// Un chiffre rond, pour les repères sous le rail.
+const enRond = (n) => {
+  const dix = 10 ** Math.floor(Math.log10(n));
+  return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10].map((x) => x * dix).reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a));
+};
 
 // Ce que la salle inspire, selon sa part remplie.
 const AMBIANCES = [
@@ -30,6 +42,8 @@ const AMBIANCES = [
 export function creerPari(el, { concert, moi, valeur }, { surChange, surValider, surScelle }) {
   const { jauge, gros } = concert,
     mini = Math.min(concert.prevente ?? 0, jauge), // déjà vendus : on ne peut pas parier moins
+    { placeDe, billetsA } = echelle(mini, jauge),
+    reperes = [...new Set([...[0.3, 0.62].map((x) => Math.round(enRond(billetsA(x)))), jauge])].filter((n) => n === jauge || (placeDe(n) > 0.2 && placeDe(n) < 0.78)),
     calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let pari = { montant: 0, complet: false, duree: null, ...valeur },
     choisi = !!valeur,
@@ -60,7 +74,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
         <div class="pp-regle">
           <button type="button" data-pas="-1" aria-label="Un billet de moins">−</button>
           <div class="pp-curseur" tabindex="0" role="slider" aria-label="Billets vendus" aria-valuemin="${mini}" aria-valuemax="${jauge}">
-            <div class="pp-rail"><i></i><b><svg viewBox="0 0 44 52" aria-hidden="true"><path d="M2 2h40v18a6 6 0 0 0 0 12v18H2V32a6 6 0 0 0 0-12z"/><path d="M17 20l-6 6 6 6M27 20l6 6-6 6"/></svg></b></div>
+            <div class="pp-rail"><i></i><b><svg viewBox="0 0 44 52" aria-hidden="true"><path d="M2 2h40v18a6 6 0 0 0 0 12v18H2V32a6 6 0 0 0 0-12z"/><path d="M17 20l-6 6 6 6M27 20l6 6-6 6"/></svg></b>${reperes.map((n) => `<span style="left:${(placeDe(n) * 100).toFixed(2)}%">${nb(n)}</span>`).join('')}</div>
           </div>
           <button type="button" data-pas="1" aria-label="Un billet de plus">+</button>
         </div>
@@ -87,7 +101,12 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     page = Math.max(1, Math.round(jauge / 20));
 
   /* ---------- Ce que dit l'interface ---------- */
-  const placerCurseur = (part) => curseur.style.setProperty('--v', part.toFixed(4));
+  const etiquettes = [...el.querySelectorAll('.pp-rail span')];
+  const placerCurseur = (n) => {
+    curseur.style.setProperty('--v', placeDe(n).toFixed(4));
+    // un repère à moitié caché par le curseur ne se lit pas
+    etiquettes.forEach((e, i) => e.classList.toggle('cache', Math.abs(placeDe(reperes[i]) - placeDe(n)) < 0.2));
+  };
   const montrer = () => {
     const part = pari.montant / jauge,
       mot = choisi ? AMBIANCES.find(([p]) => part <= p)[1] : 'Combien de billets, à ton avis ?';
@@ -98,7 +117,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     phrase.hidden = pari.complet;
     phrase.parentNode.hidden = scelle;
     $('.pp-regle').hidden = scelle;
-    if (demo === null) placerCurseur(part);
+    if (demo === null) placerCurseur(pari.montant);
     durees.hidden = scelle || !pari.complet;
     $('.pp-fait').hidden = !scelle;
     second.hidden = !scelle;
@@ -177,7 +196,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
       demo += dt;
       const u = (demo % 5) / 5;
       n = demo > 15.1 || calme ? 0 : jauge * 0.42 * Math.max(0, Math.sin(borner((u - 0.12) / 0.6, 0, 1) * Math.PI));
-      placerCurseur(n / jauge);
+      placerCurseur(n);
     }
     billet.avancer(dt, scelle ? 0 : n / jauge, calme);
     heros.moral = choisi && !scelle ? borner((pari.montant / jauge - 0.2) * 1.3, 0, 1) : 0;
@@ -224,28 +243,30 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
   };
 
   /* ---------- Les gestes ---------- */
-  // Le curseur : on l'attrape, ou on touche le rail pour l'y amener. Il avance par chiffres ronds, à la taille du doigt ;
+  // Le curseur : on l'attrape, ou on touche le rail pour l'y amener. Il avance par chiffres ronds, plus fins à gauche ;
   // − et + finissent au billet près.
   const rail = $('.pp-rail'),
-    rond = PAS.findLast((p) => p <= jauge / 120) ?? 1;
+    rondDe = (n) => PAS.findLast((p) => p <= n) ?? 1,
+    rond = rondDe(jauge / 120);
   let prise = null,
     droit;
   const pencher = (deg) => curseur.style.setProperty('--penche', `${deg.toFixed(1)}deg`);
   const tirer = (e) => {
     const r = rail.getBoundingClientRect(),
-      part = borner((e.clientX - prise.ecart - r.left) / r.width, 0, 1);
+      place = borner((e.clientX - prise.ecart - r.left) / r.width, 0, 1),
+      fin = rondDe(((jauge - mini) * place) / 60); // ce que valent deux pixels à cet endroit
     pencher(borner((e.clientX - prise.x) * 2.2, -16, 16));
     prise.x = e.clientX;
     clearTimeout(droit);
     droit = setTimeout(pencher, 90, 0);
     regarder(e);
-    choisir(part >= 1 ? jauge : Math.min(jauge, Math.round((part * jauge) / rond) * rond));
+    choisir(place >= 1 ? jauge : Math.min(jauge, Math.round(billetsA(place) / fin) * fin));
   };
   curseur.onpointerdown = (e) => {
     if (scelle || envoi) return;
     curseur.setPointerCapture(e.pointerId);
     const r = rail.getBoundingClientRect(),
-      ecart = e.clientX - (r.left + (demo === null ? pari.montant / jauge : 0) * r.width),
+      ecart = e.clientX - (r.left + (demo === null ? placeDe(pari.montant) : 0) * r.width),
       dessus = Math.abs(ecart) < 30;
     prise = { x: e.clientX, ecart: dessus ? ecart : 0 };
     if (!dessus) tirer(e);

@@ -50,7 +50,10 @@
 .pp-rail { position: relative; height: 14px; }
 .pp-rail::before { content: ''; position: absolute; inset: 0 -20px; background: color-mix(in srgb, var(--d) 16%, var(--p)); }
 .pp-rail i { position: absolute; inset: 0 auto 0 -20px; width: calc(var(--v) * 100% + 20px); background: var(--d); transition: width .2s cubic-bezier(.2, 1, .4, 1); }
-.pp-rail b { position: absolute; top: 50%; left: calc(var(--v) * 100%); width: 44px; height: 52px; margin: -26px 0 0 -22px; transition: left .2s cubic-bezier(.2, 1, .4, 1); }
+.pp-rail b { position: absolute; z-index: 1; top: 50%; left: calc(var(--v) * 100%); width: 44px; height: 52px; margin: -26px 0 0 -22px; transition: left .2s cubic-bezier(.2, 1, .4, 1); }
+.pp-rail span { position: absolute; top: 19px; transform: translateX(-50%); font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; pointer-events: none; transition: opacity .15s; }
+.pp-rail span.cache { opacity: 0; }
+.pp-rail span::before { content: ''; position: absolute; left: 50%; bottom: calc(100% + 1px); width: 2px; height: 4px; margin-left: -1px; background: currentColor; }
 .pp-rail svg { display: block; width: 100%; height: 100%; overflow: visible; transform: rotate(var(--penche)); transition: transform .22s cubic-bezier(.2, 1.8, .4, 1); }
 .pp-rail path { fill: var(--b); stroke: var(--d); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .pp-rail path + path { fill: none; }
