@@ -1,17 +1,35 @@
 // Les monstres hors de la salle 3D : une tête par joueur dans les listes, un monstre vivant là où il compte.
 // Le rendu vient de src/salle ; en attendant, ou sans WebGL, on garde un monstre dessiné.
 import { useEffect, useRef, useState } from 'react';
+import { garderPortrait, lirePortrait } from './album.js';
 import { FONDS, PALETTES } from './palettes.js';
+import { avancerRideau } from './rideau.js';
 import { ouvrirMonstre, portraits } from './salle/index.js';
 
 const urls = new Map(); // clé du monstre → adresse de son portrait, ou promesse
 
+// Ce que l'écran de chargement attend : les portraits demandés et les monstres vivants pas encore à l'écran.
+const enCours = new Set();
+const attendre = (p) => { enCours.add(p); p.finally(() => enCours.delete(p)); return p; };
+export async function monstresPrets() { while (enCours.size) await Promise.all(enCours); }
+
+let aDessiner = 0, dessines = 0;
+async function dessiner(cle, monstre, options) {
+  const garde = await lirePortrait(cle);
+  if (garde) return garde;
+  aDessiner++;
+  const url = await portraits([monstre], options).then((r) => r?.[0] ?? null, () => null);
+  dessines++;
+  avancerRideau(0.3 + (0.7 * dessines) / aDessiner, `On dessine les monstres : ${dessines} sur ${aDessiner}`);
+  if (url) garderPortrait(cle, url);
+  return url;
+}
+
 function portrait(monstre, palette, taille) {
-  const cle = `${palette}|${taille}|${['type', 'couleur', 'motif', 'yeux', 'bouche', 'pose', 'tete', 'visage', 'main'].map((k) => monstre[k]).join()}`;
+  const cle = `${palette}|${taille}|${devicePixelRatio}|${['type', 'couleur', 'motif', 'yeux', 'bouche', 'pose', 'tete', 'visage', 'main'].map((k) => monstre[k]).join()}`;
   if (!urls.has(cle)) {
     // chaque tête s'affiche dès qu'elle est prête, sans attendre les autres
-    const demande = portraits([monstre], { palette, taille }).then((r) => r?.[0] ?? null, () => null)
-      .then((url) => { urls.set(cle, url); return url; });
+    const demande = attendre(dessiner(cle, monstre, { palette, taille }).then((url) => { urls.set(cle, url); return url; }));
     urls.set(cle, demande);
   }
   return urls.get(cle);
@@ -38,8 +56,11 @@ export function Vivant({ monstre, palette = 0, humeur = 'calme', className = '' 
   const [pret, setPret] = useState(false);
   const depart = useRef({ monstre, palette, humeur });
   useEffect(() => {
-    module.current = ouvrirMonstre(el.current, depart.current, { surPret: () => setPret(true) });
-    return () => module.current?.detruire();
+    let arrive;
+    attendre(new Promise((ok) => { arrive = ok; }));
+    module.current = ouvrirMonstre(el.current, depart.current, { surPret: () => { arrive(); setPret(true); }, surPanne: arrive });
+    if (!module.current) arrive();
+    return () => { arrive(); module.current?.detruire(); };
   }, []);
   useEffect(() => { module.current?.changer({ monstre, palette, humeur }); }, [monstre, palette, humeur]);
   return <div className={`vivant ${className}`}>{!pret && <Tete monstre={monstre} palette={palette} fond="" />}<div ref={el} /></div>;

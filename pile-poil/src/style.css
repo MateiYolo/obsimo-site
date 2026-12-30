@@ -4,6 +4,8 @@
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; background: var(--bg); color: var(--d); font: 500 17px/1.4 'Figtree Variable', system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
 .app { min-height: 100svh; background: var(--bg); color: var(--d); transition: background .35s; }
+/* sous l'écran de chargement, les animations d'arrivée attendent qu'on les voie */
+.app.cachee, .app.cachee :is(*, ::before, ::after) { animation-play-state: paused !important; }
 .app.demo { --bandeau: 40px; }
 .app.a-onglets { padding-bottom: calc(68px + env(safe-area-inset-bottom)); --barre: calc(68px + env(safe-area-inset-bottom)); }
 button, input, select, textarea { font: inherit; color: inherit; }
