@@ -13,6 +13,8 @@
 .pp-rouleaux > .mille { margin-left: .22em; }
 .pp-rouleaux b { display: block; font-weight: 400; will-change: transform; }
 .pp-rouleaux i { display: grid; place-items: center; height: 1em; font-style: normal; }
+.pp-sous { transition: opacity .25s; }
+.pp-envol .pp-sous { opacity: 0; transition: none; }
 .secret .pp-rouleaux b { transform: translateY(-91.6667%) !important; transition: transform .7s cubic-bezier(.6, -.3, .2, 1.2); }
 .secret .pp-rouleaux > span:nth-child(2) b { transition-delay: .07s; }
 .secret .pp-rouleaux > span:nth-child(3) b { transition-delay: .14s; }

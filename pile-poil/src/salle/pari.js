@@ -190,6 +190,8 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     billet.rayons.visible = rayons > 0.02;
     heros.avancer(dt);
     confettis.avancer(dt);
+    // la ligne sous le chiffre laisse passer le talon
+    boite.classList.toggle('pp-envol', envol !== null && envol < 0.9);
     if (envol !== null) {
       // Le monstre sort une enveloppe, le talon du billet se détache et plonge dedans, elle se referme.
       envol += dt;

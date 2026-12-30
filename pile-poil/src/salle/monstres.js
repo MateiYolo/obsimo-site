@@ -310,6 +310,22 @@ export class Monster {
     this.anti = 0.16;
     this.pow = p;
   }
+  // Où et comment il tient une enveloppe : par les bords, sous les yeux même ouverte, à portée de bras.
+  get prise() {
+    if (this._prise) return this._prise;
+    const { s, m } = this,
+      bras = this.limb.find((x) => x.c.kind === 'arm').c,
+      epaule = bras.rest[0].y,
+      sousYeux = Math.min(s.mouth.y + 0.1, ...s.eyes.map(([, y, r]) => y - r)) - 0.04,
+      l = clamp((sousYeux - 0.08) / 1.1, 0.72, Math.min(1.15, bras.len * 1.35)),
+      h = l * 0.66,
+      y = Math.max(h / 2 + 0.06, Math.min(sousYeux - h * 1.16, epaule - 0.12));
+    // devant tout ce qu'elle recouvre, rabat levé compris
+    let z = 0;
+    for (let j = -3; j <= 7; j++) for (let i = -4; i <= 4; i++) z = Math.max(z, m.Z((i / 8) * l * Math.min(1, (7 - j) / 4), y + (j / 6) * h));
+    z += s.fur ? 0.2 : s.tent ? 0.36 : 0.1;
+    return (this._prise = { l, y, z, main: l / 2 + (s.arms.pince ? 0.24 : 0) });
+  }
   pointAt(p, out) {
     const w = spineW(p.y, this.s.L);
     out.set(0, 0, 0);
@@ -422,8 +438,9 @@ export class Monster {
         else if (p === 1) T.set(R.x + k * L * 0.5 + Math.sin(t * 6) * 0.16, R.y + L * 0.74, 0.2);
         else if (p === 2) T.set(R.x + k * L * 0.48, R.y + L * (-0.18 + 0.16 * up), 0.42);
         else if (p === TIENT) {
-          this.pointAt(A1.clone().set(k * 0.3, s.L[1] - 0.12, 0), T);
-          T.z = this.m.Z(0.25, s.L[1] - 0.12) + 0.2;
+          const { main, y, z } = this.prise;
+          this.pointAt(A1.set(k * main, y, 0), T);
+          T.z = z + 0.02;
         } else if (p === 3) T.set(R.x + k * L * 0.28 + Math.sin(beat) * 0.08, R.y + L * 0.86, 0.15);
         else {
           this.pointAt(A1.clone().set(s.mouth.x + 0.28, s.mouth.y - 0.42, 0), T);
