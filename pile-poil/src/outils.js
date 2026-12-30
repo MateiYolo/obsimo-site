@@ -33,8 +33,13 @@ export function bientot(d, ecrire = jour) {
   if (cible < t || memeJour(cible, t)) return 'aujourd’hui';
   return memeJour(cible, new Date(t.getTime() + 864e5)) ? 'demain' : ecrire(d);
 }
-export const heure = (d) => format({ hour: 'numeric', minute: '2-digit' })(d).replace(':', '\u00a0h ').replace('h 00', 'h');
-export const moment = (d) => `${jour(d)} à ${heure(d)}`;
+const heure = (d) => format({ hour: 'numeric', minute: '2-digit' })(d).replace(':', '\u00a0h ').replace('h 00', 'h');
+// Les paris ferment à minuit quand le jour de la mise en vente commence : on écrit « la veille au soir ».
+// Les concerts créés quand on choisissait encore une heure la gardent, et on l'écrit.
+export const finParis = (d) => {
+  const t = new Date(d);
+  return t.getHours() || t.getMinutes() ? `${jour(t)} à ${heure(t)}` : `${jour(t - 1)} au soir`;
+};
 
 const deuxChiffres = (n) => String(n).padStart(2, '0');
 export function rebours(d, t = Date.now()) {

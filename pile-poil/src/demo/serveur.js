@@ -54,9 +54,9 @@ passe('Velours Côtelé', 'Le Hangar', 'Nantes', 650, 9, 431);
   for (const j of [...autres.slice(2), moi]) parier(c2, j, 140);
   for (const j of [...autres.slice(0, 9), moi]) parier(c, j, 350);
 }
-const heureRonde = (d) => new Date(Math.ceil(d / H) * H);
+const minuit = (d) => new Date(new Date(d).setHours(24, 0, 0, 0)); // comme dans le formulaire
 const ouvert = (nom, salle, ville, jauge, dans, nb, plus) => {
-  const c = concert(nom, salle, ville, jauge, heureRonde(Date.now() + dans), plus);
+  const c = concert(nom, salle, ville, jauge, minuit(Date.now() + dans), plus);
   for (const j of autres.slice(0, nb)) parier(c, j, jauge * 0.45);
   return c;
 };

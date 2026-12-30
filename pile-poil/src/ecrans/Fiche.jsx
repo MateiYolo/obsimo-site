@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { dateReleve, jourParis, plusJours } from '../../server/regles.js';
 import { Champ, Erreur, Icone, useEnvoi } from '../commun.jsx';
-import { aller, api, dire, jour, jourCourt, lieu, moment, pluriel, vibrer } from '../outils.js';
+import { aller, api, dire, finParis, jour, jourCourt, lieu, pluriel, vibrer } from '../outils.js';
 import { Affiche } from './Accueil.jsx';
-import { Haut, Puces } from './Billetterie.jsx';
+import { Haut } from './Billetterie.jsx';
 
 const NUMERO = { artiste: 1, salle: 2, places: 2, vente: 3 };
-const HEURES = ['10:00', '11:00', '12:00', '18:00'];
+const MINUIT = '00:00'; // les paris ferment quand le jour de la mise en vente commence
 const ANNEES = { min: '2020-01-01', max: '2099-12-31' };
 // Au clavier, un champ date passe par des années comme 0002 : tant que l'année n'est pas crédible, il compte pour vide.
 const credible = (d) => (/^20\d\d-\d\d-\d\d$/.test(d) ? d : '');
@@ -53,10 +53,10 @@ export function Fiche({ c, modele, concerts, recharger }) {
   const [f, setF] = useState(() => {
     const de = c || modele;
     // une tournée part souvent en vente d'un coup : le double garde la mise en vente si elle est à venir
-    const [vente, heure] = c || modele?.etat === 'ouvert' ? local(de.cloture).split('T') : ['', '10:00'];
+    const [vente, heure] = c || modele?.etat === 'ouvert' ? local(de.cloture).split('T') : ['', MINUIT];
     return {
       artiste: de?.artiste ?? '', salle: c?.salle ?? '', ville: c?.ville ?? '', jauge: c?.jauge ?? '', date: c?.date ?? '',
-      vente, heure, gros: de?.gros ?? false, prevente: c?.prevente ?? '', releve: c?.releve ?? '',
+      vente, heure: c ? heure : MINUIT, gros: de?.gros ?? false, prevente: c?.prevente ?? '', releve: c?.releve ?? '',
     };
   });
   const poser = (neuf) => setF((x) => ({ ...x, ...neuf }));
@@ -66,7 +66,7 @@ export function Fiche({ c, modele, concerts, recharger }) {
   const propose = vente ? dateReleve(vente, f.gros) : '';
   const [releveLibre, setReleveLibre] = useState(!!c && c.releve !== propose);
   const releve = releveLibre ? credible(f.releve) : propose;
-  const cloture = vente && f.heure ? new Date(`${vente}T${f.heure}`) : null;
+  const cloture = vente ? new Date(`${vente}T${f.heure}`) : null;
 
   const pas = useEtapes(c ? 'fiche' : modele ? 'salle' : 'artiste');
   const { etape } = pas;
@@ -81,7 +81,7 @@ export function Fiche({ c, modele, concerts, recharger }) {
     artiste: () => !f.artiste.trim() && 'Il manque l’artiste.',
     salle: () => !f.salle.trim() && 'Il manque la salle.',
     places: () => !(Number(f.jauge) > 0) && 'Il manque la jauge.',
-    vente: () => (!vente ? 'Choisis un jour.' : !f.heure ? 'Choisis une heure.' : !c && cloture <= new Date() && 'Cette date est déjà passée. Choisis-en une plus tard, pour que l’équipe ait le temps de parier.'),
+    vente: () => (!vente ? 'Choisis un jour.' : !c && cloture <= new Date() && 'Choisis au plus tôt demain, pour que l’équipe ait le temps de parier.'),
     releve: () => !(releve > vente) && 'Choisis un jour après la mise en vente.',
   };
   const envoi = useEnvoi(async () => {
@@ -126,10 +126,9 @@ export function Fiche({ c, modele, concerts, recharger }) {
     ),
     vente: () => (
       <>
-        {question('En vente quand ?')}
-        <p className="fin-paris" role="status">{cloture && (c || cloture > new Date()) ? <span key={+cloture}>Fin des paris : <strong>{moment(cloture)}</strong></span> : 'L’équipe peut parier jusqu’à la mise en vente.'}</p>
-        <Calendrier valeur={vente} min={c ? '' : jourParis()} choisir={(d) => { vibrer(); poser({ vente: d }); if (releveLibre && !(credible(f.releve) > d)) setReleveLibre(false); }} />
-        <Heure valeur={f.heure} choisir={(heure) => poser({ heure })} />
+        {question('En vente quel jour ?')}
+        <p className="fin-paris" role="status">{cloture && (c || cloture > new Date()) ? <span key={+cloture}>Fin des paris : <strong>{finParis(cloture)}</strong></span> : 'L’équipe peut parier jusqu’à la veille au soir.'}</p>
+        <Calendrier valeur={vente} min={c ? '' : plusJours(jourParis(), 1)} choisir={(d) => { vibrer(); if (d !== vente) poser({ vente: d, heure: MINUIT }); if (releveLibre && !(credible(f.releve) > d)) setReleveLibre(false); }} />
         {suite}
       </>
     ),
@@ -151,7 +150,8 @@ export function Fiche({ c, modele, concerts, recharger }) {
           <Ligne nom="Jauge" valeur={f.jauge && pluriel(Number(f.jauge), 'place')} ouvrir={() => pas.corriger('places')} />
           <div className="frise">
             {!c && <div className="ligne"><span><small>Début des paris</small><strong>Dès que tu ouvres les paris</strong></span></div>}
-            <Ligne nom="Fin des paris, à la mise en vente" valeur={cloture && moment(cloture)} ouvrir={() => pas.corriger('vente')} />
+            {cloture && <div className="ligne"><span><small>Fin des paris</small><strong>{finParis(cloture)}</strong></span></div>}
+            <Ligne nom="Mise en vente" valeur={vente && jour(vente)} ouvrir={() => pas.corriger('vente')} />
             <Ligne nom="Tu rentres le nombre de billets vendus" valeur={releve && jour(releve)} ouvrir={() => pas.corriger('releve')} />
           </div>
           {f.prevente !== '' && <Ligne nom="Déjà vendus en prévente" valeur={pluriel(Number(f.prevente), 'billet')} ouvrir={() => pas.corriger('prevente')} />}
@@ -256,16 +256,6 @@ function Calendrier({ valeur, min, choisir }) {
   );
 }
 const jourMois = (d) => jourCourt(d).replace(/^\S+\s/, '');
-
-function Heure({ valeur, choisir }) {
-  const [autre, setAutre] = useState(!HEURES.includes(valeur));
-  return (
-    <div className="heure">
-      <Puces nom="À quelle heure ?" choix={[...HEURES.map((h) => [h, `${h.slice(0, 2)} h`]), ['autre', 'Autre']]} valeur={autre ? 'autre' : valeur} choisir={(h) => { setAutre(h === 'autre'); if (h !== 'autre') choisir(h); }} />
-      {autre && <Champ nom="Heure de mise en vente" type="time" required value={valeur} onChange={(e) => choisir(e.target.value)} />}
-    </div>
-  );
-}
 
 export function Annuler({ c, recharger, quitter, mot = 'Annuler ce pari' }) {
   const [sur, setSur] = useState(false);

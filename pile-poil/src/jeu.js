@@ -1,6 +1,6 @@
 // Ce que les écrans disent du jeu : quoi faire ensuite, comment nommer un écart, quoi envoyer à l'équipe.
 import { BONUS, erreur } from '../server/regles.js';
-import { enumerer, lienVers, moment, nb, nomSaison, ordinal } from './outils.js';
+import { enumerer, finParis, lienVers, nb, nomSaison, ordinal } from './outils.js';
 
 export { erreur };
 
@@ -37,11 +37,11 @@ export const deCombien = (ecart) => (ecart === 0 ? 'le chiffre exact' : `${nb(Ma
 
 /* ---------- Messages à partager ---------- */
 
-export const invitation = (c) => `🎟️ ${c.artiste}, ${c.salle} : combien de billets vendus ${c.gros ? 'au bout d’un jour' : 'au bout d’une semaine'} ? Parie avant ${moment(c.cloture)}.\n${lienVers(`/concert/${c.id}`)}`;
+export const invitation = (c) => `🎟️ ${c.artiste}, ${c.salle} : combien de billets vendus ${c.gros ? 'au bout d’un jour' : 'au bout d’une semaine'} ? Parie jusqu’au ${finParis(c.cloture)}.\n${lienVers(`/concert/${c.id}`)}`;
 export const annonce = (c) => `🥁 ${c.artiste}, ${c.salle} : le résultat est arrivé. Viens voir qui a gagné.\n${lienVers(`/concert/${c.id}`)}`;
 export const correction = (c) => `✏️ ${c.artiste}, ${c.salle} : le chiffre des ventes a été corrigé. Les points et le classement ont été recalculés, viens voir.\n${lienVers(`/concert/${c.id}`)}`;
 // Plusieurs concerts d'un coup : un seul message plutôt qu'une rafale dans le groupe.
-export const invitations = (liste) => `🎟️ ${liste.length} paris ouverts sur Pile Poil :\n${liste.map((c) => `• ${c.artiste}, ${c.salle} : avant ${moment(c.cloture)}`).join('\n')}\n${lienVers('/')}`;
+export const invitations = (liste) => `🎟️ ${liste.length} paris ouverts sur Pile Poil :\n${liste.map((c) => `• ${c.artiste}, ${c.salle} : jusqu’au ${finParis(c.cloture)}`).join('\n')}\n${lienVers('/')}`;
 export const annonces = (liste) => `🥁 ${liste.length} résultats sont arrivés : ${enumerer(liste.map((c) => `${c.artiste} (${c.ville || c.salle})`), 9)}. Viens voir qui a gagné.\n${lienVers('/')}`;
 export const palmares = ({ saison, lignes }) => `👑 ${nomSaison(saison)} terminé sur Pile Poil !\n${lignes.map((l) => `${['🥇', '🥈', '🥉'][l.rang - 1] ?? '🥉'} ${l.joueur.pseudo}, ${nb(l.moyenne)} points de moyenne`).join('\n')}\n${lienVers('/classement')}`;
 // Le score sans le chiffre vendu : les autres n'ont peut-être pas encore vu la révélation.
