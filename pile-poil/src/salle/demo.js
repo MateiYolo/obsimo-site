@@ -9,7 +9,7 @@ const montants = [380, 455, 300, 610, 415, 520, 250, 440, 700, 90, 405, 480, 340
 
 export function demo({ palette = 0, jauge = 900, vendus = 420, gros = false, complet = false, nb = 15 } = {}) {
   const concert = {
-    id: 'demo', artiste: 'Les Faux Départs', salle: 'La Grande Halle', ville: 'Lyon', date: '2027-04-17',
+    id: palette + 1, artiste: 'Les Faux Départs', salle: 'La Grande Halle', ville: 'Lyon', date: '2027-04-17',
     jauge, gros, prevente: null, palette, cloture: new Date(Date.now() + 864e5).toISOString(), releve: '2027-01-11',
   };
   const resultat = { vendus: complet ? jauge : vendus, complet, duree: complet ? '3h' : null };

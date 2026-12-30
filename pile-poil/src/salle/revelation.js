@@ -82,7 +82,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
     pluie = 0;
   el.innerHTML = `
     <div class="pp pp-reveal nuit">
-      <canvas aria-hidden="true"></canvas><p class="pp-attente">Les enveloppes arrivent…</p>
+      <canvas aria-hidden="true"></canvas><p class="pp-attente">Chargement…</p>
       <div class="pp-chiffre" style="visibility:hidden"><div><span class="pp-compteur"></span><span class="pp-sous">billets vendus</span></div></div>
       <div class="pp-tags" aria-hidden="true"></div>
       <div class="pp-entete"><p><b></b><span></span></p><button type="button">Passer</button></div>
@@ -191,8 +191,8 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       vue = decor.vues;
     // 1. Le noir : chacun entre avec son enveloppe.
     dire(
-      n > 1 ? `${n} enveloppes, un seul chiffre` : n ? 'Une enveloppe, un seul chiffre' : 'Personne n’a parié',
-      n ? '' : 'Mais il y a quand même un chiffre.',
+      n ? 'Combien de billets vendus ?' : 'Personne n’a parié',
+      n > 1 ? `${n} paris. Le plus proche gagne.` : n ? 'Un seul pari' : 'Voici quand même le nombre de billets vendus',
     );
     if (n) plateau.cadrer(vue.scene, 4);
     yield n ? 0.7 : 1.6;
@@ -206,7 +206,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
     // 2. Les masques tombent, du plus petit pari au plus grand.
     if (n) {
       nuit(false);
-      dire('On ouvre', 'Du plus frileux au plus optimiste');
+      dire('Voici les paris', 'Du plus petit au plus grand');
       plateau.cadrer(vue.salle, 2.2);
       yield 0.95;
       const rythme = borner(2.4 / n, 0.12, 0.6);
@@ -230,7 +230,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
           yield 2.8;
           nuit(false);
           plateau.eclairer(0, null);
-          dire('On ouvre', 'Du plus frileux au plus optimiste');
+          dire('Voici les paris', 'Du plus petit au plus grand');
         }
         yield rythme;
       }
@@ -241,7 +241,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       yield 0.8;
     }
     // 3. La salle se remplit. Le compteur ralentit, hésite une fois, puis va au bout.
-    dire('Et maintenant, le vrai chiffre');
+    dire('On compte les billets vendus');
     chiffre.style.visibility = '';
     chiffre.classList.add('tampon');
     nuit(true);
@@ -263,7 +263,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       yield vers(piege, 4.4, ralentir);
       dire('Ça s’arrête là ?');
       yield 1;
-      dire('Non, ça repart !');
+      dire('Non, ça continue !');
       yield vers(pFin, 2.6, (u) => 1 - (1 - u) ** 2.6);
     } else yield vers(pFin, 7, ralentir);
     // 4. Le gagnant.
@@ -281,8 +281,8 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
     if (!calme) plateau.secousse = 1.2;
     tickets.ola(V(0, 0, 0), 20);
     dire(
-      complet ? 'Complet !' : billets(vendus),
-      complet && duree ? NOM_DUREE[duree] : `vendu${vendus > 1 ? 's' : ''}. C’est officiel.`,
+      complet ? 'Complet !' : `${billets(vendus)} vendu${vendus > 1 ? 's' : ''}`,
+      complet && duree ? NOM_DUREE[duree] : 'C’est le vrai chiffre',
     );
     yield 1.4;
     const gagnants = acteurs.filter((a) => a.j.gagnant),
@@ -293,8 +293,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
         ecart = Math.abs(g.pari - vendus),
         plein = g.complet && complet,
         pile = !plein && pilePoil(ecart, vendus),
-        un = gagnants.length === 1,
-        distance = plein ? 'complet, avec la bonne durée' : ecart ? `à ${billets(ecart)} près` : 'au billet près';
+        un = gagnants.length === 1;
       acteurs.forEach((a) => {
         a.moral = a.j.gagnant ? 0 : 0.35;
       });
@@ -310,16 +309,8 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       fete = true;
       if (!calme) for (const a of gagnants) confettis.tirer(a.pos.clone().add(V(0, 1.2, -2.6)), { large: 5, force: 11 });
       dire(
-        pile
-          ? 'Pile poil !'
-          : un
-            ? `${g.pseudo}, le plus proche`
-            : gagnants.length === 2
-              ? `${noms(gagnants)}, à égalité`
-              : gagnants.length === n
-                ? 'Tout le monde à égalité !'
-                : `${gagnants.length} à égalité !`,
-        `${pile || gagnants.length > 2 ? `${noms(gagnants)}, ` : ''}${distance}. +${nb(g.points)}${un ? '' : ' chacun'}`,
+        `${pile ? 'Pile poil ! ' : ''}${gagnants.length === n && n > 2 ? 'Tout le monde' : noms(gagnants)} ${un || (gagnants.length === n && n > 2) ? 'gagne' : 'gagnent'}${pile ? '' : ' !'}`,
+        `Pari : ${plein ? 'complet, avec la bonne durée' : nb(g.pari)}. ${plein ? '' : ecart ? `À ${billets(ecart)} du vrai chiffre. ` : 'Exactement le bon chiffre. '}+${nb(g.points)} points${un ? '' : ' chacun'}`,
         true,
       );
       for (let i = 0; i < 3; i++) {
@@ -328,7 +319,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       }
       renvoyer(gagnants);
     } else if (n) {
-      dire('Personne n’avait la bonne durée', 'Le bonus reste dans l’enveloppe.');
+      dire('Personne n’avait la bonne durée', 'Personne ne prend le bonus');
       yield 2.4;
     }
     fete = false;
@@ -340,7 +331,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       const [p] = plantes,
         ecart = Math.abs(p.j.pari - vendus);
       montrerTags(plantes);
-      dire('Et la plantade du jour…');
+      dire('Et le pari le plus éloigné…');
       nuit(true);
       appeler(plantes);
       for (const a of plantes) a.moral = 0;
@@ -362,10 +353,10 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
         a.m.nextLook = 6;
       });
       dire(
-        plantes.length > 2 ? `${plantes.length} dans le décor` : noms(plantes),
+        `${noms(plantes)} ${plantes.length > 1 ? 'prennent' : 'prend'} le cône`,
         plantes.length > 1
-          ? `${plantes.length > 2 ? `${noms(plantes)}, ex æquo.` : 'Ex æquo dans le décor.'} Un cône chacun.`
-          : `${p.j.complet ? 'avait dit complet' : `avait dit ${nb(p.j.pari)}`}. ${ecart ? `À ${billets(ecart)} près, c’était ça.` : ''}`,
+          ? 'Les paris les plus éloignés du vrai chiffre.'
+          : `Pari : ${p.j.complet ? 'complet' : nb(p.j.pari)}.${ecart ? ` À ${billets(ecart)} du vrai chiffre.` : ''}`,
       );
       yield 2.8;
       renvoyer(plantes);
@@ -402,7 +393,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       );
       yield 2.8;
     } else {
-      dire(n ? 'La salle se vide' : billets(vendus));
+      dire(`${billets(vendus)} vendu${vendus > 1 ? 's' : ''}`);
       yield 1.4;
     }
     fin();

@@ -106,7 +106,9 @@ function Revele({ c, donnees, recharger }) {
     setShow(false);
     scrollTo(0, 0);
   };
-  if (show) return <Monte ouvrir={ouvrirRevelation} donnees={r} rappels={{ surFin: finir }} className="plein" />;
+  // sa place dans la suite des relevés choisit la mise en scène (src/salle/mises.js)
+  const tour = donnees.concerts.filter((x) => x.etat !== 'annule' && (x.releve < c.releve || (x.releve === c.releve && x.id < c.id))).length;
+  if (show) return <Monte ouvrir={ouvrirRevelation} donnees={{ ...r, tour }} rappels={{ surFin: finir }} className="plein" />;
   if (c.vu) return <Resultat c={c} r={r} erreur={erreur} donnees={donnees} revoir={() => setShow(true)} />;
   return (
     <section className="scene rideau">
