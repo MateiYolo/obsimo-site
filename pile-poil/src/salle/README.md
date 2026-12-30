@@ -7,7 +7,7 @@ Page d'essai sans serveur ni compte : `npm run dev`, puis `/pile-poil/demo/salle
 
 ```js
 ouvrirPari(el, { concert, moi, valeur }, { surChange(pari), surValider(pari), surScelle() })  → { detruire() }
-ouvrirRevelation(el, { concert, vendus, complet, duree, moiId, joueurs, rumeurs }, { surFin() }) → { detruire() }
+ouvrirRevelation(el, { concert, vendus, complet, duree, moiId, joueurs, rumeurs, tour }, { surFin() }) → { detruire() }
 ouvrirMonstre(el, { monstre, palette, humeur }, { surPret(), surPanne() }) → { changer({ monstre, palette, humeur }), detruire() } ou null
 portraits([monstre], { palette, taille }) → Promise de [url], ou de null
 ```
@@ -47,6 +47,7 @@ joueurs = [{                        // ceux qui ont parié, du meilleur au pire
   rangAvant, rangApres, moyenne,    // rangAvant null au premier pari du trimestre
 }]
 rumeurs = [{ joueurId, texte }]     // vide jusqu'à l'étape 4
+tour                                // place du concert dans la suite des relevés (0, 1, 2…) : choisit la révélation
 ```
 
 Cas à tenir : `joueurs` vide ou à un seul élément, personne en `plantade` quand tout le monde a le même score, et
@@ -73,13 +74,20 @@ le curseur (`billet.js`). Une seule grande forme, exprès : une salle qui se rem
 illisible. On règle le chiffre au curseur (chiffres ronds), avec − et + (au billet près), en touchant le billet ou au
 clavier. Le monstre du joueur ne quitte pas la scène. À la validation, le talon se détache et part dans l'enveloppe.
 
-**La révélation** : la salle vue depuis la scène. Les gradins montent face à nous, le soleil porte le chiffre, et la hauteur
+**La révélation** : il y en a quatre, qui tournent d'un concert à l'autre (`mises.js`), jamais deux fois la même de suite et
+la même pour toute l'équipe. Trois sont un compte à rebours : le nombre de billets vendus, une affiche par joueur du dernier
+au premier, puis les deux meilleurs face à face. Elles diffèrent par leur finale (`finales.js`) : `projecteur` (la lumière
+hésite), `podium` (une seule marche continue de monter), `paris` (les deux chiffres d'abord, les noms après). La quatrième
+est le théâtre. Règle : on doit tout comprendre sans calculer, donc pas d'écart en billets à l'écran pendant le compte à rebours.
+
+**Le théâtre** : la salle vue depuis la scène. Les gradins montent face à nous, le soleil porte le chiffre, et la hauteur
 est le nombre de billets. Les monstres sont réservés aux joueurs, le reste des places se remplit de tickets. Les places
 suivent l'ordre des paris sans être proportionnelles (`placer`), sinon des paris serrés seraient illisibles.
 
 - `index.js` : les fonctions du contrat, chargées à la demande
-- `pari.js`, `revelation.js` : les deux écrans ; la révélation est une partition, `scenario()`, à lire de haut en bas
-- `billet.js` : le décor du pari ; `decor.js` : celui de la révélation ; `plateau.js` : rendu, caméra, nuit, projecteurs, boucle
+- `pari.js` : l'écran de pari ; `revelation.js` : le théâtre, une partition, `scenario()`, à lire de haut en bas
+- `mises.js` : quelle révélation pour quel concert ; `rebours.js` : le compte à rebours ; `finales.js` : ses trois fins
+- `billet.js` : le décor du pari ; `decor.js` : celui du théâtre ; `plateau.js` : rendu, caméra, nuit, projecteurs, boucle
 - `tickets.js` : les tickets qui remplissent la salle et les confettis ; `acteurs.js` : le monstre d'un joueur et son enveloppe
 - `monstres.js`, `anatomie.js`, `pate.js` : les monstres, leur squelette mou et leur peau
 - `accessoires.js` : ce que les monstres portent, posé d'après la fiche de chaque forme

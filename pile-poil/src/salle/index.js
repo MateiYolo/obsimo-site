@@ -12,7 +12,7 @@ const differer = (charger) => (el, donnees, rappels) => {
 };
 
 export const ouvrirPari = differer(() => import('./pari.js').then((m) => m.creerPari));
-export const ouvrirRevelation = differer(() => import('./revelation.js').then((m) => m.creerRevelation));
+export const ouvrirRevelation = differer(() => import('./mises.js').then((m) => m.creerMise));
 
 let webgl;
 function aWebgl() {
