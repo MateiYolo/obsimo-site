@@ -21,6 +21,7 @@ dans le terminal.
 - `server/vues.js` : ce que chaque joueur a le droit de voir (partagé avec la démo)
 - `server/regles.js` : points, classement, trimestres, date du relevé
 - `server/accessoires.js` : les accessoires des monstres et comment on les gagne
+- `src/rideau.js` : l'écran de chargement (dessiné dans `index.html`) ; `src/album.js` : les portraits gardés d'une visite à l'autre
 - `src/salle/` : le pari et la révélation (contrat dans `src/salle/README.md`)
 - `src/palettes.js` : les 4 palettes d'encres, une par concert à tour de rôle
 

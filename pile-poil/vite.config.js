@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -23,7 +25,12 @@ const api = {
   },
 };
 
+// L'empreinte de tout ce qui change l'allure d'un monstre : les portraits gardés dans le navigateur s'y fient (src/album.js).
+const dessin = createHash('sha256');
+for (const f of ['package-lock.json', 'src/palettes.js', ...readdirSync('src/salle', { recursive: true }).filter((f) => /\.(js|bin)$/.test(f)).sort().map((f) => `src/salle/${f}`)]) dessin.update(readFileSync(f));
+
 export default defineConfig({
+  define: { __DESSIN__: JSON.stringify(dessin.digest('hex').slice(0, 12)) },
   plugins: [react(), api],
   // Même chemin en local, sur Vercel et sur www.obsimo.com/pile-poil : les fichiers sortent dans dist/pile-poil.
   base: '/pile-poil/',

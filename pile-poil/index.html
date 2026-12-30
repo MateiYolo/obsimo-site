@@ -8,13 +8,48 @@
     <title>Pile Poil</title>
     <meta property="og:title" content="Pile Poil" />
     <meta property="og:description" content="Combien de billets vendus ? Fais ton pari." />
+    <script>
+      // les données partent en même temps que le code, au lieu de l'attendre (src/outils.js les récupère)
+      if (!/^\/pile-poil\/demo/.test(location.pathname)) (window.accueilEnRoute = fetch('/pile-poil/api/accueil')).catch(() => {});
+    </script>
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="./node_modules/@fontsource/dela-gothic-one/files/dela-gothic-one-latin-400-normal.woff2" />
     <style>
+      /* L'écran de chargement (src/rideau.js). Il s'affiche avant tout le reste, et ne bouge que par transform et opacity :
+         il reste fluide pendant que les monstres se dessinent. */
       body { background: #ff5a43; }
-      .lever { position: absolute; left: 50%; top: 42svh; width: 120px; height: 120px; margin: -60px; border-radius: 50%; background: #ffc93c; }
+      #rideau { position: fixed; inset: 0; z-index: 30; display: grid; justify-items: center; align-content: center; gap: 18px; padding-bottom: 6svh; background: #ff5a43; color: #1d1e60; text-align: center; will-change: transform; }
+      #rideau.leve { transform: translateY(-101%); transition: transform .45s cubic-bezier(.6, 0, .3, 1); pointer-events: none; }
+      #rideau .rond { position: relative; width: 200px; height: 200px; border-radius: 50%; overflow: hidden; background: #ffc93c; }
+      #rideau .monstre { position: absolute; left: 30px; bottom: -8px; width: 140px; height: 140px; animation: rideau-monte .5s cubic-bezier(.2, 1.4, .4, 1) both, rideau-saute .9s .5s infinite alternate ease-in-out; transform-origin: bottom; }
+      #rideau svg { display: block; width: 100%; height: 100%; }
+      #rideau .oeil { position: absolute; left: 46px; top: 46px; width: 48px; height: 48px; border: 3px solid #1d1e60; border-radius: 50%; background: #fff6e8; }
+      #rideau .oeil i { position: absolute; left: 11px; top: 11px; width: 20px; height: 20px; border-radius: 50%; background: #1d1e60; animation: rideau-regarde 2.4s .5s infinite ease-in-out; }
+      #rideau strong { font: 400 40px/1 'Dela Gothic One', 'Arial Black', sans-serif; }
+      #rideau .barre { width: 200px; height: 12px; overflow: hidden; background: #fff6e8; }
+      #rideau .barre i { display: block; height: 100%; background: #1d1e60; transform: scaleX(.08); transform-origin: left; transition: transform .3s; }
+      #rideau p { margin: 0; min-height: 1.4em; font: 600 16px/1.4 'Figtree Variable', system-ui, sans-serif; }
+      @keyframes rideau-monte { from { transform: translateY(100%); } }
+      @keyframes rideau-saute { from { transform: scale(1.04, .95); } to { transform: scale(.97, 1.05); } }
+      @keyframes rideau-regarde { 0%, 15%, 100% { transform: none; } 25%, 45% { transform: translateX(-9px); } 58%, 82% { transform: translateX(9px); } }
+      @media (prefers-reduced-motion: reduce) {
+        #rideau, #rideau * { animation: none !important; }
+        #rideau.leve { transform: none; opacity: 0; transition: opacity .2s; }
+      }
     </style>
   </head>
   <body>
-    <div id="app"><i class="lever"></i></div>
+    <div id="rideau">
+      <div class="rond" aria-hidden="true">
+        <div class="monstre">
+          <svg viewBox="0 0 100 100"><path d="M16 100V52a34 34 0 0 1 68 0v48Z" fill="#ff9fc0" /><path d="M36 76h28q-2 15-14 15T36 76Z" fill="#1d1e60" /></svg>
+          <div class="oeil"><i></i></div>
+        </div>
+      </div>
+      <strong aria-hidden="true">Pile Poil</strong>
+      <div class="barre" aria-hidden="true"><i></i></div>
+      <p role="status">Chargement…</p>
+    </div>
+    <div id="app"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

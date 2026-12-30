@@ -1,12 +1,15 @@
 import { Component } from 'react';
 import { adresse } from './outils.js';
 import { encres } from './palettes.js';
+import { leverRideau } from './rideau.js';
 
 // Si un écran plante, on le dit et on propose de repartir, au lieu d'une page vide.
 export class Filet extends Component {
   state = { panne: false };
 
   static getDerivedStateFromError() { return { panne: true }; }
+
+  componentDidCatch() { leverRideau(); }
 
   render() {
     if (!this.state.panne) return this.props.children;

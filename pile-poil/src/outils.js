@@ -67,7 +67,9 @@ export async function api(chemin, corps) {
   if (DEMO) return (await import('./demo/serveur.js')).repondre(chemin, corps);
   let r;
   try {
-    r = await fetch(`${RACINE}/api/${chemin}`, corps && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+    const enRoute = chemin === 'accueil' && window.accueilEnRoute; // la première demande est partie d'index.html
+    if (enRoute) window.accueilEnRoute = null;
+    r = await (enRoute || fetch(`${RACINE}/api/${chemin}`, corps && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) }));
   } catch {
     throw new Error('Pas de réseau. Réessaie quand tu auras du réseau.');
   }

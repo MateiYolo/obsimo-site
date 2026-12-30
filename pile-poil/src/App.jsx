@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Bulle, Icone, Lien } from './commun.jsx';
-import { Tete } from './Tete.jsx';
+import { Tete, monstresPrets } from './Tete.jsx';
 import { Accueil } from './ecrans/Accueil.jsx';
 import { Billetterie, Chiffre, Equipe, Pret } from './ecrans/Billetterie.jsx';
 import { Classement } from './ecrans/Classement.jsx';
@@ -12,14 +12,17 @@ import { Atelier, Moi } from './ecrans/Moi.jsx';
 import { aFaire } from './jeu.js';
 import { DEMO, aller, api, dire, useChemin } from './outils.js';
 import { PALETTES, encres } from './palettes.js';
+import { avancerRideau, leverRideau, rideauLeve } from './rideau.js';
 
 const EssaiSalle = lazy(() => import('./demo/EssaiSalle.jsx').then((m) => ({ default: m.EssaiSalle })));
+const PATIENCE = 4000; // au-delà, on montre la page et les derniers monstres arrivent sous les yeux
 const PALETTE = { classement: 2, billetterie: 3, moi: 1 };
 
 export function App() {
   const chemin = useChemin();
   const [donnees, setDonnees] = useState(null); // null : pas encore chargé, false : pas connecté
   const [erreur, setErreur] = useState('');
+  const [charge, setCharge] = useState(rideauLeve);
   const essai = DEMO && chemin === '/salle';
   const recharger = useCallback(async () => {
     try {
@@ -47,6 +50,17 @@ export function App() {
     document.addEventListener('visibilitychange', retour);
     return () => document.removeEventListener('visibilitychange', retour);
   }, [chemin, essai, recharger]);
+
+  // L'écran de chargement reste jusqu'à ce que les monstres soient là : les dessiner fige la page.
+  useEffect(() => {
+    if (charge || (donnees === null && !erreur && !essai)) return;
+    let actif = true;
+    const lever = () => { if (actif) { leverRideau(); setCharge(true); } };
+    if (donnees) avancerRideau(0.3);
+    const t = setTimeout(lever, PATIENCE);
+    monstresPrets().then(lever);
+    return () => { actif = false; clearTimeout(t); };
+  }, [charge, donnees, erreur, essai]);
 
   const [, page, a, b] = chemin.split('/');
   const concert = donnees && donnees.concerts.find((c) => c.id === Number(page === 'concert' || a !== 'nouveau' ? a : b));
@@ -91,7 +105,7 @@ export function App() {
 
   const onglets = !gain && donnees && donnees.moi.pseudo && page !== 'concert' && !(page === 'moi' && a);
   return (
-    <div className={`app ${onglets ? 'a-onglets' : ''} ${DEMO ? 'demo' : ''}`} style={encres(palette)}>
+    <div className={`app ${onglets ? 'a-onglets' : ''} ${DEMO ? 'demo' : ''} ${charge ? '' : 'cachee'}`} inert={!charge} style={encres(palette)}>
       {DEMO && <Bandeau donnees={donnees} recharger={recharger} />}
       {onglets && <Onglets page={page} donnees={donnees} palette={palette} />}
       {donnees && erreur && <p className="hors-ligne" role="status">{erreur}</p>}
