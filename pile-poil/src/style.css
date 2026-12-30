@@ -403,8 +403,7 @@ details[open]:not(.membres details) > summary::after { rotate: 45deg; }
 .grille button:disabled { background: none; font-weight: 500; opacity: .4; cursor: default; }
 .grille .auj { box-shadow: inset 0 0 0 2px var(--d); }
 .grille [aria-pressed=true] { background: var(--d); color: var(--p); }
-.grille .pari { background: var(--b); }
-.heure { display: grid; gap: 12px; }
+.grille .pari, .grille .pari:disabled { background: var(--b); opacity: 1; }
 .fin-paris { background: var(--b); padding: 8px 12px; font-size: 16px; line-height: 1.3; margin-block: -6px; }
 .fin-paris span { display: block; animation: glisse .3s var(--rebond); }
 /* les trois moments d'un pari, reliés par un fil */
