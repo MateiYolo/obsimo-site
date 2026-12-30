@@ -11,13 +11,34 @@ const PI = Math.PI,
   boule = (r, a = 30, b = 20) => new THREE.SphereGeometry(r, a, b);
 
 // Les encres qui se détachent du corps et de la pastille derrière lui : la première est la bonne.
-const vives = (m) =>
-  ['b', 'a', 'bg', 'p', 'd']
+// Celle du motif ne vient qu'en dernier recours.
+const libres = (m, ordre) =>
+  ordre
     .filter((k) => k !== FONDS[m.cfg.couleur])
     .map((k) => ink[k])
-    .filter((c) => c !== m.c1);
+    .filter((c) => c !== m.c1)
+    .sort((x, y) => (x === m.c2) - (y === m.c2));
+const vives = (m) => libres(m, ['b', 'a', 'bg', 'p', 'd']);
 const sombre = (m) => (m.c1 === ink.d ? ink.p : ink.d);
-const claire = (m) => (m.c1 === ink.p ? ink.d : ink.p);
+const claire = (m) => libres(m, ['p', 'b', 'a', 'bg'])[0];
+
+// Jusqu'où un chapeau creux s'enfonce : le plus bas niveau où le crâne tient encore dedans. Sur une tête plate il reste
+// posé dessus, sur une tête pointue il descend, mais jamais de plus de `fond`.
+function enfoncer(s, x0, sommet, rayon, fond) {
+  const peau = field(s.body),
+    poil = s.fur ? 0.08 : 0,
+    demi = (y) =>
+      Math.max(
+        ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => {
+          let d = 0;
+          while (d < 1.2 && peau(x0 + a * d, y, b * d) < 0) d += 0.03;
+          return d + poil;
+        }),
+      );
+  let e = 0;
+  while (e < fond && demi(sommet - e - 0.02) < rayon) e += 0.02;
+  return e;
+}
 
 function etoile(r1, r2, trou) {
   const f = new THREE.Shape();
@@ -40,7 +61,7 @@ const TETE = {
       g,
     );
     h.scale.y = 0.95;
-    h.position.y = -0.24;
+    h.position.y = 0.05;
   },
   couronne(m, g) {
     const n = 6,
@@ -117,8 +138,8 @@ const TETE = {
     return tomber;
   },
   hautdeforme(m, g) {
-    m.mesh(lathe([[1.2, 0], [1.24, 0.06], [0.76, 0.1], [0.72, 0.6], [0.84, 1.5], [0.8, 1.56], [0, 1.56]], 48), sombre(m), g).position.y = -0.1;
-    m.mesh(new THREE.CylinderGeometry(0.765, 0.755, 0.28, 48, 1, true), m.c1 === ink.a ? ink.b : ink.a, g).position.y = 0.2;
+    m.mesh(lathe([[1.2, 0], [1.24, 0.06], [0.76, 0.1], [0.72, 0.6], [0.84, 1.5], [0.8, 1.56], [0, 1.56]], 48), sombre(m), g);
+    m.mesh(new THREE.CylinderGeometry(0.765, 0.755, 0.28, 48, 1, true), m.c1 === ink.a ? ink.b : ink.a, g).position.y = 0.3;
     g.rotation.z = -0.05;
   },
   fete(m, g) {
@@ -134,11 +155,11 @@ const TETE = {
     for (let i = 0; i < 6; i++) {
       const q = m.mesh(new THREE.SphereGeometry(0.92, 12, 16, (i / 6) * 2 * PI, PI / 3, 0, PI / 2), i % 2 ? c : d, g);
       q.scale.y = 0.72;
-      q.position.y = -0.1;
     }
     const visiere = m.mesh(boule(1), c, g);
-    visiere.scale.set(0.62, 0.07, 0.5);
-    visiere.position.set(0, -0.02, 0.95);
+    visiere.scale.set(0.72, 0.09, 0.62);
+    visiere.position.set(0, 0.06, 0.98);
+    visiere.rotation.x = 0.12;
     m.mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 14), sombre(m), g).position.y = 0.72;
     const pales = new THREE.Group();
     pales.position.y = 0.93;
@@ -164,16 +185,62 @@ const TETE = {
     g.rotation.set(-0.16, 0, 0.17);
   },
   oeuf(m, g) {
-    for (const [a, r, l] of [[0, 0.95, 0], [0.9, 0.5, 0.62], [2.3, 0.45, 0.7], [3.8, 0.5, 0.62], [5.2, 0.42, 0.75]]) {
-      const b = m.mesh(boule(1), claire(m), g);
-      b.scale.set(r, 0.17, r);
-      b.position.set(Math.sin(a) * l, l ? -0.03 : 0.02, Math.cos(a) * l);
+    // Un œuf est blanc : l'encre du papier. Sur du blanc, un liseré sombre le détache.
+    const lisere = m.c1 === ink.p || FONDS[m.cfg.couleur] === 'p';
+    for (const [a, r, l, y] of [[0, 1.02, 0, 0.08], [0.55, 0.52, 0.78, -0.02], [1.9, 0.5, 0.75, 0], [3.4, 0.55, 0.7, 0], [4.9, 0.55, 0.8, 0]]) {
+      const b = m.mesh(boule(1), ink.p, g);
+      b.scale.set(r, 0.2, r);
+      b.position.set(Math.sin(a) * l, y, Math.cos(a) * l);
+      if (!lisere) continue;
+      const o = m.mesh(boule(1), ink.d, g);
+      o.scale.set(r + 0.07, 0.16, r + 0.07);
+      o.position.set(Math.sin(a) * l, y - 0.11, Math.cos(a) * l);
     }
-    const jaune = m.mesh(boule(0.42), [ink.b, ink.a].find((c) => c !== m.c1), g);
-    jaune.scale.y = 0.7;
-    jaune.position.y = 0.2;
-    g.rotation.x = 0.22;
+    // une coulure sur le front
+    const goutte = m.mesh(boule(1), ink.p, g);
+    goutte.scale.set(0.3, 0.42, 0.17);
+    goutte.position.set(-0.42, -0.2, 0.98);
+    const jaune = m.mesh(boule(0.52), [ink.b, ink.a].find((c) => c !== m.c1), g);
+    jaune.scale.y = 0.78;
+    jaune.position.set(0.05, 0.26, 0.12);
+    g.rotation.x = 0.3;
+    g.position.y = 0.11;
   },
+  // ——— Ce qui tombe sur le plus loin, avec le cône (GAGES dans server/accessoires.js) ———
+  seau(m, g) {
+    const c = vives(m)[0],
+      H = 1.45;
+    m.mesh(lathe([[0.96, 0], [1.06, 0], [1.08, 0.08], [1.06, 0.16], [0.98, 0.18], [0.76, H - 0.06], [0.7, H], [0, H]], 48, 2), c, g);
+    m.mesh(new THREE.CylinderGeometry(0.85, 0.925, 0.36, 48, 1, true), c === ink.p ? sombre(m) : ink.p, g).position.y = 0.68;
+    // l'anse, retombée devant
+    const anse = m.mesh(new THREE.TorusGeometry(1.08, 0.055, 12, 48, PI), sombre(m), g);
+    anse.position.y = 0.14;
+    anse.rotation.x = PI / 2 + 0.22;
+    for (const q of [-1, 1]) m.mesh(boule(0.12, 16, 12), sombre(m), g).position.set(q * 1.06, 0.14, 0);
+    g.rotation.set(0.05, 0, -0.14);
+  },
+  casserole(m, g) {
+    const c = vives(m)[0];
+    m.mesh(lathe([[0.96, 0], [1.08, 0], [1.1, 0.06], [1.08, 0.12], [0.98, 0.14], [0.96, 0.8], [0.86, 0.92], [0, 0.94]], 48, 2), c, g);
+    const manche = new THREE.Group();
+    manche.position.set(0.9, 0.6, 0);
+    manche.rotation.z = 0.12;
+    g.add(manche);
+    m.mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.5, 14).rotateZ(PI / 2), c, manche).position.x = 0.2;
+    m.mesh(new THREE.CapsuleGeometry(0.15, 0.8, 8, 20).rotateZ(PI / 2), sombre(m), manche).position.x = 0.85;
+    g.rotation.set(0.08, -0.35, 0.1);
+  },
+  ventouse(m, g) {
+    m.mesh(lathe([[0.84, 0], [0.92, 0.02], [0.92, 0.1], [0.84, 0.3], [0.62, 0.52], [0.3, 0.66], [0.2, 0.86], [0, 0.88]], 48, 3), vives(m)[0], g);
+    m.mesh(new THREE.CapsuleGeometry(0.17, 1.3, 8, 20), sombre(m), g).position.y = 1.5;
+    g.rotation.set(0.05, 0, 0.16);
+  },
+};
+
+// Les chapeaux creux : [rayon intérieur, profondeur maximale], à la même échelle que leur dessin.
+const CREUX = {
+  bob: [0.95, 0.6], couronne: [0.8, 0.4], hautdeforme: [0.78, 0.5], fete: [0.7, 0.35], helice: [0.92, 0.45], mage: [0.8, 0.5],
+  cone: [0.7, 0.25], canard: [0.5, 0.15], seau: [0.95, 0.7], casserole: [0.95, 0.5], ventouse: [0.84, 0.3], oeuf: [0.35, 0.3],
 };
 
 // Le casque suit les oreilles, pas le sommet du crâne.
@@ -185,13 +252,18 @@ function casque(m, g) {
   let x = 2;
   for (let i = 0; i < 40; i++) x -= peau(x, y, 0) * 0.9;
   const l = x + (s.fur ? 0.16 : 0),
-    arceau = m.mesh(new THREE.TorusGeometry(1, 0.065, 14, 60, PI), sombre(m), g);
-  arceau.position.set(0, y, -0.04);
-  arceau.scale.set(l * 1.06, (s.stalks ? 1.62 : s.mouth.big ? 2.05 : s.top) - y + 0.06 + poil, 1.2);
+    arceau = m.mesh(new THREE.TorusGeometry(1, 0.085, 14, 60, PI), sombre(m), g);
+  // L'arceau passe au-dessus du crâne, coins compris : on le monte tant qu'il rentre dedans.
+  const z = s.hatZ ?? -0.04,
+    dedans = (h) => [0.35, 0.42, 0.5, 0.58, 0.65].some((a) => peau(Math.cos(a * PI) * l * 1.06, y + Math.sin(a * PI) * h, z) < 0.05);
+  let h = (s.stalks ? 1.62 : s.mouth.big ? 2.05 : s.top) - y + 0.06 + poil;
+  for (let i = 0; i < 9 && dedans(h); i++) h += 0.04;
+  arceau.position.set(0, y, z);
+  arceau.scale.set(l * 1.06, h, 1.2);
   for (const q of [-1, 1]) {
     const o = m.mesh(boule(1), vives(m)[0], g);
-    o.position.set(q * (l + 0.07), y, -0.04);
-    o.scale.set(0.15, 0.27, 0.27);
+    o.position.set(q * (l + 0.08), y, 0.06);
+    o.scale.set(0.2, 0.34, 0.34);
   }
 }
 
@@ -221,12 +293,12 @@ const VISAGE = {
   },
   clown(m) {
     const p = nez(m),
-      r = m.s.mouth.big ? 0.17 : 0.135;
-    m.mesh(boule(r), [ink.a, ink.b].find((c) => c !== m.c1)).position.set(p.x, p.y, p.z + r * 0.55);
+      r = m.s.mouth.big ? 0.2 : 0.165;
+    m.mesh(boule(r), [ink.a, ink.b, ink.bg].find((c) => c !== m.c1 && c !== m.c2)).position.set(p.x, p.y, p.z + r * 0.55);
   },
   moustache(m) {
     const M = m.s.mouth,
-      l = M.big ? 0.42 : 0.3,
+      l = M.big ? 0.46 : 0.36,
       y = M.big ? nez(m).y : M.y + 0.1;
     for (const q of [-1, 1]) {
       const courbe = new THREE.CatmullRomCurve3(
@@ -235,7 +307,7 @@ const VISAGE = {
             return V(x, y + b * l, m.Zc(x, y) + 0.05);
           }),
         ),
-        G = new THREE.TubeGeometry(courbe, 30, 0.075, 12),
+        G = new THREE.TubeGeometry(courbe, 30, 0.09, 12),
         P = G.attributes.position;
       // elle s'affine vers la pointe
       for (let i = 0; i < P.count; i++) {
@@ -261,15 +333,19 @@ export function coiffer(m, id) {
   if (id === 'casque') casque(m, g);
   else {
     g.add(dedans);
-    dedans.scale.setScalar(Math.min(0.56, Math.max(0.36, s.hat)));
-    g.position.set(tige ? tige.c.rest.at(-1).x : (s.hatX ?? 0), (s.hatY ?? s.top) - 0.02, 0);
+    const k = Math.min(0.58, Math.max(tige ? 0.36 : 0.44, s.hat)),
+      x = tige ? tige.c.rest.at(-1).x : (s.hatX ?? 0),
+      y = s.hatY ?? s.top,
+      [rayon, fond] = CREUX[id] ?? [0, 0];
+    dedans.scale.setScalar(k);
+    g.position.set(x, y - (tige || !fond ? 0 : enfoncer(s, x, y, rayon * k, fond * k)) - 0.02, s.hatZ ?? 0);
     anime = TETE[id](m, dedans);
   }
   g.traverse((o) => (o.castShadow = o.isMesh));
   g.updateMatrixWorld(true);
   const { x: large, y: haut } = new THREE.Box3().setFromObject(g).max;
   (tige && id !== 'casque' ? tige.g : m.head).add(g);
-  return { g, y: g.position.y, haut, large: id === 'casque' ? 2 * large : 0, anime, libre: id !== 'casque' };
+  return { g, y: g.position.y, haut, large: id === 'casque' || id === 'casserole' ? 2.2 * large : 0, anime, libre: id !== 'casque' };
 }
 
 export const grimer = (m, id) => VISAGE[id]?.(m);

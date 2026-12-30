@@ -1,28 +1,36 @@
 // Les accessoires des monstres et comment on les gagne. Partagé par le serveur, la démo et l'interface.
 // Comme les points, tout se recalcule à partir des paris : seuls les accessoires déjà fêtés sont notés en base
 // (pilepoil.gains), pour que personne n'en perde un si un chiffre est corrigé.
-import { classer, dernierJourCorrection, erreur, trimestre } from './regles.js';
+import { classer, dernierJourCorrection, erreur, MIN_PARIS, trimestre } from './regles.js';
+
+// Ce qui tombe sur la tête du pari le plus loin : ça tourne d'un concert à l'autre, et toute l'équipe voit le même.
+export const GAGES = ['cone', 'seau', 'casserole', 'ventouse'];
+export const gage = (concert) => GAGES[concert % GAGES.length];
+const LOIN = 'Être le plus loin, selon le concert';
 
 // place : ce qu'il occupe sur le monstre (une chose par place). but : un compte à atteindre, montré dans la garde-robe.
 // pronom : « le porter », sauf mention contraire.
 export const ACCESSOIRES = [
-  { id: 'lunettes', nom: 'Lunettes', place: 'visage', annonce: 'À toi les lunettes', regle: 'Première révélation', but: 1, pronom: 'les' },
-  { id: 'bob', nom: 'Bob', place: 'tete', annonce: 'À toi le bob', regle: '5 paris', but: 5 },
-  { id: 'casque', nom: 'Casque', place: 'tete', annonce: 'À toi le casque', regle: '8 paris d’affilée', but: 8 },
-  { id: 'helice', nom: 'Hélice', place: 'tete', annonce: 'À toi la casquette à hélice', regle: '20 paris', but: 20, pronom: 'la' },
-  { id: 'hautdeforme', nom: 'Haut-de-forme', place: 'tete', annonce: 'À toi le haut-de-forme', regle: 'Être le plus proche' },
-  { id: 'etoiles', nom: 'Lunettes étoiles', place: 'visage', annonce: 'À toi les lunettes étoiles', regle: 'Être 3 fois le plus proche', but: 3, pronom: 'les' },
-  { id: 'aureole', nom: 'Auréole', place: 'tete', annonce: 'À toi l’auréole', regle: 'Tomber à 2 % près', pronom: 'la' },
-  { id: 'fete', nom: 'Chapeau de fête', place: 'tete', annonce: 'À toi le chapeau de fête', regle: 'Annoncer un complet' },
-  { id: 'micro', nom: 'Micro', place: 'main', annonce: 'À toi le micro', regle: 'Gagner 4 places d’un coup' },
+  { id: 'lunettes', nom: 'Lunettes', place: 'visage', annonce: 'À toi les lunettes', regle: '3 paris', but: 3, pronom: 'les' },
+  { id: 'bob', nom: 'Bob', place: 'tete', annonce: 'À toi le bob', regle: '10 paris', but: 10 },
+  { id: 'casque', nom: 'Casque', place: 'tete', annonce: 'À toi le casque', regle: '12 paris d’affilée', but: 12 },
+  { id: 'helice', nom: 'Hélice', place: 'tete', annonce: 'À toi la casquette à hélice', regle: '30 paris', but: 30, pronom: 'la' },
+  { id: 'hautdeforme', nom: 'Haut-de-forme', place: 'tete', annonce: 'À toi le haut-de-forme', regle: 'Être le plus proche sur un concert' },
+  { id: 'etoiles', nom: 'Lunettes étoiles', place: 'visage', annonce: 'À toi les lunettes étoiles', regle: 'Être 5 fois le plus proche', but: 5, pronom: 'les' },
+  { id: 'aureole', nom: 'Auréole', place: 'tete', annonce: 'À toi l’auréole', regle: 'Être à 1 % près du vrai chiffre', pronom: 'la' },
+  { id: 'fete', nom: 'Chapeau de fête', place: 'tete', annonce: 'À toi le chapeau de fête', regle: 'Parier « complet » avec la bonne durée' },
+  { id: 'micro', nom: 'Micro', place: 'main', annonce: 'À toi le micro', regle: 'Gagner 4 places d’un coup au classement, après 5 paris dans le trimestre' },
   { id: 'couronne', nom: 'Couronne', place: 'tete', annonce: 'À toi la couronne', regle: 'Être 1er du trimestre', pronom: 'la' },
-  { id: 'cone', nom: 'Cône', place: 'tete', annonce: 'À toi le cône', regle: 'La plantade d’un concert' },
-  { id: 'nuage', nom: 'Nuage', place: 'tete', annonce: 'À toi le nuage de pluie', regle: '3 plantades', but: 3 },
+  { id: 'cone', nom: 'Cône', place: 'tete', annonce: 'À toi le cône', regle: LOIN },
+  { id: 'seau', nom: 'Seau', place: 'tete', annonce: 'À toi le seau', regle: LOIN },
+  { id: 'casserole', nom: 'Casserole', place: 'tete', annonce: 'À toi la casserole', regle: LOIN, pronom: 'la' },
+  { id: 'ventouse', nom: 'Ventouse', place: 'tete', annonce: 'À toi la ventouse', regle: LOIN, pronom: 'la' },
+  { id: 'nuage', nom: 'Nuage', place: 'tete', annonce: 'À toi le nuage de pluie', regle: 'Être 5 fois le plus loin', but: 5 },
   { id: 'canard', nom: 'Canard', place: 'tete', annonce: 'À toi le canard', regle: 'Dernier du trimestre' },
-  { id: 'oeuf', nom: 'Œuf au plat', place: 'tete', annonce: 'À toi l’œuf au plat', regle: 'Un pari dans les choux', secret: true },
-  { id: 'mage', nom: 'Chapeau de mage', place: 'tete', annonce: 'À toi le chapeau de mage', regle: 'Gagner à contre-courant', secret: true },
-  { id: 'moustache', nom: 'Moustache', place: 'visage', annonce: 'À toi la moustache', regle: 'Même chiffre qu’un collègue', secret: true, pronom: 'la' },
-  { id: 'clown', nom: 'Nez de clown', place: 'visage', annonce: 'À toi le nez de clown', regle: '3 paris trop hauts d’affilée', secret: true },
+  { id: 'oeuf', nom: 'Œuf au plat', place: 'tete', annonce: 'À toi l’œuf au plat', regle: 'Parier plus du double du vrai chiffre', secret: true },
+  { id: 'mage', nom: 'Chapeau de mage', place: 'tete', annonce: 'À toi le chapeau de mage', regle: 'Gagner avec un pari très différent des autres', secret: true },
+  { id: 'moustache', nom: 'Moustache', place: 'visage', annonce: 'À toi la moustache', regle: 'Même chiffre que 3 collègues', secret: true, pronom: 'la' },
+  { id: 'clown', nom: 'Nez de clown', place: 'visage', annonce: 'À toi le nez de clown', regle: '4 paris trop hauts d’affilée', secret: true },
 ];
 export const PLACES = ['tete', 'visage', 'main'];
 export const accessoire = (id) => ACCESSOIRES.find((a) => a.id === id);
@@ -40,6 +48,8 @@ export function palmares(joueurs, finis, aujourdhui) {
   for (const c of finis) {
     const s = saisons.get(c.saison) ?? { concerts: [], lignes: [] };
     const avant = new Map(s.lignes.map((l) => [l.joueur, l.rang]));
+    // en début de trimestre, tout le monde saute de place en place : ça ne compte pas encore
+    const lances = new Set(s.lignes.filter((l) => l.paris >= MIN_PARIS).map((l) => l.joueur));
     s.concerts.push(c);
     s.lignes = classer(joueurs, s.concerts);
     s.dernier = c.id;
@@ -63,21 +73,21 @@ export function palmares(joueurs, finis, aujourdhui) {
       if (n.gagnant) p.gagnes++;
       if (n.plantade) p.plantades++;
 
-      gagner('lunettes');
-      gagner('bob', p.paris >= 5);
-      gagner('casque', p.serie >= 8);
-      gagner('helice', p.paris >= 20);
+      gagner('lunettes', p.paris >= 3);
+      gagner('bob', p.paris >= 10);
+      gagner('casque', p.serie >= 12);
+      gagner('helice', p.paris >= 30);
       gagner('hautdeforme', n.gagnant);
-      gagner('etoiles', p.gagnes >= 3);
-      gagner('aureole', !bienVu && Math.abs(e) <= 0.02);
-      gagner('fete', bienVu);
-      gagner('micro', avant.get(j.id) - rangs.get(j.id) >= 4);
-      gagner('cone', n.plantade);
-      gagner('nuage', p.plantades >= 3);
-      gagner('oeuf', Math.abs(e) > 0.7);
+      gagner('etoiles', p.gagnes >= 5);
+      gagner('aureole', !bienVu && Math.abs(e) <= 0.01);
+      gagner('fete', bienVu && n.gagnant);
+      gagner('micro', lances.has(j.id) && avant.get(j.id) - rangs.get(j.id) >= 4);
+      gagner(gage(c.id), n.plantade);
+      gagner('nuage', p.plantades >= 5);
+      gagner('oeuf', e > 1);
       gagner('mage', n.gagnant && !bienVu && c.notes.length > 2 && Math.abs(n.montant / moyenne - 1) > 0.3);
-      gagner('moustache', !n.complet && c.notes.some((x) => x !== n && !x.complet && x.montant === n.montant));
-      gagner('clown', p.hauts >= 3);
+      gagner('moustache', !n.complet && c.notes.filter((x) => x !== n && !x.complet && x.montant === n.montant).length >= 3);
+      gagner('clown', p.hauts >= 4);
     }
   }
 

@@ -239,6 +239,7 @@ const FICHES = [
     L: [0.4, 0.6, 0.75],
     top: 1.46,
     haut: 2.7,
+    hatZ: 0.2, // devant les oreilles
     eyes: [
       [-0.24, 1.12, 0.21],
       [0.25, 1.1, 0.19],

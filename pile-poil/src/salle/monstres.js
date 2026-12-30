@@ -285,13 +285,13 @@ export class Monster {
     if (cfg.visage) grimer(this, cfg.visage);
     if (cfg.main === 'micro') this.mic = tenirMicro(this);
   }
-  // L'accessoire de la honte : un cône de chantier, qui remplace le chapeau s'il y en a un.
-  punir() {
+  // Ce qui tombe sur le plus loin (`gage`), à la place de son chapeau s'il en a un.
+  punir(id) {
     if (this.chapeau) this.chapeau.g.visible = false;
     this.chapeau = null;
-    const { g, y, haut } = coiffer(this, 'cone');
+    const { g, y, haut } = coiffer(this, id);
     g.userData = { y, haut };
-    return (this.cone = g);
+    return (this.gage = g);
   }
   poke(x = 0) {
     this.body.vst = (this.body.vst ?? 0) - 2.6;

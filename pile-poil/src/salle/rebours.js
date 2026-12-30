@@ -1,6 +1,7 @@
 // La révélation : le chiffre d'abord, puis les joueurs du dernier au premier, une affiche chacun. Les deux meilleurs
 // finissent face à face, et une finale les départage (finales.js).
 // `scenario` se lit de haut en bas ; chaque `await dormir(s)` dit combien de temps on laisse regarder.
+import { gage } from '../../server/accessoires.js';
 import { pilePoil } from '../jeu.js';
 import { enumerer, nb, NOM_DUREE, ordinal, pluriel } from '../outils.js';
 import { FONDS } from '../palettes.js';
@@ -15,7 +16,15 @@ const borner = (x, a, b) => Math.min(b, Math.max(a, x)),
   rangF = (k) => (k === 1 ? '1re' : `${k}e`);
 // Les encres du corps de chaque couleur de monstre (`pairs` dans monstres.js).
 const CORPS = [['a', 'd'], ['b', 'd'], ['p', 'bg'], ['d', 'a'], ['bg', 'p'], ['b', 'a']];
-const CONE = '<svg class="rb-cone" viewBox="0 0 100 110" aria-hidden="true"><path d="M8 92h84v14H8z" fill="var(--a)"/><path d="M41 6h18l24 86H17z" fill="var(--a)"/><path d="M34 32h32l7 24H27z" fill="var(--p)"/><path d="M8 92h84v14H8zM41 6h18l24 86H17zM34 32h32l7 24H27z" fill="none" stroke="var(--d)" stroke-width="4" stroke-linejoin="round"/></svg>';
+// Ce qui tombe sur le plus loin, en dessin plat : des formes remplies, puis le même tracé au trait. [encre, tracé],
+// x : la première encre qui se voit sur l'affiche.
+const OBJETS = {
+  cone: [['x', 'M8 92h84v14H8zM41 6h18l24 86H17z'], ['p', 'M34 32h32l7 24H27z']],
+  seau: [['x', 'M26 22h48l10 74H16z'], ['p', 'M23 46h54l3 20H20z'], ['x', 'M10 94h80v12H10z']],
+  casserole: [['d', 'M84 56h50v11H84z'], ['x', 'M16 44h68v52H16z'], ['x', 'M10 94h80v12H10z']],
+  ventouse: [['p', 'M44 4h12v64H44z'], ['x', 'M42 62h16c2 14 30 12 32 44H10c2-32 30-30 32-44z']],
+};
+const dessinGage = (id, encre) => `<svg class="rb-gage" viewBox="0 0 100 110" aria-hidden="true" stroke="var(--d)" stroke-width="4" stroke-linejoin="round">${OBJETS[id].map(([e, d]) => `<path d="${d}" fill="var(--${e === 'x' ? encre : e})"/>`).join('')}</svg>`;
 
 export function creerRebours(el, { concert, vendus, complet, duree, moiId, joueurs, finale: nomFinale = 'projecteur' }, { surFin }) {
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -118,9 +127,11 @@ export function creerRebours(el, { concert, vendus, complet, duree, moiId, joueu
   const libres = (j) => ['b', 'a', 'p', 'bg'].filter((e) => !CORPS[j.monstre.couleur].includes(e));
 
   // Les portraits se préparent un par un, dans l'ordre où ils passeront.
+  // Le plus loin laisse son chapeau : un autre objet va lui tomber dessus.
+  const sansChapeau = (g) => g[0].plantade && groupes.length > 2;
   const photos = new Map();
   for (const g of [...groupes].reverse())
-    for (const j of g) photos.set(j, portraits([j.monstre], { palette, taille: 300 }).then((r) => r?.[0], () => null));
+    for (const j of g) photos.set(j, portraits([sansChapeau(g) ? { ...j.monstre, tete: null } : j.monstre], { palette, taille: 300 }).then((r) => r?.[0], () => null));
   const image = (j, url) => (url ? `<img src="${url}" alt="" draggable="false">` : '');
 
   const ecart = (j) => Math.abs(j.pari - vendus);
@@ -148,7 +159,7 @@ export function creerRebours(el, { concert, vendus, complet, duree, moiId, joueu
     penche = -penche;
     a.style.rotate = `${penche * (1 + (k % 3) * 0.7)}deg`;
     a.innerHTML = `<b class="rb-rang">${k}<sup>${k === 1 ? 'er' : 'e'}</sup></b>${aMoi(g) ? '<em>Toi</em>' : ''}
-      <div class="rb-tetes n${Math.min(3, g.length)}">${g.slice(0, 3).map((x) => `<span>${image(x, urls[g.indexOf(x)])}${dernier ? CONE : ''}</span>`).join('')}</div>
+      <div class="rb-tetes n${Math.min(3, g.length)}">${g.slice(0, 3).map((x) => `<span>${image(x, urls[g.indexOf(x)])}${dernier ? dessinGage(gage(concert.id), FONDS[x.monstre.couleur] === 'a' ? 'b' : 'a') : ''}</span>`).join('')}</div>
       <div class="rb-texte"><h2>${noms(g)}</h2><p>Pari : <b>${ditPari(j)}</b>${enTemps(j)}</p></div>`;
     scene.append(a);
     bouger(a, [{ transform: `translateY(60%) rotate(${penche * 14}deg) scale(1.1)`, opacity: 0 }, { opacity: 1, offset: 0.25 }, { transform: 'none' }], 420);
