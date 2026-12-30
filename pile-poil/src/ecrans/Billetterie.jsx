@@ -95,7 +95,7 @@ export function Chiffre({ c, recharger }) {
   const part = Math.round((100 * n) / c.jauge);
   const doute = complet ? '' : n > c.jauge ? 'Attention, c’est plus que la jauge.'
     : n < c.prevente ? `Attention, c’est moins que les ${nb(c.prevente)} billets déjà vendus en prévente.`
-    : part < 5 ? `Attention, ça ne fait que ${part < 1 ? 'moins de 1' : part} % de la salle. Il ne manque pas un zéro ?` : '';
+    : n < c.jauge * 0.02 ? `Attention, ça ne fait que ${part < 1 ? 'moins de 1' : part} % de la salle. Il ne manque pas un zéro ?` : '';
   if (recap) {
     return cadre(
       <section className="scene">
