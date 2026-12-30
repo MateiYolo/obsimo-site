@@ -1,10 +1,10 @@
 // L'espace de Jeanne : rentrer le chiffre, relancer, tenir la liste de l'équipe. Créer un concert : Fiche.jsx.
 import { useEffect, useState } from 'react';
 import { jourParis } from '../../server/regles.js';
-import { EnGrand, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil, useEnvoi } from '../commun.jsx';
+import { EnGrand, Erreur, Grimpe, Icone, Lien, Partager, Soleil, useEnvoi } from '../commun.jsx';
 import { Tete } from '../Tete.jsx';
 import { annonce, annonces, correction, invitation, invitations } from '../jeu.js';
-import { DUREES, NOM_DUREE, aller, api, bientot, dire, enumerer, jourCourt, lieu, nb, pluriel, vibrer } from '../outils.js';
+import { DUREES, NOM_DUREE, aller, api, bientot, dire, enumerer, jourCourt, lieu, moment, nb, pluriel, vibrer } from '../outils.js';
 import { encres } from '../palettes.js';
 import { Affiche } from './Accueil.jsx';
 import { Annuler } from './Fiche.jsx';
@@ -30,7 +30,7 @@ export function Billetterie({ donnees }) {
       {!aRentrer.length && <p>{enAttente.length ? `Rien à faire. Prochain chiffre à rentrer ${bientot(enAttente[0].releve)} : ${enAttente[0].artiste}.` : 'Rien à faire pour l’instant.'}</p>}
       <Lien className="gros-bouton" vers="/billetterie/nouveau"><Icone nom="plus" />Ajouter un concert</Lien>
 
-      <Groupe nom="Paris ouverts" liste={ouverts} tous={ouverts.length > 1 && <Partager texte={invitations(ouverts)}>Relancer pour les {ouverts.length}</Partager>} info={(c) => <>Fin des paris dans <Rebours d={c.cloture} />, {c.parieurs.length} sur {equipe.length} ont parié{absents(c).length > 0 && `. Pas encore : ${enumerer(absents(c), 4)}`}</>}>
+      <Groupe nom="Paris ouverts" liste={ouverts} tous={ouverts.length > 1 && <Partager texte={invitations(ouverts)}>Relancer pour les {ouverts.length}</Partager>} info={(c) => <>Fin des paris {moment(c.cloture)}. {c.parieurs.length} sur {equipe.length} ont parié{absents(c).length > 0 && `. Pas encore : ${enumerer(absents(c), 4)}`}</>}>
         {(c) => <><Partager texte={invitation(c)}>Relancer</Partager><Lien className="bouton" vers={`/billetterie/${c.id}`}>Modifier</Lien></>}
       </Groupe>
       <Groupe nom="En attente du résultat" liste={enAttente} info={(c) => `Chiffre à rentrer ${bientot(c.releve)}`}>
@@ -142,6 +142,7 @@ export function Pret({ c, concerts, corrige }) {
     <main className="page pret">
       <h1>{ouvert ? 'Les paris sont ouverts' : corrige ? 'Le chiffre est corrigé' : 'Le résultat est publié'}</h1>
       <Lien className="lien-affiche" vers={`/concert/${c.id}`}><Affiche c={{ ...c, vu: false, monPari: null }} /></Lien>
+      {ouvert && <p>L’équipe peut parier jusqu’au <strong>{moment(c.cloture)}</strong>, l’heure de la mise en vente.</p>}
       {suivant && <Lien className="gros-bouton" vers={`/billetterie/${suivant.id}/chiffre`}>Chiffre suivant : {suivant.artiste}<Icone nom="suite" /></Lien>}
       <Partager className={suivant ? 'bouton' : 'gros-bouton'} texte={message}>{prevenir}</Partager>
       {ouvert && (

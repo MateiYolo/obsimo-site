@@ -126,7 +126,8 @@ export function Fiche({ c, modele, concerts, recharger }) {
     ),
     vente: () => (
       <>
-        <div>{question('En vente quand ?')}<p>Les paris ferment à ce moment-là.</p></div>
+        {question('En vente quand ?')}
+        <p className="fin-paris" role="status">{cloture && (c || cloture > new Date()) ? <span key={+cloture}>Fin des paris : <strong>{moment(cloture)}</strong></span> : 'L’équipe peut parier jusqu’à la mise en vente.'}</p>
         <Calendrier valeur={vente} min={c ? '' : jourParis()} choisir={(d) => { vibrer(); poser({ vente: d }); if (releveLibre && !(credible(f.releve) > d)) setReleveLibre(false); }} />
         <Heure valeur={f.heure} choisir={(heure) => poser({ heure })} />
         {suite}
@@ -148,8 +149,11 @@ export function Fiche({ c, modele, concerts, recharger }) {
           <Ligne nom="Artiste" valeur={f.artiste} ouvrir={() => pas.corriger('artiste')} />
           <Ligne nom="Salle" valeur={lieu(f)} ouvrir={() => pas.corriger('salle')} />
           <Ligne nom="Jauge" valeur={f.jauge && pluriel(Number(f.jauge), 'place')} ouvrir={() => pas.corriger('places')} />
-          <Ligne nom="Mise en vente, fin des paris" valeur={cloture && moment(cloture)} ouvrir={() => pas.corriger('vente')} />
-          <Ligne nom="Tu rentres le chiffre" valeur={releve && jour(releve)} ouvrir={() => pas.corriger('releve')} />
+          <div className="frise">
+            {!c && <div className="ligne"><span><small>Début des paris</small><strong>Dès que tu ouvres les paris</strong></span></div>}
+            <Ligne nom="Fin des paris, à la mise en vente" valeur={cloture && moment(cloture)} ouvrir={() => pas.corriger('vente')} />
+            <Ligne nom="Tu rentres le nombre de billets vendus" valeur={releve && jour(releve)} ouvrir={() => pas.corriger('releve')} />
+          </div>
           {f.prevente !== '' && <Ligne nom="Déjà vendus en prévente" valeur={pluriel(Number(f.prevente), 'billet')} ouvrir={() => pas.corriger('prevente')} />}
           {credible(f.date) && <Ligne nom="Date du concert" valeur={jour(f.date)} ouvrir={() => pas.corriger('date')} />}
         </div>
@@ -217,6 +221,7 @@ function Salles({ concerts, actuelle, prendre, ajouter }) {
   );
 }
 
+// Les jours où l'équipe peut parier se colorent, d'aujourd'hui à la mise en vente.
 // Quatre semaines à partir d'aujourd'hui plutôt qu'un mois : le 28, un mois n'aurait presque plus de jours à proposer.
 const lundi = (d) => plusJours(d, -((new Date(`${d}T12:00Z`).getUTCDay() + 6) % 7));
 function Calendrier({ valeur, min, choisir }) {
@@ -244,7 +249,7 @@ function Calendrier({ valeur, min, choisir }) {
       <div className="grille" ref={grille} onKeyDown={fleches}>
         {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x, i) => <span key={i} aria-hidden="true">{x}</span>)}
         {jours.map((d) => (
-          <button key={d} type="button" data-jour={d} tabIndex={d === cible ? 0 : -1} disabled={d < min} aria-label={d === jourParis() ? `aujourd’hui, ${jour(d)}` : jour(d)} aria-pressed={d === valeur} className={d === jourParis() ? 'auj' : ''} onClick={() => choisir(d)}>{Number(d.slice(8))}</button>
+          <button key={d} type="button" data-jour={d} tabIndex={d === cible ? 0 : -1} disabled={d < min} aria-label={d === jourParis() ? `aujourd’hui, ${jour(d)}` : jour(d)} aria-pressed={d === valeur} className={`${d === jourParis() ? 'auj' : ''} ${d >= jourParis() && d < valeur ? 'pari' : ''}`} onClick={() => choisir(d)}>{Number(d.slice(8))}</button>
         ))}
       </div>
     </div>
