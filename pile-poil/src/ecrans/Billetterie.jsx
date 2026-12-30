@@ -4,7 +4,7 @@ import { jourParis } from '../../server/regles.js';
 import { EnGrand, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil, useEnvoi } from '../commun.jsx';
 import { Tete } from '../Tete.jsx';
 import { annonce, annonces, correction, invitation, invitations } from '../jeu.js';
-import { DUREES, NOM_DUREE, aller, api, bientot, dire, jourCourt, lieu, nb, pluriel, vibrer } from '../outils.js';
+import { DUREES, NOM_DUREE, aller, api, bientot, dire, enumerer, jourCourt, lieu, nb, pluriel, vibrer } from '../outils.js';
 import { encres } from '../palettes.js';
 import { Affiche } from './Accueil.jsx';
 import { Annuler } from './Fiche.jsx';
@@ -13,6 +13,8 @@ export function Billetterie({ donnees }) {
   const { concerts, equipe } = donnees;
   const groupe = (etat) => concerts.filter((c) => c.etat === etat);
   const pret = (c) => jourParis() >= c.releve;
+  const absents = (c) => equipe.filter((j) => j.inscrit && !c.parieurs.some((p) => p.id === j.id)).map((j) => j.pseudo);
+  const jamais = equipe.filter((j) => !j.inscrit).length;
   const fermes = groupe('ferme').sort((a, b) => a.releve.localeCompare(b.releve));
   const aRentrer = fermes.filter(pret), enAttente = fermes.filter((c) => !pret(c)), ouverts = groupe('ouvert'), finis = groupe('revele').toReversed();
   return (
@@ -28,7 +30,7 @@ export function Billetterie({ donnees }) {
       {!aRentrer.length && <p>{enAttente.length ? `Rien à faire. Prochain chiffre à rentrer ${bientot(enAttente[0].releve)} : ${enAttente[0].artiste}.` : 'Rien à faire pour l’instant.'}</p>}
       <Lien className="gros-bouton" vers="/billetterie/nouveau"><Icone nom="plus" />Ajouter un concert</Lien>
 
-      <Groupe nom="Paris ouverts" liste={ouverts} tous={ouverts.length > 1 && <Partager texte={invitations(ouverts)}>Relancer pour les {ouverts.length}</Partager>} info={(c) => <>Fin des paris dans <Rebours d={c.cloture} />, {c.parieurs.length} sur {equipe.length} ont parié</>}>
+      <Groupe nom="Paris ouverts" liste={ouverts} tous={ouverts.length > 1 && <Partager texte={invitations(ouverts)}>Relancer pour les {ouverts.length}</Partager>} info={(c) => <>Fin des paris dans <Rebours d={c.cloture} />, {c.parieurs.length} sur {equipe.length} ont parié{absents(c).length > 0 && `. Pas encore : ${enumerer(absents(c), 4)}`}</>}>
         {(c) => <><Partager texte={invitation(c)}>Relancer</Partager><Lien className="bouton" vers={`/billetterie/${c.id}`}>Modifier</Lien></>}
       </Groupe>
       <Groupe nom="En attente du résultat" liste={enAttente} info={(c) => `Chiffre à rentrer ${bientot(c.releve)}`}>
@@ -39,7 +41,7 @@ export function Billetterie({ donnees }) {
       </Groupe>
 
       <Lien className="vers-equipe" vers="/billetterie/equipe">
-        <span><strong>L’équipe</strong><small>{pluriel(equipe.length, 'personne')}</small></span>
+        <span><strong>L’équipe</strong><small>{pluriel(equipe.length, 'personne')}{jamais > 0 && `, dont ${jamais} jamais ${jamais > 1 ? 'venues' : 'venue'}`}</small></span>
         <span className="tas" aria-hidden="true">{equipe.slice(0, 5).map((j) => <Tete key={j.id} monstre={j.monstre} palette={3} />)}</span>
         <Icone nom="suite" />
       </Lien>
@@ -55,9 +57,9 @@ const Groupe = ({ nom, liste, info, tous, replie, children }) => liste.length > 
       <article key={c.id} className="fiche">
         <i className="puce" style={encres(c.palette)} />
         {replie ? (
-          <details><summary><span><strong>{c.artiste}</strong><small>{info(c)}</small></span></summary><div className="boutons">{children(c)}</div></details>
+          <details><summary><span><strong>{c.artiste}</strong><small>{lieu(c)}</small><small>{info(c)}</small></span></summary><div className="boutons">{children(c)}</div></details>
         ) : (
-          <><Lien vers={`/concert/${c.id}`}><strong>{c.artiste}</strong></Lien><p>{info(c)}</p><div className="boutons">{children(c)}</div></>
+          <><Lien vers={`/concert/${c.id}`}><strong>{c.artiste}</strong></Lien><small>{lieu(c)}</small><p>{info(c)}</p><div className="boutons">{children(c)}</div></>
         )}
       </article>
     ))}

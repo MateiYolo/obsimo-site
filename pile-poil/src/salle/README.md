@@ -44,7 +44,7 @@ joueurs = [{                        // ceux qui ont parié, du meilleur au pire
   id, pseudo, monstre,
   pari, complet, duree,             // pari : le montant
   points, bonus,                    // points comprend le bonus (100 ou 0)
-  gagnant, plantade,                // PLUSIEURS possibles à égalité ; aucun gagnant possible si complet
+  gagnant, plantade,                // PLUSIEURS possibles à égalité, ou tous ceux qui ont dit complet
   rangAvant, rangApres, moyenne,    // rangAvant null au premier pari du trimestre
 }]
 rumeurs = [{ joueurId, texte }]     // vide jusqu'à l'étape 4

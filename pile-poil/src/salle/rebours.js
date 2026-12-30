@@ -36,7 +36,7 @@ export function creerRebours(el, { concert, vendus, complet, duree, moiId, joueu
   // Les ex aequo partagent une affiche. Du meilleur au pire.
   // « Complet » sans la bonne durée rapporte la même chose quelle que soit la durée annoncée.
   const groupes = [],
-    memeDuree = (a, b) => a.duree === b.duree || (complet && a.complet && b.complet && !a.gagnant);
+    memeDuree = (a, b) => a.duree === b.duree || (complet && a.complet && b.complet && a.duree !== duree && b.duree !== duree);
   for (const j of joueurs) {
     const g = groupes.at(-1);
     if (g && g[0].points === j.points && g[0].pari === j.pari && memeDuree(g[0], j) && g[0].gagnant === j.gagnant) g.push(j);
@@ -49,7 +49,7 @@ export function creerRebours(el, { concert, vendus, complet, duree, moiId, joueu
     ditPari = (j) => (j.complet ? 'Complet' : nb(j.pari)),
     enTemps = ([j, ...autres]) => (j.complet && j.duree && autres.every((x) => x.duree === j.duree) ? `<small>${NOM_DUREE[j.duree]}</small>` : ''),
     // Complet, et quelqu'un a la bonne durée : on la garde pour la finale.
-    secret = complet && duree && groupes.length > 1 && groupes[0][0].gagnant && groupes[0][0].complet;
+    secret = complet && duree && groupes.length > 1 && groupes[0][0].complet && groupes[0][0].duree === duree;
 
   el.innerHTML = `<div class="rb">
     <div class="rb-scene"></div>
@@ -297,7 +297,7 @@ export function creerRebours(el, { concert, vendus, complet, duree, moiId, joueu
       mieux = joueurs.length > 2 && g1.length === joueurs.length;
     G.c.querySelector('.rb-texte').innerHTML = `${pile ? '<em>Pile poil !</em>' : ''}<h2>${
       mieux ? `Tout le monde ${gagne ? 'gagne' : 'finit 1er'}` : seulMoi ? `Tu ${gagne ? 'gagnes' : 'finis 1er'}` : `${noms(g1)} ${gagne ? (aMoi(g1) ? 'gagnez' : g1.length > 1 ? 'gagnent' : 'gagne') : g1.length > 1 ? 'sont 1ers' : 'finit 1er'}`
-    } !</h2><p>Pari : <b>${ditPari(j)}</b>${complet ? (gagne && duree && j.complet ? `<br>${NOM_DUREE[duree]}, c’est la bonne durée` : '') : `<br>pour <b>${nb(vendus)}</b> ${vendus > 1 ? 'vendus' : 'vendu'}`}</p><p class="rb-gain">+${pluriel(j.points, 'point')}${g1.length > 1 ? ' chacun' : ''}</p>${j.bonus ? `<p class="rb-bonus">dont ${j.bonus} pour ${complet && j.complet ? 'la bonne durée' : 'le plus proche'}</p>` : ''}`;
+    } !</h2><p>Pari : <b>${ditPari(j)}</b>${complet ? (duree && j.complet && j.duree === duree ? `<br>${NOM_DUREE[duree]}, c’est la bonne durée` : '') : `<br>pour <b>${nb(vendus)}</b> ${vendus > 1 ? 'vendus' : 'vendu'}`}</p><p class="rb-gain">+${pluriel(j.points, 'point')}${g1.length > 1 ? ' chacun' : ''}</p>${j.bonus ? `<p class="rb-bonus">dont ${j.bonus} pour ${!complet || !j.complet ? 'le plus proche' : j.duree === duree ? 'la bonne durée' : 'avoir dit complet'}</p>` : ''}`;
     surGagnant?.();
     bouger(G.c.querySelector('.rb-texte'), [{ transform: 'scale(.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], 420);
     G.vifs.forEach((m) => m?.changer({ humeur: 'content' }));

@@ -57,6 +57,8 @@ test('moustache : le même chiffre à quatre ; chapeau de fête : complet et la 
   const plein = concert({ a: { complet: true, duree: '3h' }, b: { complet: true, duree: '1h' }, c: 200 }, 6000, { complet: true, duree: '3h' });
   assert.deepEqual(gains([plein], 'a'), ['fete', 'hautdeforme']);
   assert.deepEqual(gains([plein], 'b'), []);
+  const rate = concert({ a: { complet: true, duree: '3h' }, b: { complet: true, duree: '1h' }, c: 200 }, 6000, { complet: true, duree: '24h' });
+  assert.deepEqual(gains([rate], 'a'), ['hautdeforme'], 'le bonus sans la bonne durée ne donne pas le chapeau de fête');
 });
 
 test('micro : quatre places d’un coup, une fois le trimestre lancé', () => {
@@ -74,8 +76,18 @@ test('couronne : au premier du moment, puis gardée ; canard : au dernier du tri
   assert.deepEqual(palmares(joueurs, finis.slice(1), '2027-02-01').get('a').trone, false, 'il faut 5 paris');
   assert.deepEqual(palmares(joueurs, finis, '2027-04-05').get('c').fins, {}, 'encore corrigeable');
   const fige = palmares(joueurs, finis, '2027-04-08');
-  assert.deepEqual(Object.keys(fige.get('a').fins).sort(), ['couronne', COURONNE_GARDEE]);
+  assert.deepEqual(Object.keys(fige.get('a').fins).sort(), ['couronne', `${COURONNE_GARDEE}:2027-T1`]);
   assert.deepEqual([fige.get('b').fins, Object.keys(fige.get('c').fins)], [{}, ['canard']]);
+  assert.equal(palmares(joueurs, finis, '2027-04-05').get('a').trone, true, 'gardée la semaine des corrections');
+});
+
+test('couronne : au premier de ceux qui ont 5 paris, et fêtée à chaque trimestre gagné', () => {
+  const un = [...fois(5, () => concert({ a: 120, b: 200 }, 100)), concert({ a: 120, b: 200, z: 100 }, 100)];
+  const nouveau = [...joueurs, { id: 'z', arrivee: un[4].cloture, depart: null }];
+  assert.deepEqual(['a', 'z'].map((j) => palmares(nouveau, un, '2027-02-01').get(j).trone), [true, false]);
+  const deux = fois(5, () => concert({ a: 120, b: 200 }, 100, { saison: '2027-T2' }));
+  const p = palmares(nouveau, [...un, ...deux], '2027-07-20').get('a');
+  assert.deepEqual([Object.keys(p.fins).sort(), p.comptes.couronnes], [['couronne', 'couronne-gardee:2027-T1', 'couronne-gardee:2027-T2'], 2]);
 });
 
 test('garde-robe : rien ne dévoile une révélation pas encore regardée', () => {

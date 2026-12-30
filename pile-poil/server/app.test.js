@@ -15,7 +15,7 @@ before(async () => {
   if (skip) return;
   sql = postgres(URL_BASE, { prepare: false, onnotice() {} });
   await sql`drop schema if exists pilepoil cascade`;
-  for (const f of ['20261228000000_pile_poil', '20261228120000_pile_poil_accessoires']) await sql.unsafe(await readFile(new URL(`../../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
+  for (const f of ['20261228000000_pile_poil', '20261228120000_pile_poil_accessoires', '20261230150000_pile_poil_changements']) await sql.unsafe(await readFile(new URL(`../../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
   await sql`insert into pilepoil.joueurs (email, pseudo, admin, arrivee) values ('jeanne@test.fr', 'Jeanne', true, now() - interval '1 year')`;
   app = creerApp({ sql, envoyer: async (m) => { mails.push(m); } });
 });
@@ -66,11 +66,13 @@ test('connexion par code', { skip }, async () => {
 test('la boucle complète', { skip }, async () => {
   const jeanne = await connecter('jeanne@test.fr');
   await appel(jeanne, 'equipe', { emails: 'momo@test.fr, kiki@test.fr\nzaz@test.fr' });
-  await sql`update pilepoil.joueurs set arrivee = now() - interval '1 year'`;
   const [momo, kiki, zaz] = [await connecter('momo@test.fr'), await connecter('kiki@test.fr'), await connecter('zaz@test.fr')];
   await appel(momo, 'profil', { pseudo: 'Momo' });
   assert.equal((await appel(kiki, 'profil', { pseudo: 'momo' })).status, 400);
   await appel(kiki, 'profil', { pseudo: 'Kiki' });
+  const { arrivee } = (await sql`select arrivee from pilepoil.joueurs where email = 'kiki@test.fr'`)[0];
+  assert.ok(Date.now() - arrivee < 6e4, 'on entre dans le jeu en choisissant son pseudo');
+  await sql`update pilepoil.joueurs set arrivee = now() - interval '1 year'`;
   assert.equal((await appel(momo, 'concerts', fiche())).status, 403);
   assert.equal((await appel(momo, 'equipe')).status, 403);
 
@@ -198,4 +200,37 @@ test('annulation, départ, retour, code à la main', { skip }, async () => {
   assert.equal((await appel(null, 'connexion', { email: 'zaz@test.fr' }, sansMail)).mail, false);
   const { code } = await appel(jeanne, `equipe/${de('zaz@test.fr')}/code`, {}, sansMail);
   assert.ok((await appel(null, 'code', { email: 'zaz@test.fr', code }, sansMail)).cookie);
+});
+
+test('équipe : une liste collée depuis un mail, l’adresse qui cloche est nommée, un retour garde les points', { skip }, async () => {
+  const jeanne = await connecter('jeanne@test.fr');
+  const mauvaise = await appel(jeanne, 'equipe', { emails: 'ok@test.fr, pas-une-adresse' });
+  assert.deepEqual([mauvaise.status, mauvaise.erreur.includes('pas-une-adresse')], [400, true]);
+  assert.equal((await appel(jeanne, 'equipe', { emails: 'Bob Martin <bob@test.fr>, lea@test.fr\n"Zoé, compta" <zoe@test.fr>; tom@test.fr max@test.fr' })).status, 200);
+  const mails = (await appel(jeanne, 'equipe')).joueurs.map((j) => j.email);
+  assert.deepEqual(['ok@test.fr', 'bob@test.fr', 'lea@test.fr', 'zoe@test.fr', 'tom@test.fr', 'max@test.fr'].map((m) => mails.includes(m)), [false, true, true, true, true, true]);
+  const arrivee = async () => (await sql`select extract(year from arrivee)::int as an from pilepoil.joueurs where email = 'bob@test.fr'`)[0].an;
+  await sql`update pilepoil.joueurs set arrivee = '2020-01-01', depart = now() where email = 'bob@test.fr'`;
+  await appel(jeanne, 'equipe', { emails: 'bob@test.fr' });
+  assert.equal(await arrivee(), 2020, 'retiré par erreur : ses points sont encore là');
+  await sql`update pilepoil.joueurs set depart = now() - interval '6 months' where email = 'bob@test.fr'`;
+  await appel(jeanne, 'equipe', { emails: 'bob@test.fr' });
+  assert.ok(await arrivee() > 2020);
+});
+
+test('prévente : pari minimum, et prévenu si elle change ; vente repoussée : les paris rouvrent au grand jour', { skip }, async () => {
+  const jeanne = await connecter('jeanne@test.fr'), momo = await connecter('momo@test.fr');
+  const { id } = await appel(jeanne, 'concerts', fiche({ prevente: 120 }));
+  const voir = async () => (await appel(momo, 'accueil')).concerts.find((c) => c.id === id);
+  assert.equal((await appel(momo, `concerts/${id}/pari`, { montant: 119 })).status, 400);
+  assert.equal((await appel(momo, `concerts/${id}/pari`, { montant: 130 })).status, 200);
+  assert.deepEqual([(await voir()).preventeChangee, (await voir()).rouvert], [false, false]);
+  await appel(jeanne, `concerts/${id}`, fiche({ prevente: 200 }));
+  assert.equal((await voir()).preventeChangee, true);
+  await appel(momo, `concerts/${id}/pari`, { montant: 210 });
+  assert.equal((await voir()).preventeChangee, false);
+  await sql`update pilepoil.concerts set cloture = now() - interval '1 minute' where id = ${id}`;
+  assert.equal((await voir()).etat, 'ferme');
+  await appel(jeanne, `concerts/${id}`, fiche({ prevente: 200 }));
+  assert.deepEqual([(await voir()).etat, (await voir()).rouvert], ['ouvert', true]);
 });

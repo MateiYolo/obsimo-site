@@ -112,7 +112,11 @@ function tendance(joues) {
   if (joues.length < 3) return null;
   const e = joues.map((c) => proportion(c.resultat.vendus + c.maNote.ecart, c.resultat.vendus)).sort((a, b) => a - b);
   const pct = Math.round(100 * (e[Math.floor((e.length - 1) / 2)] + e[Math.ceil((e.length - 1) / 2)]) / 2);
-  if (Math.abs(pct) <= 5) return { pct, mot: 'Tu vises juste', aide: 'Tu paries aussi souvent trop haut que trop bas.' };
+  if (Math.abs(pct) <= 5) {
+    // des erreurs qui se compensent ne font pas un bon viseur
+    const typique = e.map(Math.abs).sort((a, b) => a - b)[Math.floor(e.length / 2)];
+    return { pct, mot: typique <= 0.15 ? 'Tu vises juste' : 'Ni trop haut, ni trop bas', aide: 'Tu te trompes autant dans un sens que dans l’autre.' };
+  }
   return pct > 0 ? { pct, mot: 'Tu es optimiste', aide: `En général, tu paries ${pct} % trop haut.` } : { pct, mot: 'Tu es pessimiste', aide: `En général, tu paries ${-pct} % trop bas.` };
 }
 

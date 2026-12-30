@@ -1,6 +1,6 @@
 // Le jeu entier dans le navigateur, avec une équipe inventée : /pile-poil/demo. Mêmes règles et mêmes vues que le vrai
 // serveur (server/regles.js, server/vues.js) ; rien n'est enregistré, recharger la page remet tout à zéro.
-import { COURONNE_GARDEE, accessoire } from '../../server/accessoires.js';
+import { accessoire, estGardee } from '../../server/accessoires.js';
 import { dateReleve, jourParis, plusJours } from '../../server/regles.js';
 import { garderobeDe, vueAccueil, vueClassement, vueRevelation } from '../../server/vues.js';
 
@@ -30,7 +30,7 @@ function concert(artiste, salle, ville, jauge, cloture, plus = {}) {
 function parier(c, j, cible) {
   const montant = Math.min(c.jauge, Math.max(3, Math.round(cible * Math.exp((alea() + alea() - 1) * 2.2 * (j.talent ?? 0.3)))));
   const complet = c.gros && montant > c.jauge * 0.93;
-  paris.push({ concert: c.id, joueur: j.id, montant: complet ? c.jauge : montant, complet, duree: complet ? ['1h', '3h', 'jour'][Math.floor(alea() * 3)] : null, jauge: c.jauge });
+  paris.push({ concert: c.id, joueur: j.id, montant: complet ? c.jauge : montant, complet, duree: complet ? ['1h', '3h', 'jour'][Math.floor(alea() * 3)] : null, jauge: c.jauge, prevente: c.prevente });
 }
 const autres = joueurs.slice(1);
 const passe = (nom, salle, ville, jauge, jours, vendus, avecMoi = true) => {
@@ -68,7 +68,7 @@ parier(ouvert('Chat Perché', 'Le Hangar', 'Nantes', 650, 2 * J, 9), moi, 300); 
 const A_VENIR = [['Radio Silence', 'Le Hangar', 'Nantes', 650], ['Les Invisibles', 'La Cave', 'Lyon', 300], ['Sauvage Dimanche', 'Le Moulin', 'Marseille', 900]];
 
 const etat = (c) => (c.annule ? 'annule' : c.vendus != null ? 'revele' : c.cloture > new Date() ? 'ouvert' : 'ferme');
-const tout = () => ({ concerts: concerts.map((c) => ({ ...c, etat: etat(c), cloture: c.cloture })).sort((a, b) => a.cloture - b.cloture), paris: paris.map((p) => ({ ...p, montant: Math.min(p.montant, concerts.find((c) => c.id === p.concert).jauge) })), vus, joueurs, gains });
+const tout = () => ({ concerts: concerts.map((c) => ({ ...c, etat: etat(c), cloture: c.cloture })).sort((a, b) => a.cloture - b.cloture), paris: paris.map((p) => ({ ...p, montant: Math.min(p.montant, concerts.find((c) => c.id === p.concert).jauge) })), vus, tousVus: concerts.flatMap((c) => joueurs.filter((_, i) => (i + c.id) % 3).map((j) => ({ concert: c.id, joueur: j.id }))), joueurs, gains });
 // Les collègues portent ce qu'ils ont gagné, et changent de temps en temps.
 function habiller() {
   for (const [i, j] of autres.entries()) {
@@ -113,7 +113,7 @@ const ROUTES = {
     if (etat(c) !== 'ouvert') refuser('Trop tard, les paris sont fermés.', 409);
     const i = paris.findIndex((p) => p.concert === c.id && p.joueur === moi.id);
     if (i >= 0) paris.splice(i, 1);
-    paris.push({ concert: c.id, joueur: moi.id, montant: b.complet ? c.jauge : b.montant, complet: !!b.complet, duree: b.complet ? b.duree : null, jauge: c.jauge });
+    paris.push({ concert: c.id, joueur: moi.id, montant: b.complet ? c.jauge : b.montant, complet: !!b.complet, duree: b.complet ? b.duree : null, jauge: c.jauge, prevente: c.prevente });
   },
   'POST profil': (_, b) => {
     if (joueurs.some((j) => j !== moi && j.pseudo?.toLowerCase() === b.pseudo.trim().toLowerCase())) refuser('Ce pseudo est déjà pris.');
@@ -121,13 +121,16 @@ const ROUTES = {
     if (b.monstre) moi.monstre = b.monstre;
   },
   'POST accessoires': (_, b) => {
-    const { place, id: porte } = accessoire(b.id === COURONNE_GARDEE ? 'couronne' : b.id);
+    const { place, id: porte } = accessoire(estGardee(b.id) ? 'couronne' : b.id);
     gains.push({ joueur: moi.id, accessoire: b.id });
     if (b.porter) moi.monstre = { ...moi.monstre, [place]: porte };
   },
   'POST sortie': () => { connecte = false; },
   'POST concerts': (n, b) => {
-    if (n) return void Object.assign(trouver(n), fiche(b));
+    if (n) {
+      const c = trouver(n), f = fiche(b);
+      return void Object.assign(c, f, { rouvert: c.rouvert || (etat(c) === 'ferme' && f.cloture > new Date()) });
+    }
     if (new Date(b.cloture) <= new Date()) refuser('La mise en vente est déjà passée. Choisis une date plus tard.');
     const { artiste, salle, ville, jauge, cloture, ...plus } = fiche(b);
     return { id: concert(artiste, salle, ville, jauge, cloture, plus).id };

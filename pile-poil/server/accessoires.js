@@ -37,12 +37,14 @@ export const accessoire = (id) => ACCESSOIRES.find((a) => a.id === id);
 
 // Garder la couronne après la fin du trimestre se fête aussi, sous ce nom.
 export const COURONNE_GARDEE = 'couronne-gardee';
+// une par trimestre gagné : « couronne-gardee:2027-T1 »
+export const estGardee = (id) => id.startsWith(COURONNE_GARDEE);
 
 // finis : les concerts révélés de vues.js (saison, notes), dans l'ordre des relevés.
 // → Map joueur → { gains : ceux tombés sur un concert ; fins : { accessoire: dernier concert d'un trimestre figé } ;
 //   trone : premier du trimestre en cours ; comptes : { accessoire: où il en est } }
 export function palmares(joueurs, finis, aujourdhui) {
-  const tous = new Map(joueurs.map((j) => [j.id, { gains: new Set(), fins: {}, trone: false, paris: 0, serie: 0, gagnes: 0, plantades: 0, hauts: 0 }]));
+  const tous = new Map(joueurs.map((j) => [j.id, { gains: new Set(), fins: {}, trone: false, paris: 0, serie: 0, gagnes: 0, plantades: 0, hauts: 0, couronnes: 0 }]));
   const saisons = new Map(); // saison → { concerts, lignes } au fil des révélations
 
   for (const c of finis) {
@@ -80,7 +82,7 @@ export function palmares(joueurs, finis, aujourdhui) {
       gagner('hautdeforme', n.gagnant);
       gagner('etoiles', p.gagnes >= 5);
       gagner('aureole', !bienVu && Math.abs(e) <= 0.01);
-      gagner('fete', bienVu && n.gagnant);
+      gagner('fete', bienVu && n.duree === c.duree);
       gagner('micro', lances.has(j.id) && avant.get(j.id) - rangs.get(j.id) >= 4);
       gagner(gage(c.id), n.plantade);
       gagner('nuage', p.plantades >= 5);
@@ -93,18 +95,22 @@ export function palmares(joueurs, finis, aujourdhui) {
 
   const courante = trimestre(aujourdhui);
   for (const [saison, { lignes, dernier }] of saisons) {
+    // les places se comptent entre ceux qui ont assez parié : un premier avec 2 paris ne prive pas le suivant de couronne
     const enLice = lignes.filter((l) => l.trophee);
+    const premier = Math.min(...enLice.map((l) => l.rang));
     const pire = Math.max(...enLice.map((l) => l.rang));
     for (const l of enLice) {
       const p = tous.get(l.joueur);
-      if (saison === courante) p.trone = l.rang === 1; // la couronne suit le premier, qui la perd s'il est dépassé
-      else if (aujourdhui > dernierJourCorrection(saison)) {
-        if (l.rang === 1) p.fins[COURONNE_GARDEE] = p.fins.couronne = dernier;
+      const fige = saison !== courante && aujourdhui > dernierJourCorrection(saison);
+      // la couronne suit le premier, qui la perd s'il est dépassé ; il la garde la semaine où le trimestre se corrige encore
+      if (!fige) p.trone ||= l.rang === premier;
+      else {
+        if (l.rang === premier) { p.fins[`${COURONNE_GARDEE}:${saison}`] = p.fins.couronne = dernier; p.couronnes++; }
         else if (l.rang === pire && enLice.length > 2) p.fins.canard = dernier;
       }
     }
   }
-  for (const p of tous.values()) p.comptes = { lunettes: p.paris, bob: p.paris, casque: p.serie, helice: p.paris, etoiles: p.gagnes, nuage: p.plantades };
+  for (const p of tous.values()) p.comptes = { lunettes: p.paris, bob: p.paris, casque: p.serie, helice: p.paris, etoiles: p.gagnes, nuage: p.plantades, couronnes: p.couronnes };
   return tous;
 }
 
@@ -132,7 +138,7 @@ export function garderobes({ joueurs, vus, gains }, finis, moi, aujourdhui) {
     possede: (joueur, id) => possede.get(joueur)?.has(id) ?? false,
     miens: ACCESSOIRES.filter((a) => miens.has(a.id)).map((a) => a.id),
     // garder la couronne se fête à la place de la porter
-    nouveaux: [...miens].filter((id) => !fetes.has(id) && !(id === 'couronne' && miens.has(COURONNE_GARDEE))),
+    nouveaux: [...miens].filter((id) => !fetes.has(id) && !(id === 'couronne' && [...miens].some(estGardee))),
     comptes: su.get(moi.id).comptes,
     collegues: Object.fromEntries(ACCESSOIRES.map(({ id }) => [id, joueurs.filter((j) => j.id !== moi.id && !j.depart && possede.get(j.id).has(id)).length])),
   };

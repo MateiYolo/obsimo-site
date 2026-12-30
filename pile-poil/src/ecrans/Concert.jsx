@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { Monte } from '../Monte.jsx';
 import { Tete, Vedette, Vivant } from '../Tete.jsx';
 import { EnGrand, Enveloppe, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil } from '../commun.jsx';
-import { deCombien, erreur as proportion, invitation, suite, urgence, vantardise, verdict } from '../jeu.js';
+import { aRevoir, deCombien, erreur as proportion, invitation, suite, urgence, vantardise, verdict } from '../jeu.js';
 import { NOM_DUREE, api, bientot, enumerer, jour, lieu, nb, ordinal, pari, pluriel, vibrer } from '../outils.js';
 import { ouvrirPari, ouvrirRevelation } from '../salle/index.js';
 
 export function Concert({ concert: c, donnees, recharger, garderPari }) {
-  const [parie, setParie] = useState(!c.monPari || c.jaugeChangee);
+  const [parie, setParie] = useState(!c.monPari || aRevoir(c));
 
   // les paris ferment pendant qu'on regarde la page
   useEffect(() => {
@@ -32,6 +32,8 @@ export function Concert({ concert: c, donnees, recharger, garderPari }) {
       {enTrain && (
         <>
           <p className="consigne">
+            {c.rouvert && <strong>La mise en vente a été reportée, les paris ont rouvert. </strong>}
+            {!c.jaugeChangee && c.preventeChangee && <strong>La prévente a changé, vérifie ton pari. </strong>}
             {c.jaugeChangee && <strong>La jauge est passée à {nb(c.jauge)}, vérifie ton pari. </strong>}
             Combien de billets seront vendus d’ici {jour(c.releve)}&nbsp;?{c.prevente ? ` ${nb(c.prevente)} sont déjà vendus en prévente, compte-les dedans.` : ''}
             {!donnees.concerts.some((x) => x.vu) && <small>Plus tu es proche, plus tu gagnes de points. Ton pari reste secret jusqu’au résultat.</small>}
@@ -73,7 +75,9 @@ function Pose({ c, donnees, changer }) {
         ) : <Vedette monstre={moi.monstre} palette={c.palette} humeur="depite" />}
         <h2>{!p ? 'Tu n’as pas parié' : ouvert ? 'Ton pari est enregistré' : 'Les paris sont fermés'}</h2>
         <p>{p ? 'Reste appuyé sur l’enveloppe pour revoir ton chiffre.' : 'Tu peux rater un concert sur quatre sans perdre de points.'}</p>
+        {ouvert && p && c.rouvert && <p><strong>La mise en vente a été reportée : tu peux encore changer ton pari.</strong></p>}
         <p><strong>Résultat {bientot(c.releve)}.</strong></p>
+        <Suite c={c} donnees={donnees} />
       </section>
       <section className="page">
         <h2>{c.parieurs.length ? `${pluriel(c.parieurs.length, 'personne')} ${c.parieurs.length > 1 ? 'ont' : 'a'} parié` : 'Personne n’a parié'}</h2>
@@ -83,7 +87,6 @@ function Pose({ c, donnees, changer }) {
         </ul>
         {ouvert && attendus.length > 0 && <p>Pas encore de pari de {enumerer(attendus.map((j) => j.pseudo))}.</p>}
         <div className="actions">
-          <Suite c={c} donnees={donnees} />
           <div className="boutons">
             {ouvert && <Partager texte={invitation(c)}>Relancer l’équipe</Partager>}
             {ouvert && <button className="bouton" onClick={changer}>Changer mon pari</button>}
@@ -144,7 +147,7 @@ function Resultat({ c, r, erreur, donnees, revoir }) {
           <div>
             <h2>{egaux.length && v.mot === 'Le plus proche !' ? 'À égalité !' : v.mot}</h2>
             <p className="points"><Grimpe n={moi.points} delai={500} /><small>points</small></p>
-            {moi.bonus > 0 && <p>{nb(moi.points - moi.bonus)} + {moi.bonus} {complet && moi.complet ? 'pour la bonne durée' : 'pour le plus proche'}</p>}
+            {moi.bonus > 0 && <p>{nb(moi.points - moi.bonus)} + {moi.bonus} {!complet || !moi.complet ? 'pour le plus proche' : moi.duree === duree ? 'pour la bonne durée' : 'pour avoir dit complet'}</p>}
             <p>Tu avais parié {pari(moi)}{moi.complet ? '' : `, ${deCombien(moi.ecart)}`}.{egaux.length > 0 && ` Ex æquo avec ${enumerer(egaux.map((j) => j.pseudo), 2)}.`}</p>
             {moi.rangApres && <p>{moi.rangAvant && gagne > 0 ? `Tu gagnes ${pluriel(gagne, 'place')} : tu es maintenant ${ordinal(moi.rangApres)} au classement.` : gagne < 0 ? `Tu perds ${pluriel(-gagne, 'place')} : tu es maintenant ${ordinal(moi.rangApres)} au classement.` : `Tu es ${ordinal(moi.rangApres)} au classement.`}</p>}
           </div>
@@ -153,6 +156,7 @@ function Resultat({ c, r, erreur, donnees, revoir }) {
       <section className="page">
         <Erreur>{erreur}</Erreur>
         {r && (r.joueurs.length ? <Ecarts r={r} palette={c.palette} /> : <p>Personne n’avait parié sur ce concert.</p>)}
+        {r?.equipe > 1 && <p className="spectateurs">{r.spectateurs === r.equipe ? 'Toute l’équipe a vu le résultat : vous pouvez en parler.' : `${r.spectateurs} sur ${r.equipe} ont vu le résultat. Attends un peu avant d’en parler.`}</p>}
         <div className="actions">
           <Suite c={c} donnees={donnees} />
           <div className="boutons">
@@ -183,7 +187,7 @@ function Ecarts({ r, palette }) {
             <li key={j.id} className={`${j.id === r.moiId ? 'moi' : ''} ${j.gagnant ? 'gagnant' : ''}`} style={{ '--i': i }}>
               <Tete monstre={j.monstre} palette={palette} />
               <div>
-                <p><strong>{j.pseudo}</strong> {pari(j)}{j.gagnant && <em>{egalite ? 'À égalité' : r.complet && j.complet ? 'La bonne durée' : 'Le plus proche'}, +{j.bonus}</em>}{j.plantade && <em className="plantade">La plantade</em>}</p>
+                <p><strong>{j.pseudo}</strong> {pari(j)}{j.gagnant && <em>{egalite && !j.complet ? 'À égalité' : !r.complet || !j.complet ? 'Le plus proche' : j.duree === r.duree ? 'La bonne durée' : 'Complet, bien vu'}, +{j.bonus}</em>}{j.plantade && <em className="plantade">{j.points > 500 ? 'Le plus loin' : 'La plantade'}</em>}</p>
                 <span className="piste"><i style={{ width: `${Math.max(1.5, Math.abs(x) * 50)}%`, [x < 0 ? 'right' : 'left']: '50%', '--sens': x < 0 ? '100%' : '0%' }} /></span>
               </div>
               <b>{nb(j.points)}</b>
