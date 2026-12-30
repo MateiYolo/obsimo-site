@@ -23,7 +23,7 @@ function trancher(F) {
 // La lumière passe de l'un à l'autre, de moins en moins vite, et finit sur le gagnant.
 async function projecteur(F) {
   const { g1, g2, demander, dormir, complet, vendus, r } = F;
-  demander(complet ? 'Et le gagnant, c’est…' : `Le plus proche de ${nb(vendus)}, c’est…`);
+  demander(!g1[0].gagnant ? 'Et le 1er, c’est…' : complet ? 'Et le gagnant, c’est…' : `Le plus proche de ${nb(vendus)}, c’est…`);
   await dormir(1.1);
   // Trois fins possibles : elle s'attarde sur le second puis bascule, elle reste sur le gagnant, ou elle feinte.
   const fin = [[[g2, 1.2]], [[g2, 0.75], [g1, 1.5]], [[g1, 1.1], [g2, 0.5]]][Math.floor(r() * 3)],
@@ -55,7 +55,7 @@ async function podium(F) {
       }),
     );
   };
-  demander('Le plus haut gagne');
+  demander(g1[0].gagnant ? 'Le plus haut gagne' : 'Le plus haut finit 1er');
   await dormir(1.5);
   if (!complet) demander(`Le plus proche de ${nb(vendus)} monte le plus haut`);
   await monter(ordre, 7, 0.7);
@@ -76,13 +76,14 @@ async function podium(F) {
 
 // D'abord les deux chiffres, sans les noms. Le bon s'allume, puis on découvre à qui il est.
 async function paris(F) {
-  const { duel, camps, g1, g2, demander, dormir, bouger, secouer, complet, vendus, r } = F;
-  demander(complet ? 'Qui a la bonne durée ?' : `Lequel est le plus proche de ${nb(vendus)} ?`);
+  const { duel, camps, g1, g2, demander, dormir, bouger, secouer, bonneDuree, vendus, r } = F;
+  // sur un complet dont personne n'a la bonne durée, on ne demande que le pari le plus proche
+  demander(bonneDuree ? 'Qui a la bonne durée ?' : g1[0].complet ? 'Lequel est le plus proche ?' : `Lequel est le plus proche de ${nb(vendus)} ?`);
   await dormir(2.4 + r() * 1.2);
   camps.get(g2).c.classList.add('ombre');
   secouer(1);
   bouger(camps.get(g1).c.querySelector('.rb-texte'), [{ transform: 'scale(1.35)' }, { transform: 'none' }], 420);
-  demander(complet ? 'C’est ce pari-là !' : `C’est ${nb(g1[0].pari)} !`);
+  demander(g1[0].complet ? 'C’est ce pari-là !' : `C’est ${nb(g1[0].pari)} !`);
   await dormir(1.5);
   demander('Et c’est le pari de…');
   await dormir(1.5);

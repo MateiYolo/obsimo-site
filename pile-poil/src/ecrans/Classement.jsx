@@ -33,23 +33,27 @@ export function Classement({ moi }) {
           <div className="page suite-podium">
             <ol className="rangs">{r.lignes.map((l, i) => <Rang key={l.joueur.id} l={l} i={i} moi={moi} />)}</ol>
             {devant && <p className="objectif">{devant.moyenne > mienne.moyenne ? <>Il te manque <strong>{pluriel(devant.moyenne - mienne.moyenne, 'point')}</strong> de moyenne pour rattraper {devant.joueur.pseudo}.</> : <>Autant de points que {devant.joueur.pseudo}, qui a gagné plus souvent.</>}</p>}
-            <details>
-              <summary>Comment on compte les points ?</summary>
-              <ul>
-                <li>Chaque pari rapporte de 0 à 1 000 points. Plus tu es proche du vrai chiffre, plus tu en gagnes.</li>
-                <li>L’écart se compte en pourcentage : se tromper de 10 billets coûte cher sur 50 vendus, presque rien sur 5 000.</li>
-                <li>Le plus proche gagne 100 points de plus. En cas d’égalité, chacun les gagne.</li>
-                <li>Le classement suit la moyenne de tes paris du trimestre.</li>
-                <li>Tu peux rater un concert sur quatre. Au-delà, chaque concert raté compte 0.</li>
-                <li>Il faut au moins 5 paris dans le trimestre pour gagner le trophée.</li>
-              </ul>
-            </details>
+            <Regles />
           </div>
         </>
-      ) : <p className="page">Le classement s’affichera après le premier résultat.</p>}
+      ) : <div className="page suite-podium"><p>Le classement s’affichera après le premier résultat.</p><Regles ouvert /></div>}
     </main>
   );
 }
+
+const Regles = ({ ouvert }) => (
+  <details open={ouvert}>
+    <summary>Comment on compte les points ?</summary>
+    <ul>
+      <li>Chaque pari rapporte de 0 à 1 000 points. Plus tu es proche du vrai chiffre, plus tu en gagnes.</li>
+      <li>L’écart se compte en pourcentage : se tromper de 10 billets coûte cher sur 50 vendus, presque rien sur 5 000.</li>
+      <li>Le plus proche gagne 100 points de plus. En cas d’égalité, chacun les gagne.</li>
+      <li>Le classement suit la moyenne de tes paris du trimestre.</li>
+      <li>Tu peux rater un concert sur quatre. Au-delà, chaque concert raté compte 0.</li>
+      <li>Il faut au moins 5 paris dans le trimestre pour gagner le trophée.</li>
+    </ul>
+  </details>
+);
 
 function Podium({ lignes, moi }) {
   return (

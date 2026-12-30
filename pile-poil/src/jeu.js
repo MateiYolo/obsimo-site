@@ -35,6 +35,7 @@ export const deCombien = (ecart) => (ecart === 0 ? 'le chiffre exact' : `${nb(Ma
 
 export const invitation = (c) => `🎟️ ${c.artiste}, ${c.salle} : combien de billets vendus ${c.gros ? 'au bout d’un jour' : 'au bout d’une semaine'} ? Parie avant ${moment(c.cloture)}.\n${lienVers(`/concert/${c.id}`)}`;
 export const annonce = (c) => `🥁 ${c.artiste}, ${c.salle} : le résultat est arrivé. Viens voir qui a gagné.\n${lienVers(`/concert/${c.id}`)}`;
+export const correction = (c) => `✏️ ${c.artiste}, ${c.salle} : le chiffre des ventes a été corrigé. Les points et le classement ont été recalculés, viens voir.\n${lienVers(`/concert/${c.id}`)}`;
 // Plusieurs concerts d'un coup : un seul message plutôt qu'une rafale dans le groupe.
 export const invitations = (liste) => `🎟️ ${liste.length} paris ouverts sur Pile Poil :\n${liste.map((c) => `• ${c.artiste}, ${c.salle} : avant ${moment(c.cloture)}`).join('\n')}\n${lienVers('/')}`;
 export const annonces = (liste) => `🥁 ${liste.length} résultats sont arrivés : ${enumerer(liste.map((c) => c.artiste), 9)}. Viens voir qui a gagné.\n${lienVers('/')}`;

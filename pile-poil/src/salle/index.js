@@ -2,11 +2,33 @@
 // La 3D n'est téléchargée qu'à l'ouverture d'un de ces écrans : la liste des concerts reste légère.
 import './salle.css';
 
+// Une page restée ouverte pendant une mise en ligne demande des fichiers qui n'existent plus : la recharger suffit. Une
+// seule fois par minute, et seulement si le site répond, pour ne pas tourner en rond ni perdre la page hors ligne.
+async function rafraichir() {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('pp-recharge')) < 6e4) return false;
+    if (!(await fetch(location.href, { cache: 'no-store' })).ok) return false;
+    sessionStorage.setItem('pp-recharge', Date.now());
+    location.reload();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function panne(el, { surFin }) {
+  el.innerHTML = `<div class="pp-panne" role="alert"><p>${surFin ? 'L’animation' : 'L’écran de pari'} n’a pas pu se charger. Vérifie ta connexion.</p>
+    <button type="button" class="gros-bouton">Recharger la page</button>${surFin ? '<button type="button" class="lien">Voir le résultat sans l’animation</button>' : ''}</div>`;
+  const [recharger, voir] = el.querySelectorAll('button');
+  recharger.onclick = () => location.reload();
+  if (voir) voir.onclick = () => surFin();
+}
+
 const differer = (charger) => (el, donnees, rappels) => {
   let module, vivant = true;
   charger().then(
     (ouvrir) => { if (vivant) module = ouvrir(el, donnees, rappels); },
-    () => { if (vivant) el.innerHTML = '<p class="pp-panne" role="alert">La salle n’a pas pu se charger. Vérifie ta connexion et recharge la page.</p>'; },
+    async () => { if (!(await rafraichir()) && vivant) panne(el, rappels); },
   );
   return { detruire() { vivant = false; module?.detruire(); el.replaceChildren(); } };
 };

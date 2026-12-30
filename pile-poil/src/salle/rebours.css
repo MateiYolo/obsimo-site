@@ -39,6 +39,7 @@
 .rb-texte h2 { font-size: clamp(26px, 8vw, 36px); line-height: 1.08; }
 .rb-texte p b { font: 400 1.25em/1 var(--titre); }
 .rb-gain { display: inline-block; margin-top: 8px !important; padding: 5px 13px 6px; background: var(--d); color: var(--p); font-size: 18px; }
+.rb-bonus { margin-top: 6px !important; font-size: 15px; }
 
 /* Le classement qui se remplit, du dernier au premier */
 .rb-file { position: absolute; z-index: 4; inset: auto 14px max(16px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 3px; opacity: 0; transition: opacity .3s; pointer-events: none; }

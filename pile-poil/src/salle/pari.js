@@ -283,18 +283,24 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
       haut = pied.y - tete.y;
     regarder(e);
     if (y > tete.y && y < pied.y + 8 && Math.abs(x - pied.x) < haut * 0.45) return heros.m.poke((x - pied.x) / haut);
+    geste = { x: e.clientX, y: e.clientY, loin: e.pointerType === 'mouse' };
+    if (!geste.loin) return; // au doigt, on attend de savoir s'il vise ou s'il fait défiler la page
     toile.setPointerCapture(e.pointerId);
-    geste = { x: e.clientX, y: e.clientY, loin: false };
     viser(e);
   };
   toile.onpointermove = (e) => {
     if (!geste) return;
-    geste.loin ||= Math.hypot(e.clientX - geste.x, e.clientY - geste.y) > 8;
+    geste.loin ||= Math.abs(e.clientX - geste.x) > 8;
     if (!geste.loin) return;
     regarder(e);
     viser(e);
   };
-  toile.onpointerup = toile.onpointercancel = () => {
+  toile.onpointerup = (e) => {
+    if (geste && !geste.loin && Math.abs(e.clientY - geste.y) < 8) viser(e);
+    geste = null;
+  };
+  // le navigateur a pris le geste : la page défile, le pari ne bouge pas
+  toile.onpointercancel = () => {
     geste = null;
   };
   // − et + : un billet à la fois, de plus en plus vite si on reste appuyé.

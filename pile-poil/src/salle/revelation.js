@@ -64,7 +64,7 @@ export function placer(joueurs, vendus, sieges, pixel = 0.035) {
   return { tri, sieges: pris, place: (v) => passer(v, 0, 1), billet: (p) => passer(p, 1, 0) };
 }
 
-export function creerRevelation(el, { concert, vendus, complet, duree, moiId, joueurs, rumeurs = [] }, { surFin }) {
+export function creerRevelation(el, { concert, vendus, complet, duree, moiId, joueurs, rumeurs = [] }, { surFin, surGagnant }) {
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches,
     n = joueurs.length;
   let vivant = true,
@@ -314,6 +314,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
         `Pari : ${plein ? 'complet, avec la bonne durée' : nb(g.pari)}. ${plein ? '' : ecart ? `À ${billets(ecart)} du vrai chiffre. ` : 'Exactement le bon chiffre. '}+${nb(g.points)} points${un ? '' : ' chacun'}`,
         true,
       );
+      surGagnant?.();
       for (let i = 0; i < 3; i++) {
         gagnants.forEach((a) => a.m.jump(1.1));
         yield 0.95;
@@ -321,6 +322,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       renvoyer(gagnants);
     } else if (n) {
       dire('Personne n’avait la bonne durée', 'Personne ne prend le bonus');
+      surGagnant?.();
       yield 2.4;
     }
     fete = false;
