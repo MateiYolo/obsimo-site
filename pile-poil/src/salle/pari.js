@@ -410,7 +410,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
       pas(0);
       plateau.dessiner();
       plateau.chauffer();
-      boite.classList.add('pret');
+      boite.classList.add('pp-pret');
       if (!window.__film) plateau.lancer(pas);
     })
     .catch((e) => {

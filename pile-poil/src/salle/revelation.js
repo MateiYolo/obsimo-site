@@ -135,10 +135,10 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
   // La tête : celui dont le pari est le plus proche du compteur, à l'instant.
   const mener = (a) => {
     if (a === tete) return;
-    if (tete) tete.tag?.classList.remove('tete');
+    if (tete) tete.tag?.classList.remove('meneur');
     tete = a;
     if (!a) return plateau.eclairer(0, null);
-    a.tag?.classList.add('tete');
+    a.tag?.classList.add('meneur');
     a.moral = 0;
     a.m.poke(0);
     plateau.eclairer(0, a.coeur, 1.75);
@@ -304,7 +304,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       yield 0.95;
       for (const a of gagnants) {
         a.m.mood = a.m.mic ? 4 : 3; // avec un micro, il chante sa victoire
-        a.tag.classList.add('tete');
+        a.tag.classList.add('meneur');
       }
       tickets.energie = calme ? 0 : 0.7;
       fete = true;
@@ -384,7 +384,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
     if (moi) {
       const { points, rangAvant: x, rangApres: y } = moi.j,
         r = (k) => (k === 1 ? '1re' : `${k}e`);
-      moi.tag.classList.remove('passe', 'tete');
+      moi.tag.classList.remove('passe', 'meneur');
       yield 0.9;
       if (!moi.j.plantade) moi.m.jump(0.9);
       dire(
@@ -547,7 +547,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       plateau.couper();
       pas(0);
       plateau.chauffer();
-      boite.classList.add('pret');
+      boite.classList.add('pp-pret');
       jeu = scenario();
       if (!window.__film) plateau.lancer(pas);
     })
