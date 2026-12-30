@@ -27,10 +27,10 @@ export const ACCESSOIRES = [
   { id: 'ventouse', nom: 'Ventouse', place: 'tete', annonce: 'À toi la ventouse', regle: LOIN, pronom: 'la' },
   { id: 'nuage', nom: 'Nuage', place: 'tete', annonce: 'À toi le nuage de pluie', regle: 'Être 5 fois le plus loin', but: 5 },
   { id: 'canard', nom: 'Canard', place: 'tete', annonce: 'À toi le canard', regle: 'Dernier du trimestre' },
-  { id: 'oeuf', nom: 'Œuf au plat', place: 'tete', annonce: 'À toi l’œuf au plat', regle: 'Parier plus du double du vrai chiffre', secret: true },
-  { id: 'mage', nom: 'Chapeau de mage', place: 'tete', annonce: 'À toi le chapeau de mage', regle: 'Gagner avec un pari très différent des autres', secret: true },
+  { id: 'oeuf', nom: 'Œuf au plat', place: 'tete', annonce: 'À toi l’œuf au plat', regle: 'Parier plus haut que tout le monde, et plus du double du vrai chiffre', secret: true },
+  { id: 'mage', nom: 'Chapeau de mage', place: 'tete', annonce: 'À toi le chapeau de mage', regle: 'Gagner avec un pari à plus de 15 % de tous les autres', secret: true },
   { id: 'moustache', nom: 'Moustache', place: 'visage', annonce: 'À toi la moustache', regle: 'Même chiffre que 3 collègues', secret: true, pronom: 'la' },
-  { id: 'clown', nom: 'Nez de clown', place: 'visage', annonce: 'À toi le nez de clown', regle: '4 paris trop hauts d’affilée', secret: true },
+  { id: 'clown', nom: 'Nez de clown', place: 'visage', annonce: 'À toi le nez de clown', regle: '4 paris d’affilée trop hauts, et au-dessus de la moyenne de l’équipe', secret: true },
 ];
 export const PLACES = ['tete', 'visage', 'main'];
 export const accessoire = (id) => ACCESSOIRES.find((a) => a.id === id);
@@ -69,9 +69,11 @@ export function palmares(joueurs, finis, aujourdhui) {
       const gagner = (id, oui = true) => { if (oui) p.gains.add(id); };
       const bienVu = c.complet && n.complet; // complet annoncé et arrivé : pas d'écart à mesurer
       const e = bienVu ? 0 : erreur(n.montant, c.vendus);
+      const autres = c.notes.filter((x) => x !== n);
       p.paris++;
       p.serie++;
-      p.hauts = e > 0.2 ? p.hauts + 1 : 0;
+      // Quand un concert vend peu, toute l'équipe vise trop haut : les accessoires des paris ratés se jugent aussi face aux autres.
+      p.hauts = e > 0.2 && n.montant > moyenne ? p.hauts + 1 : 0;
       if (n.gagnant) p.gagnes++;
       if (n.plantade) p.plantades++;
 
@@ -86,9 +88,9 @@ export function palmares(joueurs, finis, aujourdhui) {
       gagner('micro', lances.has(j.id) && avant.get(j.id) - rangs.get(j.id) >= 4);
       gagner(gage(c.id), n.plantade);
       gagner('nuage', p.plantades >= 5);
-      gagner('oeuf', e > 1);
-      gagner('mage', n.gagnant && !bienVu && c.notes.length > 2 && Math.abs(n.montant / moyenne - 1) > 0.3);
-      gagner('moustache', !n.complet && c.notes.filter((x) => x !== n && !x.complet && x.montant === n.montant).length >= 3);
+      gagner('oeuf', e > 1 && autres.every((x) => x.montant < n.montant));
+      gagner('mage', n.gagnant && !bienVu && autres.length > 1 && autres.every((x) => Math.abs(erreur(x.montant, n.montant)) > 0.15));
+      gagner('moustache', !n.complet && autres.filter((x) => !x.complet && x.montant === n.montant).length >= 3);
       gagner('clown', p.hauts >= 4);
     }
   }

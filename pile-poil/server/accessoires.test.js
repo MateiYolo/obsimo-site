@@ -51,6 +51,19 @@ test('à répétition : lunettes étoiles, clown', () => {
   assert.ok(gains(finis.slice(1), 'b').includes('clown') && !gains(finis.slice(2), 'b').includes('clown'));
 });
 
+test('un concert qui vend peu : tout le monde trop haut, mais un seul œuf', () => {
+  const finis = fois(4, () => concert({ a: 100, b: 120, c: 150, d: 300 }, 36));
+  const qui = (id) => ['a', 'b', 'c', 'd'].filter((j) => gains(finis, j).includes(id));
+  assert.deepEqual(qui('oeuf'), ['d']);
+  assert.deepEqual(qui('clown'), ['d'], 'au-dessus du vrai chiffre et de la moyenne de l’équipe');
+  assert.ok(!gains([concert({ a: 100, b: 300, c: 300 }, 36)], 'b').includes('oeuf'), 'à égalité, personne');
+});
+
+test('mage : gagner loin de tous les autres', () => {
+  assert.ok(gains([concert({ a: 40, b: 100, c: 120 }, 36)], 'a').includes('mage'));
+  assert.ok(!gains([concert({ a: 100, b: 105, c: 300 }, 36)], 'a').includes('mage'), 'un collègue juste à côté');
+});
+
 test('moustache : le même chiffre à quatre ; chapeau de fête : complet et la bonne durée, sans œuf', () => {
   assert.ok(gains([concert({ a: 150, b: 150, c: 150, d: 150, e: 100 }, 100)], 'a').includes('moustache'));
   assert.ok(!gains([concert({ a: 150, b: 150, c: 150, e: 100 }, 100)], 'a').includes('moustache'));
