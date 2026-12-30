@@ -1,12 +1,16 @@
 // Ce que les écrans disent du jeu : quoi faire ensuite, comment nommer un écart, quoi envoyer à l'équipe.
 import { BONUS, erreur } from '../server/regles.js';
-import { enumerer, lienVers, moment, nb, ordinal } from './outils.js';
+import { enumerer, lienVers, moment, nb, nomSaison, ordinal } from './outils.js';
 
 export { erreur };
 
+// La jauge ou la prévente a changé depuis le pari : à revoir.
+export const aRevoir = (c) => c.jaugeChangee || c.preventeChangee;
 // 0 révélation à voir, 1 à parier, 2 pari posé, 3 en attente du chiffre, 4 joué
-export const urgence = (c) => (c.etat === 'revele' ? (c.vu ? 4 : 0) : c.etat === 'ouvert' ? (c.monPari && !c.jaugeChangee ? 2 : 1) : 3);
-export const parUrgence = (a, b) => urgence(a) - urgence(b) || (urgence(a) === 4 ? -1 : 1) * (new Date(a.cloture) - new Date(b.cloture));
+export const urgence = (c) => (c.etat === 'revele' ? (c.vu ? 4 : 0) : c.etat === 'ouvert' ? (c.monPari && !aRevoir(c) ? 2 : 1) : 3);
+// un pari qui ferme dans la journée passe devant les résultats : eux peuvent attendre
+const presse = (c) => urgence(c) === 1 && new Date(c.cloture) - Date.now() < 864e5;
+export const parUrgence = (a, b) => presse(b) - presse(a) || urgence(a) - urgence(b) || (urgence(a) === 4 ? -1 : 1) * (new Date(a.cloture) - new Date(b.cloture));
 export const aFaire = (concerts) => concerts.filter((c) => c.etat !== 'annule' && urgence(c) < 2).sort(parUrgence);
 // Ce qui vient après un concert : on finit d'abord ce qu'on a commencé, parier ou découvrir les résultats.
 export function suite(concerts, c) {
@@ -21,12 +25,12 @@ export const pilePoil = (ecart, vendus) => Math.abs(erreur(vendus + ecart, vendu
 
 // `points` comprend le bonus : 1 000 sans lui, c'est un « complet » bien vu.
 export function verdict({ ecart, gagnant, points }, vendus) {
-  const e = Math.abs(erreur(vendus + ecart, vendus));
-  if (points - (gagnant ? BONUS : 0) >= 1000 || pilePoil(ecart, vendus)) return { mot: 'Pile poil !', humeur: 'fier' };
+  const net = points - (gagnant ? BONUS : 0);
+  if (net >= 1000 || pilePoil(ecart, vendus)) return { mot: 'Pile poil !', humeur: 'fier' };
   if (gagnant) return { mot: 'Le plus proche !', humeur: 'fier' };
-  if (e <= 0.1) return { mot: 'Très proche', humeur: 'content' };
-  if (e <= 0.3) return { mot: 'Pas loin', humeur: 'content' };
-  if (e <= 0.7) return { mot: 'Assez loin', humeur: 'calme' };
+  if (net >= 800) return { mot: 'Très proche', humeur: 'content' };
+  if (net >= 600) return { mot: 'Pas loin', humeur: 'content' };
+  if (net >= 350) return { mot: 'Assez loin', humeur: 'calme' };
   return { mot: 'Très loin', humeur: 'depite' };
 }
 export const deCombien = (ecart) => (ecart === 0 ? 'le chiffre exact' : `${nb(Math.abs(ecart))} trop ${ecart > 0 ? 'haut' : 'bas'}`);
@@ -38,7 +42,8 @@ export const annonce = (c) => `🥁 ${c.artiste}, ${c.salle} : le résultat est 
 export const correction = (c) => `✏️ ${c.artiste}, ${c.salle} : le chiffre des ventes a été corrigé. Les points et le classement ont été recalculés, viens voir.\n${lienVers(`/concert/${c.id}`)}`;
 // Plusieurs concerts d'un coup : un seul message plutôt qu'une rafale dans le groupe.
 export const invitations = (liste) => `🎟️ ${liste.length} paris ouverts sur Pile Poil :\n${liste.map((c) => `• ${c.artiste}, ${c.salle} : avant ${moment(c.cloture)}`).join('\n')}\n${lienVers('/')}`;
-export const annonces = (liste) => `🥁 ${liste.length} résultats sont arrivés : ${enumerer(liste.map((c) => c.artiste), 9)}. Viens voir qui a gagné.\n${lienVers('/')}`;
+export const annonces = (liste) => `🥁 ${liste.length} résultats sont arrivés : ${enumerer(liste.map((c) => `${c.artiste} (${c.ville || c.salle})`), 9)}. Viens voir qui a gagné.\n${lienVers('/')}`;
+export const palmares = ({ saison, lignes }) => `👑 ${nomSaison(saison)} terminé sur Pile Poil !\n${lignes.map((l) => `${['🥇', '🥈', '🥉'][l.rang - 1] ?? '🥉'} ${l.joueur.pseudo}, ${nb(l.moyenne)} points de moyenne`).join('\n')}\n${lienVers('/classement')}`;
 // Le score sans le chiffre vendu : les autres n'ont peut-être pas encore vu la révélation.
 export function vantardise(c, moi, rang, sur) {
   const pleines = Math.round(Math.min(1000, moi.points) / 200);

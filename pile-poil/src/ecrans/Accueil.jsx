@@ -1,7 +1,8 @@
-import { EnGrand, Enveloppe, Foule, Grimpe, Icone, Lien, Rebours, Soleil, Titre } from '../commun.jsx';
+import { EnGrand, Enveloppe, Foule, Grimpe, Icone, Lien, Partager, Rebours, Soleil, Titre } from '../commun.jsx';
 import { Vedette } from '../Tete.jsx';
-import { parUrgence, urgence } from '../jeu.js';
-import { bientot, jourCourt, lieu, nb, ordinal, pluriel } from '../outils.js';
+import { aRevoir, palmares, parUrgence, urgence } from '../jeu.js';
+import { Podium } from './Classement.jsx';
+import { bientot, jourCourt, lieu, nb, nomSaison, ordinal, pluriel } from '../outils.js';
 import { encres } from '../palettes.js';
 
 export function Accueil({ donnees }) {
@@ -16,6 +17,7 @@ export function Accueil({ donnees }) {
     <main className="accueil">
       <h1 className="invisible">Les concerts</h1>
       {(classement || moi.serie > 1) && <MaPlace classement={classement} serie={moi.serie} />}
+      {donnees.bilan && <Bilan bilan={donnees.bilan} moi={moi} />}
       {!enJeu.length && <Vide moi={moi} />}
       {tranquille && <AJour moi={moi} suite={enJeu} />}
       {aJouer.length > 0 && (
@@ -46,6 +48,20 @@ const MaPlace = ({ classement: k, serie }) => (
     {serie > 1 && <b className="serie"><Icone nom="feu" />{serie}<span className="invisible"> paris d’affilée</span></b>}
   </Lien>
 );
+
+// La fin du trimestre, pour tout le monde : qui gagne, et de quoi le dire dans le groupe.
+function Bilan({ bilan, moi }) {
+  const premiers = bilan.lignes.filter((l) => l.rang === 1);
+  const noms = premiers.map((l) => (l.joueur.id === moi.id ? 'toi' : l.joueur.pseudo));
+  return (
+    <section className="bilan" style={encres(2)}>
+      <h2>{nomSaison(bilan.saison)} terminé</h2>
+      <p>{noms[0] === 'toi' && noms.length === 1 ? 'Tu gagnes le trimestre, la couronne est à toi !' : `${noms.join(' et ').replace(/^toi/, 'Toi')} ${noms.length > 1 ? (noms.includes('toi') ? 'gagnez' : 'gagnent') : 'gagne'} la couronne.`}</p>
+      <Podium lignes={bilan.lignes} moi={moi} />
+      <Partager texte={palmares(bilan)}>Partager le podium</Partager>
+    </section>
+  );
+}
 
 function AJour({ moi, suite }) {
   const chiffre = suite.filter((c) => c.etat === 'ferme').sort((a, b) => a.releve.localeCompare(b.releve))[0];
@@ -78,7 +94,7 @@ function soleil(c) {
 function appel(c) {
   switch (urgence(c)) {
     case 0: return ['Le résultat est là', 'Voir le résultat'];
-    case 1: return c.jaugeChangee ? ['La jauge a changé', 'Revoir mon pari'] : [c.parieurs.length ? `${pluriel(c.parieurs.length, 'personne')} ${c.parieurs.length > 1 ? 'ont' : 'a'} parié` : 'Personne n’a encore parié', 'Parier'];
+    case 1: return aRevoir(c) ? [c.jaugeChangee ? 'La jauge a changé' : 'La prévente a changé', 'Revoir mon pari'] : c.rouvert ? ['Vente reportée, paris rouverts', 'Parier'] : [c.parieurs.length ? `${pluriel(c.parieurs.length, 'personne')} ${c.parieurs.length > 1 ? 'ont' : 'a'} parié` : 'Personne n’a encore parié', 'Parier'];
     case 2: return ['Ton pari est enregistré', <>Fin des paris dans <Rebours d={c.cloture} /></>];
     default: return [c.monPari ? 'Les paris sont fermés' : 'Tu n’as pas parié', `Résultat ${bientot(c.releve, jourCourt)}`];
   }

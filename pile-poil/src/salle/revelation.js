@@ -311,7 +311,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       if (!calme) for (const a of gagnants) confettis.tirer(a.pos.clone().add(V(0, 1.2, -2.6)), { large: 5, force: 11 });
       dire(
         `${pile ? 'Pile poil ! ' : ''}${gagnants.length === n && n > 2 ? 'Tout le monde' : noms(gagnants)} ${un || (gagnants.length === n && n > 2) ? 'gagne' : 'gagnent'}${pile ? '' : ' !'}`,
-        `Pari : ${plein ? 'complet, avec la bonne durée' : nb(g.pari)}. ${plein ? '' : ecart ? `À ${billets(ecart)} du vrai chiffre. ` : 'Exactement le bon chiffre. '}+${nb(g.points)} points${un ? '' : ' chacun'}`,
+        `Pari : ${plein ? (g.duree === duree ? 'complet, avec la bonne durée' : 'complet') : nb(g.pari)}. ${plein ? '' : ecart ? `À ${billets(ecart)} du vrai chiffre. ` : 'Exactement le bon chiffre. '}+${nb(g.points)} points${un ? '' : ' chacun'}`,
         true,
       );
       surGagnant?.();
@@ -320,10 +320,6 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
         yield 0.95;
       }
       renvoyer(gagnants);
-    } else if (n) {
-      dire('Personne n’avait la bonne durée', 'Personne ne prend le bonus');
-      surGagnant?.();
-      yield 2.4;
     }
     fete = false;
     tickets.energie = 0;

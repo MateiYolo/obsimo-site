@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { COURONNE_GARDEE, accessoire } from '../../server/accessoires.js';
+import { accessoire, estGardee } from '../../server/accessoires.js';
 import { Erreur, useEnvoi } from '../commun.jsx';
 import { Vedette } from '../Tete.jsx';
-import { api, pluriel, vibrer } from '../outils.js';
+import { api, nomSaison, ordinal, pluriel, vibrer } from '../outils.js';
 
-const GARDEE = { ...accessoire('couronne'), annonce: 'La couronne est à toi pour toujours', regle: 'Tu as fini 1er du trimestre' };
+const gardee = (id, combien) => ({
+  ...accessoire('couronne'),
+  annonce: combien > 1 ? `C’est ta ${combien === 2 ? 'deuxième' : ordinal(combien)} couronne` : 'La couronne est à toi pour toujours',
+  regle: `Tu as fini 1er du ${nomSaison(id.split(':')[1])}`,
+});
 
 // Un accessoire tout juste gagné, en plein écran : il tombe sur le monstre, on le met ou on le range.
 export function Gain({ moi, palette, recharger }) {
@@ -15,7 +19,7 @@ export function Gain({ moi, palette, recharger }) {
   const [pose, setPose] = useState(false);
   const titre = useRef(null);
   const id = file[n];
-  const { id: porte, place, nom, annonce, regle, pronom = 'le' } = id === COURONNE_GARDEE ? GARDEE : accessoire(id);
+  const { id: porte, place, nom, annonce, regle, pronom = 'le' } = estGardee(id) ? gardee(id, moi.garderobe.comptes.couronnes) : accessoire(id);
   const autres = collegues[porte], les = pronom === 'les' ? 'les ' : 'l’';
 
   useEffect(() => {

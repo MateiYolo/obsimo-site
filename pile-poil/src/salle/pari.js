@@ -29,6 +29,7 @@ const AMBIANCES = [
 
 export function creerPari(el, { concert, moi, valeur }, { surChange, surValider, surScelle }) {
   const { jauge, gros } = concert,
+    mini = Math.min(concert.prevente ?? 0, jauge), // déjà vendus : on ne peut pas parier moins
     calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let pari = { montant: 0, complet: false, duree: null, ...valeur },
     choisi = !!valeur,
@@ -55,10 +56,10 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
       </div>
       <form class="pp-panneau">
         <fieldset class="pp-durees" hidden><legend>Complet en combien de temps ?</legend>${DUREES.map((d) => `<label><input type="radio" name="duree" value="${d}"><span>${NOM_DUREE[d]}</span></label>`).join('')}</fieldset>
-        <p class="pp-mots" aria-live="polite"></p>
+        <div class="pp-dit"><p class="pp-mots" aria-live="polite"></p><button type="button" class="pp-taper">Taper un chiffre</button></div>
         <div class="pp-regle">
           <button type="button" data-pas="-1" aria-label="Un billet de moins">−</button>
-          <div class="pp-curseur" tabindex="0" role="slider" aria-label="Billets vendus" aria-valuemin="0" aria-valuemax="${jauge}">
+          <div class="pp-curseur" tabindex="0" role="slider" aria-label="Billets vendus" aria-valuemin="${mini}" aria-valuemax="${jauge}">
             <div class="pp-rail"><i></i><b><svg viewBox="0 0 44 52" aria-hidden="true"><path d="M2 2h40v18a6 6 0 0 0 0 12v18H2V32a6 6 0 0 0 0-12z"/><path d="M17 20l-6 6 6 6M27 20l6 6-6 6"/></svg></b></div>
           </div>
           <button type="button" data-pas="1" aria-label="Un billet de plus">+</button>
@@ -94,7 +95,8 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
       phrase.dataset.mot = mot;
       phrase.innerHTML = `<span>${mot}</span>`;
     }
-    phrase.hidden = scelle || pari.complet;
+    phrase.hidden = pari.complet;
+    phrase.parentNode.hidden = scelle;
     $('.pp-regle').hidden = scelle;
     if (demo === null) placerCurseur(part);
     durees.hidden = scelle || !pari.complet;
@@ -121,7 +123,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
           : `Parier ${nb(pari.montant)}`;
     bouton.disabled = envoi || !choisi || (pari.complet && !pari.duree);
     for (const b of panneau.querySelectorAll('[data-pas]'))
-      b.disabled = envoi || (b.dataset.pas < 0 ? pari.montant <= 0 : pari.montant >= jauge);
+      b.disabled = envoi || (b.dataset.pas < 0 ? pari.montant <= mini : pari.montant >= jauge);
     curseur.setAttribute('aria-valuenow', pari.montant);
     curseur.setAttribute('aria-valuetext', pari.complet ? 'Complet' : `${pari.montant} billets`);
   };
@@ -133,7 +135,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
   };
   const choisir = (n) => {
     if (scelle || envoi) return;
-    const montant = borner(Math.round(n), 0, jauge);
+    const montant = borner(Math.round(n), mini, jauge);
     demo = null;
     curseur.classList.remove('demo');
     if (montant === pari.montant && choisi) return;
@@ -329,7 +331,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
   };
 
   /* ---------- Le clavier ---------- */
-  $('.pp-chiffre button').onclick = () => {
+  $('.pp-chiffre button').onclick = $('.pp-taper').onclick = () => {
     if (scelle || envoi) return;
     saisie.hidden = false;
     saisie.value = choisi ? pari.montant : '';

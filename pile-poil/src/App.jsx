@@ -34,7 +34,7 @@ export function App() {
   const garderPari = useCallback((id, monPari) => setDonnees((d) => d && {
     ...d,
     concerts: d.concerts.map((c) => (c.id !== id ? c : {
-      ...c, monPari, jaugeChangee: false,
+      ...c, monPari, jaugeChangee: false, preventeChangee: false,
       parieurs: c.parieurs.some((j) => j.id === d.moi.id) ? c.parieurs : [...c.parieurs, { id: d.moi.id, pseudo: d.moi.pseudo, monstre: d.moi.monstre }],
     })),
   }), []);

@@ -153,6 +153,7 @@ export function Fiche({ c, modele, concerts, recharger }) {
           {f.prevente !== '' && <Ligne nom="Déjà vendus en prévente" valeur={pluriel(Number(f.prevente), 'billet')} ouvrir={() => pas.corriger('prevente')} />}
           {credible(f.date) && <Ligne nom="Date du concert" valeur={jour(f.date)} ouvrir={() => pas.corriger('date')} />}
         </div>
+        {c?.etat === 'ferme' && cloture > new Date() && <p className="doute"><strong>Les paris vont rouvrir, et toute l’équipe le verra. Fais-le seulement si la vente n’a pas commencé.</strong></p>}
         <label className="bascule"><input type="checkbox" role="switch" checked={f.gros} onChange={(e) => { vibrer(); poser({ gros: e.target.checked }); setReleveLibre(false); }} /><i /><span><strong>Ça peut partir très vite</strong><small>Pour les gros concerts : tu rentres le chiffre dès le lendemain, et l’équipe peut parier « complet ».</small></span></label>
         {(f.prevente === '' || !credible(f.date)) && (
           <div className="boutons">

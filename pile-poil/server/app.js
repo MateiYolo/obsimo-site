@@ -1,6 +1,6 @@
 // L'API de Pile Poil : Request → Response, sans rien de propre à Deno pour tourner aussi en local (vite.config.js) et
 // dans les tests. Règle d'or : un pari ne sort d'ici que vers son auteur, ou vers tous une fois le résultat déclaré.
-import { COURONNE_GARDEE, PLACES, accessoire } from './accessoires.js';
+import { PLACES, accessoire, estGardee } from './accessoires.js';
 import { DUREES, dernierJourCorrection, jourParis } from './regles.js';
 import { garderobeDe, monstreDe, reveles, vueAccueil, vueClassement, vueRevelation } from './vues.js';
 
@@ -30,6 +30,15 @@ const mail = (v) => {
   const m = texte(v, 'l’adresse mail', 200).toLowerCase();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m) ? m : refuser('Cette adresse mail n’est pas valide.');
 };
+
+// « Bob Martin <bob@x.fr> », des virgules, des retours à la ligne : on prend les adresses, et on nomme celle qui cloche.
+const adresses = (liste) => liste.replace(/"[^"]*"\s*</g, '<').split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean).flatMap((x) => {
+  const crochets = x.match(/<([^>]*)>/)?.[1].trim();
+  const mots = x.split(/\s+/), arobases = mots.filter((m) => m.includes('@'));
+  return (crochets ? [crochets] : arobases.length ? arobases : [x]).map((m) => {
+    try { return mail(m); } catch { return refuser(`« ${m.slice(0, 60)} » n’est pas une adresse mail. Personne n’a été ajouté.`); }
+  });
+});
 
 function ficheConcert(b) {
   const cloture = new Date(typeof b.cloture === 'string' ? b.cloture : NaN);
@@ -113,7 +122,7 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
   /* ---------- Concerts ---------- */
 
   const COLONNES = sql`c.id, c.artiste, c.salle, c.ville, c.date::text, c.jauge, c.gros, c.prevente, c.cloture, c.releve::text,
-    c.vendus, c.complet, c.duree, c.corrige, c.annule is not null as annule, c.revele is not null as revele, c.cloture > clock_timestamp() as ouvert`;
+    c.vendus, c.complet, c.duree, c.corrige, c.rouvert is not null as rouvert, c.annule is not null as annule, c.revele is not null as revele, c.cloture > clock_timestamp() as ouvert`;
 
   const etat = (c) => (c.annule ? 'annule' : c.revele ? 'revele' : c.ouvert ? 'ouvert' : 'ferme');
   const lire = async (id) => (await sql`select ${COLONNES} from pilepoil.concerts c where c.id = ${Number(id)}`)[0] ?? refuser('Ce concert n’existe pas.', 404);
@@ -123,7 +132,7 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
     const [concerts, paris, vus, joueurs, gains] = await Promise.all([
       sql`select ${COLONNES} from pilepoil.concerts c order by c.cloture, c.id`,
       sql`select * from pilepoil.paris_valides order by cree`,
-      sql`select concert from pilepoil.vus where joueur = ${moi.id}`,
+      sql`select concert, joueur from pilepoil.vus`,
       sql`select id, pseudo, monstre, arrivee, depart from pilepoil.joueurs order by pseudo`,
       sql`select joueur, accessoire from pilepoil.gains`,
     ]);
@@ -133,7 +142,7 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
     return {
       concerts: concerts.map((c) => ({ ...c, etat: etat(c) })),
       paris: paris.map((p) => ({ ...p, montant: Math.min(p.montant, jauges.get(p.concert)) })),
-      vus: vus.map((v) => v.concert), joueurs, gains,
+      vus: vus.filter((v) => v.joueur === moi.id).map((v) => v.concert), tousVus: vus, joueurs, gains,
     };
   }
 
@@ -144,12 +153,14 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
   async function parier({ moi, id, corps }) {
     const c = await lire(id);
     const complet = c.gros && corps.complet === true;
+    const mini = Math.min(c.prevente ?? 0, c.jauge);
+    if (!complet && Number.isInteger(corps.montant) && corps.montant < mini) refuser(`${mini} billets sont déjà vendus en prévente : parie au moins ${mini}.`);
     const montant = complet ? c.jauge : entier(corps.montant, 'ton pari', 0, c.jauge);
     const duree = complet ? (DUREES.includes(corps.duree) ? corps.duree : refuser('Choisis en combien de temps ce sera complet.')) : null;
     // la clôture est vérifiée dans la même requête que l'écriture
     const [fait] = await sql`
-      insert into pilepoil.paris (concert, joueur, montant, complet, duree, jauge)
-      select c.id, ${moi.id}, ${montant}, ${complet}, ${duree}, c.jauge from pilepoil.concerts c
+      insert into pilepoil.paris (concert, joueur, montant, complet, duree, jauge, prevente)
+      select c.id, ${moi.id}, ${montant}, ${complet}, ${duree}, c.jauge, c.prevente from pilepoil.concerts c
       where c.id = ${c.id} and c.annule is null and c.revele is null and clock_timestamp() < c.cloture
       returning id`;
     if (!fait) refuser(c.annule ? 'Ce pari est annulé.' : 'Trop tard, les paris sont fermés.', 409);
@@ -173,11 +184,13 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
   async function modifier({ id, corps }) {
     const c = ficheConcert(corps);
     await sql.begin(async (sql) => {
-      const [avant] = await sql`select revele, annule from pilepoil.concerts where id = ${Number(id)} for update`;
+      const [avant] = await sql`select cloture, revele, annule from pilepoil.concerts where id = ${Number(id)} for update`;
       if (!avant) refuser('Ce concert n’existe pas.', 404);
       if (avant.annule) refuser('Ce pari est annulé.', 409);
       if (avant.revele) refuser('Le résultat est déjà publié, tu ne peux plus modifier ce concert.', 409);
-      await sql`update pilepoil.concerts set ${sql(c)} where id = ${Number(id)}`;
+      // une vente repoussée après la fermeture rouvre les paris : ça se fait, mais au grand jour
+      const rouvre = avant.cloture <= new Date() && c.cloture > new Date();
+      await sql`update pilepoil.concerts set ${sql(c)}, rouvert = case when ${rouvre} then now() else rouvert end where id = ${Number(id)}`;
     });
     return { ok: true };
   }
@@ -220,10 +233,14 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
 
   // Une ligne ou plusieurs, comme on colle une liste d'adresses. Quelqu'un qui revient retrouve son compte.
   async function ajouter({ corps }) {
-    const mails = [...new Set(texte(corps.emails, 'l’adresse mail', 5000).split(/[\s,;]+/).filter(Boolean).map(mail))];
+    texte(corps.emails, 'l’adresse mail', 5000);
+    const mails = [...new Set(adresses(corps.emails))];
     for (const email of mails) {
       await sql`insert into pilepoil.joueurs ${sql({ email, monstre: sql.json(monstreAuHasard()) })}
-        on conflict (email) do update set depart = null, arrivee = now() where joueurs.depart is not null`;
+        on conflict (email) do update set depart = null,
+          -- de retour dans le même trimestre (ou retiré par erreur) : ses points sont encore là
+          arrivee = case when date_trunc('quarter', joueurs.depart at time zone 'Europe/Paris') = date_trunc('quarter', now() at time zone 'Europe/Paris') then joueurs.arrivee else now() end
+        where joueurs.depart is not null`;
     }
     return { ajoutes: mails.length };
   }
@@ -267,7 +284,8 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
         monstre[p] = id;
       }
     }
-    await sql`update pilepoil.joueurs set pseudo = ${pseudo}, monstre = ${sql.json(monstre)} where id = ${moi.id}`;
+    // il entre dans le jeu en choisissant son pseudo : ce qui s'est fermé entre l'invitation et ce jour ne compte pas
+    await sql`update pilepoil.joueurs set arrivee = case when pseudo is null then now() else arrivee end, pseudo = ${pseudo}, monstre = ${sql.json(monstre)} where id = ${moi.id}`;
     return { ok: true };
   }
 
@@ -276,7 +294,7 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
     const garde = garderobeDe(await toutLire(moi), moi, jourParis());
     const id = garde.nouveaux.find((x) => x === corps.id);
     if (!id) return { ok: true }; // déjà fêté, sur un autre téléphone par exemple
-    const a = accessoire(id === COURONNE_GARDEE ? 'couronne' : id);
+    const a = accessoire(estGardee(id) ? 'couronne' : id);
     await sql`insert into pilepoil.gains (joueur, accessoire) values (${moi.id}, ${id}) on conflict do nothing`;
     if (corps.porter === true) await sql`update pilepoil.joueurs set monstre = ${sql.json({ ...monstreDe(moi), [a.place]: a.id })} where id = ${moi.id}`;
     return { ok: true };

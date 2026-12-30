@@ -9,6 +9,8 @@ export const nb = (n) => n.toLocaleString('fr-FR');
 export const NOM_DUREE = { '1h': 'Moins d’1 h', '3h': 'Moins de 3 h', jour: 'Dans la journée', releve: 'Après le 1er jour' };
 export const pluriel = (n, mot) => `${nb(n)} ${mot}${Math.abs(n) > 1 ? 's' : ''}`;
 export const ordinal = (n) => (n === 1 ? '1er' : `${n}e`);
+export const nomSaison = (s) => `${ordinal(Number(s[6]))} trimestre ${s.slice(0, 4)}`;
+export const nomMois = (m) => new Intl.DateTimeFormat('fr-FR', { month: 'long' }).format(new Date(`${m}-15T12:00`));
 export const lieu = (c) => [c.salle, c.ville].filter(Boolean).join(', ');
 export const pari = (p) => (p.complet ? 'complet' : pluriel(p.montant ?? p.pari, 'billet'));
 export const enumerer = (noms, max = 3) => {

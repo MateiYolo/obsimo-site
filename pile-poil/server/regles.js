@@ -5,7 +5,8 @@
 export const DUREES = ['1h', '3h', 'jour', 'releve']; // « complet en… » : < 1 h, < 3 h, dans la journée, avant le relevé
 export const BONUS = 100;
 export const MIN_CONCERTS = 5; // un trimestre plus court s'ajoute au suivant
-export const MIN_PARIS = 5; // pour prétendre au trophée
+export const MIN_PARIS = 5; // pour prétendre à la couronne
+export const MIN_PARIS_MOIS = 3; // pour être le meilleur du mois
 
 // 0 à 1000, sur l'écart en proportion. Le + 10 évite de massacrer tout le monde quand il se vend 4 billets.
 const distance = (pari, vendus) => Math.abs(Math.log((pari + 10) / (vendus + 10)));
@@ -18,6 +19,7 @@ export const erreur = (mise, vendus) => (mise + 10) / (vendus + 10) - 1;
 // → les paris triés du meilleur au pire, avec points (bonus compris), bonus, ecart, gagnant, plantade.
 export function noter(paris, resultat) {
   const plein = resultat.complet && paris.some((p) => p.complet);
+  const trouvee = plein && paris.some((p) => p.complet && p.duree === resultat.duree);
   const notes = paris.map((p) => ({
     ...p,
     ecart: p.montant - resultat.vendus,
@@ -28,8 +30,9 @@ export function noter(paris, resultat) {
   const pire = Math.min(...notes.map((n) => n.points));
   const meilleur = Math.max(...notes.map((n) => n.points));
   for (const n of notes) {
-    // complet annoncé et arrivé : le bonus va à ceux qui ont trouvé la bonne durée ; sinon au(x) plus proche(s)
-    n.gagnant = plein ? n.complet && n.duree === resultat.duree : distance(n.montant, resultat.vendus) === mini;
+    // complet annoncé et arrivé : le bonus va à ceux qui ont trouvé la bonne durée, ou à tous ceux qui ont dit complet si
+    // personne ne l'a ; sinon au(x) plus proche(s)
+    n.gagnant = plein ? n.complet && (!trouvee || n.duree === resultat.duree) : distance(n.montant, resultat.vendus) === mini;
     n.plantade = !n.gagnant && pire < meilleur && n.points === pire;
     n.bonus = n.gagnant ? BONUS : 0;
     n.points += n.bonus;

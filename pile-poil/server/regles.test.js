@@ -38,6 +38,9 @@ test('noter : complet, le bonus va à la bonne durée', () => {
   const plein = { vendus: 1000, complet: true, duree: '3h' };
   const n = noter([pari('a', 1000, { complet: true, duree: '3h' }), pari('b', 1000, { complet: true, duree: '1h' }), pari('c', 950)], plein);
   assert.deepEqual(n.map((x) => [x.joueur, x.points]), [['a', 1100], ['b', 1000], ['c', points(950, 1000)]]);
+  // personne n'a la bonne durée : tous ceux qui ont dit complet prennent le bonus, pas celui qui a donné un chiffre
+  const sans = noter([pari('a', 1000, { complet: true, duree: '3h' }), pari('b', 1000, { complet: true, duree: '1h' }), pari('c', 999)], { ...plein, duree: 'releve' });
+  assert.deepEqual(sans.map((x) => [x.joueur, x.bonus]), [['a', 100], ['b', 100], ['c', 0]]);
   // personne n'y croyait : le plus proche prend le bonus
   assert.equal(noter([pari('c', 950), pari('d', 500)], plein)[0].bonus, 100);
 });
