@@ -86,7 +86,7 @@ export class Acteur {
   }
   tenir(oui) {
     if (oui && !this.env) {
-      this.env = new Enveloppe();
+      this.env = new Enveloppe(this.m.prise.l);
       this.scene.add(this.env.g);
       this.m.mood = TIENT;
     }
@@ -131,8 +131,7 @@ export class Acteur {
       A.set(g.tip.x, g.tip.y, g.tip.z);
       B.set(d.tip.x, d.tip.y, d.tip.z);
       this.env.g.position.copy(A.add(B).multiplyScalar(0.5));
-      this.env.g.position.y += 0.12;
-      this.env.g.position.z += 0.16;
+      this.env.g.position.z = m.prise.z;
       this.env.g.position.multiplyScalar(this.taille).add(this.pos);
       this.env.g.scale.setScalar(this.taille * (this.envTaille ?? 1));
       this.env.g.rotation.set(-0.1, m.root.rotation.y, (B.x ? d.tip.y - g.tip.y : 0) * 0.5 - m.body.lx * 0.4);
