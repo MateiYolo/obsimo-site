@@ -72,7 +72,7 @@ Les deux renvoient `null` sans WebGL. Le repli dessiné peut rester en place jus
 
 **Le pari** : un billet géant au-dessus de la scène porte le chiffre et s'encre de gauche à droite, dans le même sens que
 le curseur (`billet.js`). Une seule grande forme, exprès : une salle qui se remplissait de monstres, puis de tickets, était
-illisible. On règle le chiffre au curseur (chiffres ronds), avec − et + (au billet près), en touchant le billet ou au
+illisible. On règle le chiffre au curseur (chiffres ronds, avec plus de place pour les petits), avec − et + (au billet près), en touchant le billet ou au
 clavier. Le monstre du joueur ne quitte pas la scène. À la validation, le talon se détache et part dans l'enveloppe.
 
 **La révélation** : il y en a quatre, qui tournent d'un concert à l'autre (`mises.js`), jamais deux fois la même de suite et
