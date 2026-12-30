@@ -1,6 +1,7 @@
 // La révélation, en six temps : le noir, les enveloppes, la salle qui se remplit, le gagnant, la plantade, et toi.
 // Tout est écrit comme une partition (`scenario`) : chaque `yield` dit combien de temps on attend avant la suite.
 import * as THREE from 'three';
+import { accessoire, gage } from '../../server/accessoires.js';
 import { pilePoil } from '../jeu.js';
 import { NOM_DUREE, enumerer, nb } from '../outils.js';
 import { Acteur } from './acteurs.js';
@@ -325,7 +326,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
     fete = false;
     tickets.energie = 0;
     eteindre();
-    // 5. La plantade, et son cône.
+    // 5. Le plus loin, et ce qui lui tombe dessus.
     const plantes = acteurs.filter((a) => a.j.plantade && !a.j.gagnant);
     if (plantes.length) {
       const [p] = plantes,
@@ -342,8 +343,8 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
       }
       yield 0.6;
       for (const a of plantes) {
-        a.cone = { y: calme ? 0 : 6, v: 0 };
-        a.m.punir();
+        a.chute = { y: calme ? 0 : 6, v: 0 };
+        a.m.punir(gage(concert.id));
       }
       yield 0.62;
       if (!calme) plateau.secousse = 0.8;
@@ -353,7 +354,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
         a.m.nextLook = 6;
       });
       dire(
-        `${noms(plantes)} ${plantes.length > 1 ? 'prennent' : 'prend'} le cône`,
+        `${noms(plantes)} ${plantes.length > 1 ? 'prennent' : 'prend'} ${accessoire(gage(concert.id)).annonce.replace('À toi ', '')}`,
         plantes.length > 1
           ? 'Les paris les plus éloignés du vrai chiffre.'
           : `Pari : ${p.j.complet ? 'complet' : nb(p.j.pari)}.${ecart ? ` À ${billets(ecart)} du vrai chiffre.` : ''}`,
@@ -434,13 +435,13 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
     for (const a of acteurs) {
       a.avancer(dt);
       a.coeur.copy(a.pos);
-      a.coeur.y += a.m.top * a.taille * (a.cone ? 0.68 : 0.5);
+      a.coeur.y += a.m.top * a.taille * (a.chute ? 0.68 : 0.5);
       if (a.ouvre !== undefined && a.env) {
         a.ouvre += dt;
         a.env.ouverte = Math.min(1, a.ouvre / 0.16);
       }
-      if (a.cone) {
-        const c = a.cone;
+      if (a.chute) {
+        const c = a.chute;
         if (c.y > 0 || c.v > 0.4) {
           c.v -= 30 * dt;
           c.y += c.v * dt;
@@ -450,7 +451,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
             a.m.poke(0.3);
           }
         }
-        a.m.cone.position.y = a.m.cone.userData.y + Math.max(0, c.y);
+        a.m.gage.position.y = a.m.gage.userData.y + Math.max(0, c.y);
       }
     }
     tickets.avancer(dt);
@@ -479,7 +480,7 @@ export function creerRevelation(el, { concert, vendus, complet, duree, moiId, jo
     boite.style.setProperty('--r', r.toFixed(1));
     for (const a of acteurs)
       if (a.tag) {
-        if (a.cone) a.tete.y += (a.m.cone.userData.haut - a.m.top) * a.taille;
+        if (a.chute) a.tete.y += (a.m.gage.userData.haut - a.m.top) * a.taille;
         const e = plateau.ecran(a.tete),
           l = (a.large / 2) * 1.22 + 4;
         a.tag.style.transform = `translate(${borner(e.x, l, plateau.W - l).toFixed(1)}px,${(e.y - 3).toFixed(1)}px)`;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ACCESSOIRES, COURONNE_GARDEE, garderobes, palmares } from './accessoires.js';
+import { ACCESSOIRES, COURONNE_GARDEE, gage, GAGES, garderobes, palmares } from './accessoires.js';
 import { noter } from './regles.js';
 
 const joueurs = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, arrivee: 0, depart: null }));
@@ -15,47 +15,56 @@ const gains = (finis, qui, jour = '2027-02-01') => [...palmares(joueurs, finis, 
 const fois = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 
 test('chaque accessoire a une place et un nom unique', () => {
-  assert.equal(new Set(ACCESSOIRES.map((a) => a.id)).size, 17);
+  assert.equal(new Set(ACCESSOIRES.map((a) => a.id)).size, 20);
   assert.ok(ACCESSOIRES.every((a) => ['tete', 'visage', 'main'].includes(a.place) && a.nom && a.regle && a.annonce));
 });
 
 test('un concert : le plus proche, la plantade, pile poil, les choux', () => {
   const c = concert({ a: 100, b: 130, c: 400 }, 101);
-  assert.deepEqual(gains([c], 'a'), ['aureole', 'hautdeforme', 'lunettes', 'mage']);
-  assert.deepEqual(gains([c], 'b'), ['lunettes']);
-  assert.deepEqual(gains([c], 'c'), ['cone', 'lunettes', 'oeuf']);
+  assert.deepEqual(gains([c], 'a'), ['aureole', 'hautdeforme', 'mage']);
+  assert.deepEqual(gains([c], 'b'), []);
+  assert.deepEqual(gains([c], 'c'), [gage(c.id), 'oeuf'].sort());
   assert.deepEqual(gains([c], 'd'), []);
 });
 
-test('au fil des paris : 5, 8 d’affilée, 20', () => {
-  const finis = fois(20, (i) => concert(i === 7 ? { b: 120 } : { a: 120 + i, b: 119 }, 100));
-  assert.ok(gains(finis.slice(0, 5), 'a').includes('bob'));
-  assert.ok(!gains(finis.slice(0, 4), 'a').includes('bob'));
-  assert.ok(!gains(finis.slice(0, 15), 'a').includes('casque'), 'la série repart après un oubli');
-  assert.ok(gains(finis.slice(0, 16), 'a').includes('casque'));
-  assert.ok(gains(finis, 'b').includes('helice') && !gains(finis, 'a').includes('helice'));
-  assert.equal(palmares(joueurs, finis.slice(0, 10), '2027-02-01').get('a').comptes.casque, 2);
+test('au fil des paris : 3, 10, 12 d’affilée, 30', () => {
+  const finis = fois(31, (i) => concert(i === 11 ? { b: 120 } : { a: 120 + i, b: 119 }, 100));
+  assert.ok(gains(finis.slice(0, 3), 'a').includes('lunettes') && !gains(finis.slice(0, 2), 'a').includes('lunettes'));
+  assert.ok(gains(finis.slice(0, 10), 'a').includes('bob') && !gains(finis.slice(0, 9), 'a').includes('bob'));
+  assert.ok(!gains(finis.slice(0, 23), 'a').includes('casque'), 'la série repart après un oubli');
+  assert.ok(gains(finis.slice(0, 24), 'a').includes('casque'));
+  assert.ok(gains(finis.slice(0, 30), 'b').includes('helice') && !gains(finis.slice(0, 30), 'a').includes('helice'));
+  assert.equal(palmares(joueurs, finis.slice(0, 14), '2027-02-01').get('a').comptes.casque, 2);
 });
 
-test('trois fois : lunettes étoiles, nuage, clown', () => {
-  const finis = fois(3, () => concert({ a: 100, b: 130 }, 100));
-  assert.ok(gains(finis, 'a').includes('etoiles'));
-  assert.ok(['nuage', 'clown'].every((x) => gains(finis, 'b').includes(x)));
-  assert.ok(!gains(finis.slice(1), 'b').includes('clown'));
+test('le plus loin : un objet différent à chaque concert, puis le nuage', () => {
+  const finis = fois(5, () => concert({ a: 100, b: 130 }, 100));
+  assert.deepEqual(gains(finis.slice(0, 1), 'b'), [gage(finis[0].id)]);
+  assert.ok(GAGES.every((x) => gains(finis.slice(0, 4), 'b').includes(x)), 'les quatre en quatre concerts');
+  assert.ok(gains(finis, 'b').includes('nuage') && !gains(finis.slice(1), 'b').includes('nuage'));
+  assert.ok(!GAGES.some((x) => gains(finis, 'a').includes(x)));
 });
 
-test('moustache : le même chiffre, et complet annoncé : chapeau de fête sans œuf', () => {
-  assert.ok(gains([concert({ a: 150, b: 150, c: 100 }, 100)], 'a').includes('moustache'));
+test('à répétition : lunettes étoiles, clown', () => {
+  const finis = fois(5, () => concert({ a: 100, b: 130 }, 100));
+  assert.ok(gains(finis, 'a').includes('etoiles') && !gains(finis.slice(1), 'a').includes('etoiles'));
+  assert.ok(gains(finis.slice(1), 'b').includes('clown') && !gains(finis.slice(2), 'b').includes('clown'));
+});
+
+test('moustache : le même chiffre à quatre ; chapeau de fête : complet et la bonne durée, sans œuf', () => {
+  assert.ok(gains([concert({ a: 150, b: 150, c: 150, d: 150, e: 100 }, 100)], 'a').includes('moustache'));
+  assert.ok(!gains([concert({ a: 150, b: 150, c: 150, e: 100 }, 100)], 'a').includes('moustache'));
   const plein = concert({ a: { complet: true, duree: '3h' }, b: { complet: true, duree: '1h' }, c: 200 }, 6000, { complet: true, duree: '3h' });
-  assert.deepEqual(gains([plein], 'a'), ['fete', 'hautdeforme', 'lunettes']);
-  assert.deepEqual(gains([plein], 'b'), ['fete', 'lunettes']);
+  assert.deepEqual(gains([plein], 'a'), ['fete', 'hautdeforme']);
+  assert.deepEqual(gains([plein], 'b'), []);
 });
 
-test('micro : quatre places d’un coup', () => {
-  const un = concert({ a: 100, b: 101, c: 102, d: 103, e: 300 }, 100);
-  const deux = concert({ a: 900, b: 800, c: 700, d: 600, e: 100 }, 100);
-  assert.ok(gains([un, deux, deux], 'e').includes('micro'));
-  assert.ok(!gains([un], 'e').includes('micro'));
+test('micro : quatre places d’un coup, une fois le trimestre lancé', () => {
+  const un = () => concert({ a: 100, b: 101, c: 102, d: 103, f: 104, e: 108 }, 100);
+  const deux = concert({ a: 900, b: 800, c: 700, d: 600, f: 500, e: 100 }, 100);
+  assert.ok(gains([...fois(5, un), deux], 'e').includes('micro'));
+  assert.ok(!gains([un(), deux], 'e').includes('micro'), 'trop tôt');
+  assert.ok(!gains(fois(5, un), 'e').includes('micro'));
 });
 
 test('couronne : au premier du moment, puis gardée ; canard : au dernier du trimestre figé', () => {
@@ -85,6 +94,6 @@ test('garde-robe : fêté une fois, gagné pour de bon, sauf la couronne', () =>
   const moi = joueurs[1];
   const g = garderobes({ joueurs, vus: [c.id], gains: [{ joueur: 'b', accessoire: 'lunettes' }, { joueur: 'b', accessoire: 'aureole' }, { joueur: 'b', accessoire: 'couronne' }] }, [c], moi, '2027-02-01');
   assert.ok(g.miens.includes('aureole') && !g.miens.includes('couronne'));
-  assert.ok(!g.nouveaux.includes('lunettes') && g.nouveaux.includes('cone'));
+  assert.ok(!g.nouveaux.includes('lunettes') && g.nouveaux.includes(gage(c.id)));
   assert.equal(garderobes({ joueurs, vus: [c.id], gains: [{ joueur: 'b', accessoire: 'aureole' }] }, [c], joueurs[0], '2027-02-01').possede('b', 'aureole'), true, 'effacé par une correction');
 });

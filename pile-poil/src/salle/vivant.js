@@ -117,9 +117,8 @@ async function photographier(monstre, palette, taille, dpr) {
       if (atelier.modeles.has(peau)) m.dispose();
       else atelier.modeles.set(peau, m);
     });
-    const image = await new Promise((r) => toile.toBlob(r));
-    if (!image) throw new Error('Portrait impossible');
-    return URL.createObjectURL(image);
+    // Pas toBlob : le navigateur le garde pour ses temps morts, qui n'arrivent jamais à côté d'un monstre animé.
+    return toile.toDataURL();
   } finally {
     sortir();
   }
@@ -246,13 +245,13 @@ export function creerMonstre(el, { monstre, palette = 0, humeur = 'calme' }, { s
       if (!v.m || !toile.width) return;
       const aspect = toile.width / toile.height,
         h = Math.max(cadre, 3.5 / aspect);
-      viser(cam, 0, h / 2 - 0.22, 3.5, h, aspect);
+      viser(cam, 0, h / 2 - 0.32, 3.5, h, aspect); // de quoi voir toute son ombre
       avecEncres(palette, () => tirer(toile, scene, cam, dpr));
       anciens.forEach((a) => a.dispose());
       anciens = [];
     },
   };
-  const hauteur = () => Math.max(2.95, v.m.top + 0.6);
+  const hauteur = () => Math.max(3.05, v.m.top + 0.7);
 
   function suivre() {
     const r = toile.getBoundingClientRect(),

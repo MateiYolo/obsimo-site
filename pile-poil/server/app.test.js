@@ -95,9 +95,9 @@ test('la boucle complète', { skip }, async () => {
   assert.equal((await appel(jeanne, `concerts/${id}/resultat`, { vendus: 300 })).status, 409, 'paris encore ouverts');
 
   // la jauge baisse : le pari ouvert redescend et le joueur est prévenu
-  await appel(jeanne, `concerts/${id}`, fiche({ jauge: 305 }));
+  await appel(jeanne, `concerts/${id}`, fiche({ jauge: 302 }));
   const baisse = (await appel(momo, 'accueil')).concerts[0];
-  assert.deepEqual([baisse.monPari.montant, baisse.jaugeChangee], [305, true]);
+  assert.deepEqual([baisse.monPari.montant, baisse.jaugeChangee], [302, true]);
 
   await fermer(id);
   assert.equal((await appel(zaz, `concerts/${id}/pari`, { montant: 10 })).status, 409);
@@ -110,13 +110,13 @@ test('la boucle complète', { skip }, async () => {
   assert.deepEqual([(await appel(momo, 'classement')).aVoir, (await appel(momo, 'classement')).lignes.length], [1, 0]);
   const r = await appel(momo, `concerts/${id}/revelation`);
   assert.equal(r.vendus, 300);
-  assert.deepEqual(r.joueurs.map((j) => [j.pseudo, j.points, j.gagnant, j.plantade, j.rangAvant, j.rangApres]), [['Momo', points(305, 300) + 100, true, false, null, 1], ['Kiki', points(77, 300), false, true, null, 2]]);
+  assert.deepEqual(r.joueurs.map((j) => [j.pseudo, j.points, j.gagnant, j.plantade, j.rangAvant, j.rangApres]), [['Momo', points(302, 300) + 100, true, false, null, 1], ['Kiki', points(77, 300), false, true, null, 2]]);
   await appel(momo, `concerts/${id}/vu`, {});
   assert.equal((await appel(momo, 'classement')).lignes[0].joueur.pseudo, 'Momo');
 
   // les accessoires : annoncés après la révélation, portés, et invisibles pour qui n'a pas encore regardé
   const { garderobe, monstre } = (await appel(momo, 'accueil')).moi;
-  assert.deepEqual([...garderobe.nouveaux].sort(), ['aureole', 'hautdeforme', 'lunettes']);
+  assert.deepEqual([...garderobe.nouveaux].sort(), ['aureole', 'hautdeforme']);
   assert.deepEqual((await appel(kiki, 'accueil')).moi.garderobe.miens, []);
   assert.equal((await appel(kiki, 'profil', { pseudo: 'Kiki', monstre: { ...monstre, tete: 'cone' } })).status, 400, 'pas encore à elle');
   await appel(momo, 'accessoires', { id: 'aureole', porter: true });
@@ -124,8 +124,8 @@ test('la boucle complète', { skip }, async () => {
   const apres = (await appel(momo, 'accueil')).moi;
   assert.deepEqual([apres.monstre.tete, apres.garderobe.nouveaux.includes('aureole')], ['aureole', false]);
   assert.equal((await appel(kiki, 'accueil')).concerts[0].parieurs.find((j) => j.pseudo === 'Momo').monstre.tete, null);
-  assert.equal((await appel(momo, 'profil', { pseudo: 'Momo', monstre: { ...apres.monstre, tete: 'lunettes' } })).status, 400, 'pas la bonne place');
-  assert.equal((await appel(momo, 'profil', { pseudo: 'Momo', monstre: { ...apres.monstre, visage: 'lunettes' } })).status, 200);
+  assert.equal((await appel(momo, 'profil', { pseudo: 'Momo', monstre: { ...apres.monstre, visage: 'hautdeforme' } })).status, 400, 'pas la bonne place');
+  assert.equal((await appel(momo, 'profil', { pseudo: 'Momo', monstre: { ...apres.monstre, pose: 1 } })).status, 200);
 
   // corriger le chiffre corrige tout ; la fiche et l'annulation sont verrouillées
   await appel(jeanne, `concerts/${id}/resultat`, { vendus: 80 });

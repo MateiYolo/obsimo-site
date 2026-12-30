@@ -97,7 +97,9 @@ suivent l'ordre des paris sans être proportionnelles (`placer`), sinon des pari
   Ne jamais changer l'ordre : les joueurs ont enregistré un numéro.
 - Ajouter un accessoire : une ligne dans `server/accessoires.js` (sa place, sa règle, et le `gagner(…)` qui va avec), son
   dessin sous le même id dans `TETE` ou `VISAGE` (`accessoires.js`). `vives(m)` donne les encres qui se voient sur le monstre
-  et sur sa pastille. Le vérifier sur les 16 formes : portrait, profil et révélation.
+  et sur sa pastille, `CREUX` dit de combien un chapeau s'enfonce sur les têtes pointues. Le vérifier sur les 16 formes : portrait, profil et révélation.
+- Ce qui tombe sur le plus loin tourne d'un concert à l'autre (`GAGES`, `gage()` dans `server/accessoires.js`). Pour en
+  ajouter un : un accessoire de plus, son id dans `GAGES`, et son dessin plat dans `OBJETS` (`rebours.js`).
 - `moules/` : les monstres sculptés d'avance. Après une retouche de `anatomie.js` ou `pate.js` :
   `node src/salle/outils/cuire-moules.mjs`
 

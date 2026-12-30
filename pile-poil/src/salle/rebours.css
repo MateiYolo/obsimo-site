@@ -30,8 +30,8 @@
 .rb-tetes.n2 span { width: min(54cqw, 100cqh); margin-inline: -2cqw; }
 .rb-tetes.n3 span { width: min(40cqw, 100cqh); margin-inline: -3cqw; }
 .rb-tetes img { display: block; width: 100%; height: 100%; }
-.rb-cone { position: absolute; left: 50%; bottom: 86%; width: 36%; margin-left: -18%; animation: rb-cone .55s .3s cubic-bezier(.5, 0, .9, .5) backwards; }
-@keyframes rb-cone { from { transform: translateY(-300%) rotate(-25deg); } 80% { transform: translateY(6%); } 90% { transform: translateY(-8%) rotate(5deg); } }
+.rb-gage { position: absolute; overflow: visible; left: 50%; bottom: 86%; width: 36%; margin-left: -18%; animation: rb-gage .55s .3s cubic-bezier(.5, 0, .9, .5) backwards; }
+@keyframes rb-gage { from { transform: translateY(-300%) rotate(-25deg); } 80% { transform: translateY(6%); } 90% { transform: translateY(-8%) rotate(5deg); } }
 .rb-texte { position: relative; text-align: center; font-weight: 700; font-size: 20px; line-height: 1.25; }
 .rb-affiche .rb-texte { background: var(--p); border-top: 4px solid var(--d); padding: 14px 14px 18px; }
 .rb-affiche .rb-texte p { margin-top: 4px; }
