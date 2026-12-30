@@ -81,6 +81,10 @@ function skin(c1, c2, kind, u, s, isFur) {
         ${kind === 1 ? `q=length(vec2(r.x/${vx.toFixed(2)},(r.y-${vy.toFixed(2)})/${vr.toFixed(2)}))-1.+wv*2.; q=max(q,${bas.toFixed(2)}-r.y+wv); if(r.z<.1)q=9.;` : ''}
         ${kind === 2 ? `q=spots(vec2(atan(r.x,r.z+.0001)*1.9+3.,r.y*2.3)+vec2(.2,.6))+wv; if(abs(r.x)>1.)q=spots(r.xy*3.6)+wv;` : ''}
         ${kind === 3 ? `q=abs(fract((r.y+(abs(r.x)>1.?r.x*1.6:0.)+wv*2.)*2.1)-.5)-.2-sin(r.x*3.+r.y*7.)*.04;` : ''}
+        ${kind > 3 ? `vec2 p=abs(r.x)>1.?r.xy*1.1+.25:vec2(atan(r.x,max(r.z,0.)+.55)*1.25,r.y);` : ''}
+        ${kind === 4 ? `p=(p+wv*.5)*7.; q=sin(p.x+.8)*sin(p.y)*.3;` : ''}
+        ${kind === 5 ? `p*=2.5; p.x+=.5*mod(floor(p.y),2.); p=fract(p)-.5; q=length(p)*(1.+.3*(1.-cos(atan(p.x,p.y)*5.)))-.4;` : ''}
+        ${kind > 3 ? `q=max(q,1.-length((r.xy-vec2(${s.mouth.x.toFixed(2)},${(s.mouth.y - 0.02).toFixed(2)}))/vec2(${(s.mouth.w * 1.6 + 0.04).toFixed(2)},.24))-step(r.z,.1)*9.);` : ''}
         ${F && !isFur ? `q=min(q,max(length(vec2((r.x-${F.x.toFixed(2)})/${(F.rx + 0.1).toFixed(2)},(r.y-${F.y.toFixed(2)})/${(F.ry + 0.08).toFixed(2)}))-1.,.1-r.z));` : ''}
         float e=fwidth(q)+.0001; diffuseColor.rgb=mix(uC2,diffuseColor.rgb,smoothstep(-e,e,q)); }`,
       );
@@ -285,13 +289,13 @@ export class Monster {
     if (cfg.visage) grimer(this, cfg.visage);
     if (cfg.main === 'micro') this.mic = tenirMicro(this);
   }
-  // L'accessoire de la honte : un cône de chantier, qui remplace le chapeau s'il y en a un.
-  punir() {
+  // Ce qui tombe sur le plus loin (`gage`), à la place de son chapeau s'il en a un.
+  punir(id) {
     if (this.chapeau) this.chapeau.g.visible = false;
     this.chapeau = null;
-    const { g, y, haut } = coiffer(this, 'cone');
+    const { g, y, haut } = coiffer(this, id);
     g.userData = { y, haut };
-    return (this.cone = g);
+    return (this.gage = g);
   }
   poke(x = 0) {
     this.body.vst = (this.body.vst ?? 0) - 2.6;

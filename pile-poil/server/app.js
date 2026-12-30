@@ -5,7 +5,7 @@ import { DUREES, dernierJourCorrection, jourParis } from './regles.js';
 import { garderobeDe, monstreDe, reveles, vueAccueil, vueClassement, vueRevelation } from './vues.js';
 
 const COOKIE = 'pilepoil';
-const MONSTRE = { type: 16, couleur: 6, motif: 4, yeux: 5, bouche: 5, pose: 5 }; // nombre de choix par réglage
+const MONSTRE = { type: 16, couleur: 6, motif: 6, yeux: 5, bouche: 5, pose: 5 }; // nombre de choix par réglage
 const JOURS_SESSION = 180;
 
 class Refus extends Error { constructor(status, message) { super(message); this.status = status; } }

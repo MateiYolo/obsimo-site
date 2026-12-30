@@ -15,7 +15,7 @@ const TRAITS = [
   ['couleur', 'Couleurs', ['1', '2', '3', '4', '5', '6']],
   ['yeux', 'Yeux', ['Ronds', 'Endormis', 'Méfiants', 'Étonnés', 'Dilatés']],
   ['bouche', 'Bouche', ['Sourire', 'Blasé', 'Rire', 'Crocs', 'Langue']],
-  ['motif', 'Motif', ['Uni', 'Ventre', 'Taches', 'Rayures']],
+  ['motif', 'Motif', ['Uni', 'Ventre', 'Taches', 'Rayures', 'Damier', 'Étoiles']],
 ];
 const GARDE_ROBE = ['garde-robe', 'Garde-robe'];
 const hasard = (n) => Math.floor(Math.random() * n);

@@ -13,7 +13,7 @@ const refuser = (message, status = 400) => { throw Object.assign(new Error(messa
 const PSEUDOS = ['Momo', 'La Baronne', 'Kiki', 'Turbo', 'Sucre', 'Jojo', 'Prune', 'Zaz', 'Biscotte', 'Nono', 'Olive'];
 const joueurs = [
   { id: id(1), pseudo: null, email: 'toi@demo.fr', admin: true, monstre: { type: 0, couleur: 0, motif: 0, yeux: 0, bouche: 0, pose: 0 } },
-  ...PSEUDOS.map((pseudo, i) => ({ id: id(i + 2), pseudo, email: `${pseudo.toLowerCase().replace(/\W/g, '')}@demo.fr`, admin: false, talent: 0.16 + alea() * 0.4, monstre: { type: (i * 5 + 1) % 16, couleur: (i * 5 + 1) % 6, motif: (i * 3) % 4, yeux: i % 5, bouche: (i * 2) % 5, pose: i % 5 } })),
+  ...PSEUDOS.map((pseudo, i) => ({ id: id(i + 2), pseudo, email: `${pseudo.toLowerCase().replace(/\W/g, '')}@demo.fr`, admin: false, talent: 0.16 + alea() * 0.4, monstre: { type: (i * 5 + 1) % 16, couleur: (i * 5 + 1) % 6, motif: (i * 5) % 6, yeux: i % 5, bouche: (i * 2) % 5, pose: i % 5 } })),
 ].map((j) => ({ ...j, arrivee: new Date(Date.now() - 300 * J), depart: null }));
 
 const concerts = [], paris = [], vus = [], gains = [];

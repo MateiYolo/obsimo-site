@@ -106,7 +106,9 @@ function Revele({ c, donnees, recharger }) {
     setShow(false);
     scrollTo(0, 0);
   };
-  if (show) return <Monte ouvrir={ouvrirRevelation} donnees={r} rappels={{ surFin: finir }} className="plein" />;
+  // sa place dans la suite des relevés choisit la mise en scène (src/salle/mises.js)
+  const tour = donnees.concerts.filter((x) => x.etat !== 'annule' && (x.releve < c.releve || (x.releve === c.releve && x.id < c.id))).length;
+  if (show) return <Monte ouvrir={ouvrirRevelation} donnees={{ ...r, tour }} rappels={{ surFin: finir }} className="plein" />;
   if (c.vu) return <Resultat c={c} r={r} erreur={erreur} donnees={donnees} revoir={() => setShow(true)} />;
   return (
     <section className="scene rideau">
@@ -176,7 +178,7 @@ function Ecarts({ r, palette }) {
             <li key={j.id} className={`${j.id === r.moiId ? 'moi' : ''} ${j.gagnant ? 'gagnant' : ''}`} style={{ '--i': i }}>
               <Tete monstre={j.monstre} palette={palette} />
               <div>
-                <p><strong>{j.pseudo}</strong> {pari(j)}{j.gagnant && <em>{egalite ? 'À égalité' : 'Le plus proche'}</em>}{j.plantade && <em className="plantade">Le plus loin</em>}</p>
+                <p><strong>{j.pseudo}</strong> {pari(j)}{j.gagnant && <em>{egalite ? 'À égalité' : 'Le plus proche'}</em>}{j.plantade && <em className="plantade">La plantade</em>}</p>
                 <span className="piste"><i style={{ width: `${Math.max(1.5, Math.abs(x) * 50)}%`, [x < 0 ? 'right' : 'left']: '50%', '--sens': x < 0 ? '100%' : '0%' }} /></span>
               </div>
               <b>{nb(j.points)}</b>

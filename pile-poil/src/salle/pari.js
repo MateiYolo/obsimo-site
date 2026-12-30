@@ -15,16 +15,16 @@ const PAS = [1, 5, 10, 50, 100, 500];
 
 // Ce que la salle inspire, selon sa part remplie.
 const AMBIANCES = [
-  [0, 'Personne ? Vraiment personne ?'],
-  [0.05, 'Un concert très, très intime.'],
-  [0.15, 'Ça papote au premier rang.'],
-  [0.3, 'On commence à se tenir chaud.'],
-  [0.45, 'Ça prend forme, doucement.'],
-  [0.6, 'La moitié de la salle, à vue d’œil.'],
-  [0.78, 'Il va faire chaud là-dedans.'],
-  [0.93, 'La queue au bar est interminable.'],
-  [0.9999, 'Quelques places, et c’est plein.'],
-  [9, 'Plein à craquer !'],
+  [0, 'Aucun billet vendu ? Vraiment ?'],
+  [0.05, 'La salle serait presque vide.'],
+  [0.15, 'La salle serait très peu remplie.'],
+  [0.3, 'Environ un quart de la salle.'],
+  [0.45, 'Un peu moins de la moitié de la salle.'],
+  [0.6, 'Environ la moitié de la salle.'],
+  [0.78, 'Plus de la moitié de la salle.'],
+  [0.93, 'La salle serait presque pleine.'],
+  [0.9999, 'À quelques places du complet.'],
+  [9, 'Complet !'],
 ];
 
 export function creerPari(el, { concert, moi, valeur }, { surChange, surValider, surScelle }) {
@@ -49,7 +49,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
   el.innerHTML = `
     <div class="pp pp-pari" style="--haut:${Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY))}px">
       <canvas aria-hidden="true"></canvas>
-      <p class="pp-attente">La salle ouvre ses portes…</p>
+      <p class="pp-attente">Chargement…</p>
       <div class="pp-haut">
         <div class="pp-chiffre"><div><button type="button" aria-label="Taper le chiffre au clavier"><span class="pp-compteur"></span><span class="pp-sous"></span></button></div></div>
       </div>
@@ -63,7 +63,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
           </div>
           <button type="button" data-pas="1" aria-label="Un billet de plus">+</button>
         </div>
-        <div class="pp-fait" hidden><strong>C’est sous enveloppe</strong><p></p></div>
+        <div class="pp-fait" hidden><strong>Ton pari est enregistré</strong><p></p></div>
         <p class="erreur" role="alert"></p>
         <button class="gros-bouton"></button>
         <button type="button" class="pp-second" hidden>Changer mon pari</button>
@@ -104,16 +104,16 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
     boite.classList.toggle('scelle', scelle);
     compteur.cacher(scelle);
     compteur.ecrire(pari.complet && !scelle ? 'Complet' : null);
-    $('.pp-sous').textContent = scelle ? 'billets, top secret' : `sur ${nb(jauge)} places`;
+    $('.pp-sous').textContent = scelle ? 'billets, pari secret' : `sur ${nb(jauge)} places`;
     const dit = pari.complet
       ? `« complet, ${NOM_DUREE[pari.duree]?.toLowerCase()} »`
       : `${nb(pari.montant)} billet${pari.montant > 1 ? 's' : ''}`;
-    $('.pp-fait p').textContent = `Tu as dit ${dit}. Personne ne le saura avant la révélation.`;
+    $('.pp-fait p').textContent = `Tu as dit ${dit}. Les autres le verront avec le résultat.`;
     for (const r of durees.querySelectorAll('input')) r.checked = r.value === pari.duree;
     bouton.textContent = envoi
-      ? 'On ferme l’enveloppe…'
+      ? 'Enregistrement…'
       : !choisi
-        ? 'À toi de remplir la salle'
+        ? 'Choisis un nombre de billets'
         : pari.complet
           ? pari.duree
             ? 'Parier « complet »'
@@ -410,7 +410,7 @@ export function creerPari(el, { concert, moi, valeur }, { surChange, surValider,
       pas(0);
       plateau.dessiner();
       plateau.chauffer();
-      boite.classList.add('pret');
+      boite.classList.add('pp-pret');
       if (!window.__film) plateau.lancer(pas);
     })
     .catch((e) => {
