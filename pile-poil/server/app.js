@@ -7,6 +7,7 @@ import { garderobeDe, monstreDe, reveles, vueAccueil, vueClassement, vueRevelati
 const COOKIE = 'pilepoil';
 const MONSTRE = { type: 16, couleur: 6, motif: 6, yeux: 5, bouche: 5, pose: 5 }; // nombre de choix par réglage
 const JOURS_SESSION = 180;
+const INSCRIPTIONS_PAR_HEURE = 60;
 
 class Refus extends Error { constructor(status, message) { super(message); this.status = status; } }
 const refuser = (message, status = 400) => { throw new Refus(status, message); };
@@ -76,26 +77,41 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
     return moi;
   }
 
-  async function nouveauCode(joueur, minutes) {
+  // `qui` : { joueur } ou, pour quelqu'un qui s'inscrit avec le lien, { email }
+  async function nouveauCode(qui, minutes) {
     const code = String(auHasard(1e6)).padStart(6, '0');
-    await sql`insert into pilepoil.codes (joueur, empreinte, expire)
-      values (${joueur}, ${await empreinte(joueur + code)}, now() + make_interval(mins => ${minutes}))`;
+    await sql`insert into pilepoil.codes (joueur, email, empreinte, expire)
+      values (${qui.joueur ?? null}, ${qui.email ?? null}, ${await empreinte((qui.joueur ?? qui.email) + code)}, now() + make_interval(mins => ${minutes}))`;
     return code;
   }
 
-  // Même réponse que l'adresse soit sur la liste ou non.
+  const secretInvitation = async () => (await sql`select secret from pilepoil.invitation`)[0].secret;
+
+  // Même réponse que l'adresse soit sur la liste ou non. `invitation` dit seulement si le lien est encore bon : avec un
+  // vieux lien, un joueur déjà inscrit doit pouvoir se connecter.
   async function demanderCode({ corps }) {
     const email = mail(corps.email);
     if (!envoyer) return { mail: false };
-    const [j] = await sql`
-      select j.id, count(c.id) filter (where c.cree > now() - interval '1 hour')::int as heure, coalesce(max(c.cree) > now() - interval '20 seconds', false) as recent
-      from pilepoil.joueurs j left join pilepoil.codes c on c.joueur = j.id
-      where j.email = ${email} and j.depart is null group by j.id`;
-    if (j && !j.recent && j.heure < 6) {
-      const code = await nouveauCode(j.id, 10);
-      await envoyer({ a: email, sujet: `${code} : ton code Pile Poil`, texte: `Ton code de connexion à Pile Poil : ${code}\n\nIl marche pendant 10 minutes. Si tu n’as rien demandé, ignore ce mail.` });
+    const invitation = typeof corps.invitation === 'string' ? corps.invitation === (await secretInvitation()) : undefined;
+    const [j] = await sql`select id, depart is not null as parti from pilepoil.joueurs where email = ${email}`;
+    if (j?.parti && invitation) refuser('Cette adresse a été retirée de l’équipe. Demande à la personne qui gère la billetterie de te remettre.', 403);
+    if (j ? !j.parti : invitation) {
+      if (!j) {
+        await sql`delete from pilepoil.codes where joueur is null and cree < now() - interval '1 day'`;
+        // un lien qui a fuité ne doit pas servir à arroser des inconnus de mails
+        const [{ n }] = await sql`select count(*)::int as n from pilepoil.codes where joueur is null and cree > now() - interval '1 hour'`;
+        if (n >= INSCRIPTIONS_PAR_HEURE) refuser('Trop d’inscriptions d’un coup. Réessaie dans une heure.', 429);
+      }
+      const qui = j ? { joueur: j.id } : { email };
+      const [c] = await sql`
+        select count(*) filter (where cree > now() - interval '1 hour')::int as heure, coalesce(max(cree) > now() - interval '20 seconds', false) as recent
+        from pilepoil.codes where ${j ? sql`joueur = ${j.id}` : sql`email = ${email}`}`;
+      if (!c.recent && c.heure < 6) {
+        const code = await nouveauCode(qui, 10);
+        await envoyer({ a: email, sujet: `${code} : ton code Pile Poil`, texte: `Ton code de connexion à Pile Poil : ${code}\n\nIl marche pendant 10 minutes. Si tu n’as rien demandé, ignore ce mail.` });
+      }
     }
-    return { mail: true };
+    return { mail: true, invitation };
   }
 
   async function entrer({ corps }) {
@@ -104,12 +120,22 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
     const [c] = await sql`
       update pilepoil.codes set essais = essais + 1
       where essais < 5 and expire > now() and id = (
-        select max(c.id) from pilepoil.codes c join pilepoil.joueurs j on j.id = c.joueur where j.email = ${email} and j.depart is null)
-      returning joueur, empreinte`;
-    if (!c || c.empreinte !== (await empreinte(c.joueur + code))) refuser('Ce code ne marche pas. Vérifie-le, ou demandes-en un nouveau.');
+        select max(c.id) from pilepoil.codes c left join pilepoil.joueurs j on j.id = c.joueur
+        where c.email = ${email} or (j.email = ${email} and j.depart is null))
+      returning id, joueur, empreinte`;
+    if (!c || c.empreinte !== (await empreinte((c.joueur ?? email) + code))) refuser('Ce code ne marche pas. Vérifie-le, ou demandes-en un nouveau.');
     const j = hex(crypto.getRandomValues(new Uint8Array(32)));
-    await sql`delete from pilepoil.codes where joueur = ${c.joueur}`;
-    await sql`insert into pilepoil.sessions (empreinte, joueur) values (${await empreinte(j)}, ${c.joueur})`;
+    const cle = await empreinte(j);
+    await sql.begin(async (sql) => {
+      // un code ne sert qu'une fois, et plus du tout si le lien d'invitation vient de changer
+      const [reste] = await sql`delete from pilepoil.codes where id = ${c.id} returning id`;
+      if (!reste) refuser('Ce code ne marche plus. Demandes-en un nouveau.');
+      if (!c.joueur) await sql`insert into pilepoil.joueurs ${sql({ email, monstre: sql.json(monstreAuHasard()) })} on conflict (email) do nothing`;
+      const [joueur] = await sql`select id from pilepoil.joueurs where email = ${email} and depart is null`;
+      if (!joueur) refuser('Cette adresse a été retirée de l’équipe.', 403);
+      await sql`delete from pilepoil.codes where joueur = ${joueur.id} or email = ${email}`;
+      await sql`insert into pilepoil.sessions (empreinte, joueur) values (${cle}, ${joueur.id})`;
+    });
     return { corps: { ok: true }, cookie: cookie(j, 400 * 86400) };
   }
 
@@ -146,7 +172,8 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
     };
   }
 
-  const accueil = async ({ moi }) => vueAccueil(await toutLire(moi), moi, jourParis());
+  // la billetterie reçoit le secret du lien : les messages « les paris sont ouverts » servent aussi à s'inscrire
+  const accueil = async ({ moi }) => ({ ...vueAccueil(await toutLire(moi), moi, jourParis()), invitation: moi.admin ? await secretInvitation() : undefined });
   const revelation = async ({ moi, id }) => vueRevelation(await toutLire(moi), moi, Number(id), jourParis()) ?? refuser('Le résultat n’est pas encore publié.', 404);
   const classement = async ({ moi, url }) => vueClassement(await toutLire(moi), moi, url.searchParams.get('saison'), jourParis());
 
@@ -226,6 +253,7 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
 
   const listeEquipe = async () => ({
     mail: !!envoyer,
+    invitation: await secretInvitation(),
     joueurs: (await sql`select j.id, j.email, j.pseudo, j.admin, j.monstre, j.depart is not null as parti,
       exists (select from pilepoil.sessions s where s.joueur = j.id) as connecte from pilepoil.joueurs j order by j.depart nulls first, j.email`)
       .map((j) => ({ ...j, monstre: monstreDe(j) })),
@@ -245,12 +273,24 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
     return { ajoutes: mails.length };
   }
 
+  // L'ancien lien ne marche plus, les inscriptions en cours avec lui non plus.
+  async function renouveler(sql) {
+    await sql`update pilepoil.invitation set secret = default`;
+    await sql`delete from pilepoil.codes where joueur is null`;
+  }
+  async function changerInvitation() {
+    await sql.begin(renouveler);
+    return { ok: true };
+  }
+
+  // Le lien change avec : sinon il suffirait d'une autre adresse mail pour revenir.
   async function retirer({ moi, id }) {
     if (id === moi.id) refuser('Tu ne peux pas te retirer toi-même.');
     await sql.begin(async (sql) => {
       await sql`update pilepoil.joueurs set depart = now() where id = ${id} and depart is null`;
       await sql`delete from pilepoil.sessions where joueur = ${id}`;
       await sql`delete from pilepoil.codes where joueur = ${id}`;
+      await renouveler(sql);
     });
     return { ok: true };
   }
@@ -266,7 +306,7 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
   async function codeALaMain({ id }) {
     if (envoyer) refuser('Les codes partent par mail.', 409);
     const [j] = await sql`select id from pilepoil.joueurs where id = ${id} and depart is null`;
-    return { code: await nouveauCode((j ?? refuser('Cette personne n’est plus sur la liste.', 404)).id, 24 * 60) };
+    return { code: await nouveauCode({ joueur: (j ?? refuser('Cette personne n’est plus sur la liste.', 404)).id }, 24 * 60) };
   }
 
   async function profil({ moi, corps }) {
@@ -319,6 +359,7 @@ export function creerApp({ sql, envoyer = null, securise = true }) {
     ['POST', 'concerts/:n/resultat', declarer, 'admin'],
     ['GET', 'equipe', listeEquipe, 'admin'],
     ['POST', 'equipe', ajouter, 'admin'],
+    ['POST', 'invitation', changerInvitation, 'admin'],
     ['POST', 'equipe/:u/retirer', retirer, 'admin'],
     ['POST', 'equipe/:u/admin', changerAdmin, 'admin'],
     ['POST', 'equipe/:u/code', codeALaMain, 'admin'],

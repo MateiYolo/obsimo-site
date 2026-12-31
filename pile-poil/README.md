@@ -37,6 +37,10 @@ dans le terminal.
 - **Mails** : secrets `RESEND_API_KEY` et `MAIL_DE` de l'Edge Function (domaine à vérifier chez Resend). Sans eux, les
   codes de connexion se prennent dans Billetterie → L'équipe.
 
+**S'inscrire** : le site est public, il faut donc un lien avec un secret (`?i=…`, table `pilepoil.invitation`). Jeanne l'envoie
+depuis Billetterie → L'équipe, et il est aussi dans ses messages « paris ouverts ». Le compte se crée quand le code reçu par
+mail est rentré. Retirer quelqu'un change le secret, et son adresse ne peut plus s'inscrire seule.
+
 Un pari ne sort du serveur que vers son auteur, jusqu'à ce que le résultat soit déclaré. Les scores ne sont pas stockés :
 ils se recalculent à partir des paris et du chiffre. Les accessoires aussi : `pilepoil.gains` ne note que ceux déjà fêtés,
 pour les garder si un chiffre est corrigé. La couronne fait exception, elle suit le premier du trimestre. Chacun ne voit sur

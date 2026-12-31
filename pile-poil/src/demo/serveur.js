@@ -18,7 +18,8 @@ const joueurs = [
 
 const concerts = [], paris = [], vus = [], gains = [];
 const moi = joueurs[0];
-let numero = 0, connecte = true;
+let numero = 0, connecte = true, invitation = 'demo1';
+const changerLien = () => { invitation = `demo${Number(invitation.slice(4)) + 1}`; };
 
 function concert(artiste, salle, ville, jauge, cloture, plus = {}) {
   const c = { id: ++numero, artiste, salle, ville, date: plusJours(jourParis(cloture), 80 + numero * 9), jauge, gros: false, prevente: null, cloture, vendus: null, complet: false, duree: null, annule: false, corrige: null, ...plus };
@@ -102,8 +103,9 @@ export function avancer() {
 const fiche = (b) => ({ ...b, cloture: new Date(b.cloture), date: b.date || null, prevente: b.prevente ?? null });
 
 const ROUTES = {
-  'GET accueil': () => (connecte ? vueAccueil(tout(), moi, jourParis()) : refuser('Connecte-toi.', 401)),
-  'POST connexion': () => ({ mail: true }),
+  'GET accueil': () => (connecte ? { ...vueAccueil(tout(), moi, jourParis()), invitation } : refuser('Connecte-toi.', 401)),
+  'POST connexion': (_, b) => ({ mail: true, invitation: b.invitation && b.invitation === invitation }),
+  'POST invitation': () => { changerLien(); },
   'POST code': (_, b) => { if (b.code === '000000') refuser('Ce code ne marche pas. Vérifie les chiffres.'); connecte = true; },
   'GET classement': (_, __, q) => vueClassement(tout(), moi, q.get('saison'), jourParis()),
   'GET concerts/revelation': (n) => vueRevelation(tout(), moi, Number(n), jourParis()) ?? refuser('Le résultat n’est pas encore publié.', 404),
@@ -141,11 +143,11 @@ const ROUTES = {
     if (c.vendus != null) c.corrige = new Date();
     Object.assign(c, { complet: !!b.complet, duree: b.duree ?? null, vendus: b.complet ? c.jauge : b.vendus });
   },
-  'GET equipe': () => ({ mail: true, joueurs: joueurs.map((j) => ({ ...j, parti: !!j.depart, connecte: true })) }),
+  'GET equipe': () => ({ mail: true, invitation, joueurs: joueurs.map((j) => ({ ...j, parti: !!j.depart, connecte: true })) }),
   'POST equipe': (_, b) => {
     for (const email of b.emails.split(/[\s,;]+/).filter(Boolean)) joueurs.push({ id: id(joueurs.length + 1), email, pseudo: null, admin: false, arrivee: new Date(), depart: null, monstre: { type: 5, couleur: 2, motif: 0, yeux: 0, bouche: 0, pose: 0 } });
   },
-  'POST equipe/retirer': (n) => { joueurs.find((j) => j.id === n).depart = new Date(); },
+  'POST equipe/retirer': (n) => { joueurs.find((j) => j.id === n).depart = new Date(); changerLien(); },
   'POST equipe/admin': (n, b) => { joueurs.find((j) => j.id === n).admin = b.admin; },
 };
 
