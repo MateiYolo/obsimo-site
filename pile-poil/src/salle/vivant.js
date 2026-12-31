@@ -208,6 +208,9 @@ export function creerMonstre(el, { monstre, palette = 0, humeur = 'calme', voisi
     toile = document.createElement('canvas'),
     { scene, cam } = studio(),
     tete = new THREE.Vector3();
+  // Cadrée dès maintenant : `suivre` projette avec elle avant la première image. Posée à l'origine, elle divise par zéro,
+  // et un regard devenu NaN fait disparaître les pupilles pour de bon.
+  viser(cam, 0, 1.2, 3.5, 3.05, 1);
   toile.className = 'pp-vivant';
   toile.setAttribute('aria-hidden', 'true');
   entrer();
