@@ -1,6 +1,6 @@
-// Ce que les écrans disent du jeu : quoi faire ensuite, comment nommer un écart, quoi envoyer à l'équipe.
+// Ce que les écrans disent du jeu : quoi faire ensuite, comment nommer un écart, quoi partager.
 import { BONUS, erreur } from '../server/regles.js';
-import { enumerer, finParis, lienVers, nb, nomSaison, ordinal } from './outils.js';
+import { lienVers, nb, nomSaison, ordinal } from './outils.js';
 
 export { erreur };
 
@@ -35,17 +35,11 @@ export function verdict({ ecart, gagnant, points }, vendus) {
 }
 export const deCombien = (ecart) => (ecart === 0 ? 'le chiffre exact' : `${nb(Math.abs(ecart))} trop ${ecart > 0 ? 'haut' : 'bas'}`);
 
-/* ---------- Messages à partager ---------- */
+/* ---------- À partager ---------- */
 
-// `cle` : le secret qui permet de s'inscrire, seule la billetterie le connaît. Un seul message pour l'équipe, inscrite ou non.
-const avec = (cle) => (cle ? `?i=${cle}` : '');
-export const inscription = (cle) => `🎯 On joue à Pile Poil : devine combien de billets chaque concert va vendre, le plus proche gagne. Inscris-toi avec ton mail :\n${lienVers('/')}${avec(cle)}`;
-export const invitation = (c, cle) => `🎟️ ${c.artiste}, ${c.salle} : combien de billets vendus ${c.gros ? 'au bout d’un jour' : 'au bout d’une semaine'} ? Parie jusqu’au ${finParis(c.cloture)}.\n${lienVers(`/concert/${c.id}`)}${avec(cle)}`;
-export const annonce = (c) => `🥁 ${c.artiste}, ${c.salle} : le résultat est arrivé. Viens voir qui a gagné.\n${lienVers(`/concert/${c.id}`)}`;
-export const correction = (c) => `✏️ ${c.artiste}, ${c.salle} : le chiffre des ventes a été corrigé. Les points et le classement ont été recalculés, viens voir.\n${lienVers(`/concert/${c.id}`)}`;
-// Plusieurs concerts d'un coup : un seul message plutôt qu'une rafale dans le groupe.
-export const invitations = (liste, cle) => `🎟️ ${liste.length} paris ouverts sur Pile Poil :\n${liste.map((c) => `• ${c.artiste}, ${c.salle} : jusqu’au ${finParis(c.cloture)}`).join('\n')}\n${lienVers('/')}${avec(cle)}`;
-export const annonces = (liste) => `🥁 ${liste.length} résultats sont arrivés : ${enumerer(liste.map((c) => `${c.artiste} (${c.ville || c.salle})`), 9)}. Viens voir qui a gagné.\n${lienVers('/')}`;
+// Vers l'équipe, le lien seul, sans message : Jeanne parle à son équipe avec ses mots.
+// `cle` : le secret qui permet de s'inscrire, seule la billetterie le connaît.
+export const lienEquipe = (vers, cle) => lienVers(vers) + (cle ? `?i=${cle}` : '');
 export const palmares = ({ saison, lignes }) => `👑 ${nomSaison(saison)} terminé sur Pile Poil !\n${lignes.map((l) => `${['🥇', '🥈', '🥉'][l.rang - 1] ?? '🥉'} ${l.joueur.pseudo}, ${nb(l.moyenne)} points de moyenne`).join('\n')}\n${lienVers('/classement')}`;
 // Le score sans le chiffre vendu : les autres n'ont peut-être pas encore vu la révélation.
 export function vantardise(c, moi, rang, sur) {

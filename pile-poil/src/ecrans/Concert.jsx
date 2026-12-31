@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Monte } from '../Monte.jsx';
 import { Tete, Vedette, Vivant } from '../Tete.jsx';
-import { EnGrand, Enveloppe, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil } from '../commun.jsx';
-import { aRevoir, deCombien, erreur as proportion, invitation, suite, urgence, vantardise, verdict } from '../jeu.js';
+import { CopierLien, EnGrand, Enveloppe, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil } from '../commun.jsx';
+import { aRevoir, deCombien, erreur as proportion, lienEquipe, suite, urgence, vantardise, verdict } from '../jeu.js';
 import { NOM_DUREE, api, bientot, enumerer, jour, lieu, nb, ordinal, pari, pluriel, vibrer } from '../outils.js';
 import { ouvrirPari, ouvrirRevelation } from '../salle/index.js';
 
@@ -88,7 +88,7 @@ function Pose({ c, donnees, changer }) {
         {ouvert && attendus.length > 0 && <p>Pas encore de pari de {enumerer(attendus.map((j) => j.pseudo))}.</p>}
         <div className="actions">
           <div className="boutons">
-            {ouvert && <Partager texte={invitation(c, donnees.invitation)}>Relancer l’équipe</Partager>}
+            {ouvert && <CopierLien lien={lienEquipe(`/concert/${c.id}`, donnees.invitation)} />}
             {ouvert && <button className="bouton" onClick={changer}>Changer mon pari</button>}
           </div>
         </div>
