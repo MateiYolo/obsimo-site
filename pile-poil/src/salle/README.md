@@ -77,11 +77,12 @@ le curseur (`billet.js`). Une seule grande forme, exprès : une salle qui se rem
 illisible. On règle le chiffre au curseur (chiffres ronds, avec plus de place pour les petits), avec − et + (au billet près), en touchant le billet ou au
 clavier. Le monstre du joueur ne quitte pas la scène. À la validation, le talon se détache et part dans l'enveloppe.
 
-**La révélation** : il y en a cinq, qui tournent d'un concert à l'autre (`mises.js`), jamais deux fois la même de suite et
-la même pour toute l'équipe. Trois sont un compte à rebours : le nombre de billets vendus, une affiche par joueur du dernier
-au premier, puis les deux meilleurs face à face. Elles diffèrent par leur finale (`finales.js`) : `projecteur` (la lumière
-hésite), `podium` (une seule marche continue de monter), `paris` (les deux chiffres d'abord, les noms après). Les deux
-autres sont le théâtre et la course. Règle : on doit tout comprendre sans calculer, donc pas d'écart en billets à l'écran pendant le compte à rebours.
+**La révélation** : il y en a trois, qui tournent d'un concert à l'autre (`mises.js`), jamais deux fois la même de suite et
+la même pour toute l'équipe : le théâtre, la course, puis le compte à rebours. Ce dernier donne le nombre de billets vendus,
+une affiche par joueur du dernier au premier, puis les deux meilleurs face à face. Sa finale change à chaque passage
+(`finales.js`) : `projecteur` (la lumière hésite), `podium` (une seule marche continue de monter), `paris` (les deux chiffres
+d'abord, les noms après). Règle : on doit tout comprendre sans calculer, donc pas d'écart en billets à l'écran pendant le
+compte à rebours.
 
 **Le théâtre** : la salle vue depuis la scène. Les gradins montent face à nous, le soleil porte le chiffre, et la hauteur
 est le nombre de billets. Les monstres sont réservés aux joueurs, le reste des places se remplit de tickets. Les places
