@@ -1,0 +1,58 @@
+/* La révélation en course, posée sur la mise en page du compte à rebours (rebours.css). Préfixe cs-. */
+.cs > canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .35s; }
+.cs.cs-pret.compte > canvas { opacity: 1; }
+.cs .rb-vendus { font: 400 17px/1.15 var(--titre); padding-inline: 14px; max-width: 62vw; }
+.cs-question { font: 400 clamp(34px, 11vw, 64px)/1.08 var(--titre); max-width: 9em; text-wrap: balance; }
+.cs .rb-sous { font-size: 22px; min-height: 2.6em; }
+
+/* Le vrai chiffre, à la fin */
+.cs-vrai { --r: min(33vw, 190px); position: absolute; z-index: 4; inset: 76px 16px auto; margin-inline: auto; width: fit-content; min-width: min(330px, 100% - 6px); max-width: 520px; display: grid; justify-items: center; text-align: center; padding: 14px 20px 18px; background: var(--p); box-shadow: 0 0 0 4px var(--d), 7px 7px 0 4px var(--d); font-weight: 700; font-size: 18px; line-height: 1.35; }
+.cs-vrai[hidden] { display: none; }
+.cs-vrai .pp-compteur { font: 400 min(calc(var(--r) * .95), calc(var(--r) * 2 / var(--n)))/1 var(--titre); }
+.cs-vrai .pp-mot { font-size: calc(var(--r) * .4); }
+.cs-vrai.tombe > div { animation: pp-tampon .5s cubic-bezier(.2, 1.6, .4, 1); }
+.cs-suite { min-height: 4.1em; text-wrap: balance; }
+.cs-suite b { font: 400 1.2em/1 var(--titre); }
+.cs-suite i { display: table; margin: 6px auto 0; padding: 4px 13px 5px; background: var(--d); color: var(--p); font-style: normal; }
+.cs-noms { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cs-nom { position: absolute; left: 0; top: 0; will-change: transform; }
+.cs-nom > span { position: absolute; left: 0; bottom: 0; translate: -50% 0; padding: 3px 8px 4px; background: var(--p); color: var(--d); font-weight: 700; font-size: 14px; line-height: 1.15; white-space: nowrap; transform-origin: 50% 100%; box-shadow: 0 0 0 2px var(--d); }
+.cs-nom b { font: 400 1.05em/1 var(--titre); margin-right: 5px; }
+.cs-nom.moi > span { background: var(--d); color: var(--p); }
+.cs-nom.tete { z-index: 1; }
+.cs-nom:is(.tete, .premier):not(.moi) > span { background: var(--a); }
+.cs-nom:is(.final, .pepin) > span { font-size: 18px; padding: 4px 11px 5px; }
+.cs-zz { position: absolute; left: calc(100% + 6px); bottom: 40%; font: 400 28px/1 var(--titre); color: var(--d); }
+.cs-zz u { position: absolute; text-decoration: none; opacity: 0; animation: cs-zz 1.8s linear infinite; }
+.cs-zz u:nth-child(2) { animation-delay: .6s; }
+.cs-zz u:nth-child(3) { animation-delay: 1.2s; }
+@keyframes cs-zz { 0% { transform: translate(0, 0) scale(.5); opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translate(26px, -58px) scale(1.5) rotate(14deg); opacity: 0; } }
+
+.cs-top { position: absolute; inset: 18% 0 auto; display: grid; justify-items: center; pointer-events: none; font: 400 min(38vw, 190px)/1 var(--titre); color: var(--p); -webkit-text-stroke: 10px var(--d); paint-order: stroke fill; }
+.cs-top b { font-weight: 400; animation: pp-tampon .4s cubic-bezier(.2, 1.5, .4, 1); }
+.cs-top .mot { font-size: min(17vw, 110px); }
+
+.cs-bas { position: absolute; z-index: 5; inset: auto 0 0; padding: 0 12px max(16px, env(safe-area-inset-bottom)); display: grid; gap: 14px; justify-items: center; pointer-events: none; }
+.cs-dire > div { background: var(--p); box-shadow: 0 0 0 3px var(--d); padding: 10px 18px 12px; text-align: center; max-width: 560px; animation: pp-pose .3s cubic-bezier(.2, 1.4, .4, 1); }
+.cs-dire strong { display: block; font: 400 clamp(20px, 5.8vw, 30px)/1.12 var(--titre); text-wrap: balance; overflow-wrap: anywhere; }
+.cs-dire span { display: block; margin-top: 4px; font-weight: 700; font-size: 18px; line-height: 1.3; }
+.cs-dire span b { font: 400 1.3em/1 var(--titre); }
+.cs-dire .gagne { position: relative; padding: 16px 22px 20px; box-shadow: 0 0 0 4px var(--d), 7px 7px 0 4px var(--d); }
+.cs-dire .gagne strong { font-size: clamp(28px, 8.6vw, 44px); }
+.cs-vrai.pile::before { content: 'Pile poil !'; position: absolute; top: -14px; left: -8px; padding: 5px 12px 6px; background: var(--d); color: var(--p); font: 400 17px/1.2 var(--titre); rotate: -5deg; }
+
+/* Le classement en direct : le premier est à gauche */
+.cs-file { --t: min(40px, calc((100vw - 24px) / var(--n))); position: relative; width: calc(var(--t) * var(--n)); height: var(--t); margin: 0; padding: 0; list-style: none; opacity: 0; transition: opacity .3s; }
+.cs-file.vu { opacity: 1; }
+.cs-file li { position: absolute; left: 0; top: 0; width: var(--t); aspect-ratio: 1; padding: 1px; transition: translate .35s cubic-bezier(.3, 1.2, .5, 1); }
+.cs-file li::before { content: ''; position: absolute; inset: 1px; background: var(--fond); box-shadow: inset 0 0 0 2px var(--d); }
+.cs-file img { position: relative; display: block; width: 100%; height: 100%; border: 2px solid var(--d); }
+.cs-file .moi::before { box-shadow: inset 0 0 0 2px var(--d), 0 0 0 2px var(--d); }
+.cs-file .moi::after { content: 'toi'; position: absolute; left: 50%; bottom: 100%; translate: -50% 0; font: 700 12px/1.3 'Figtree Variable', sans-serif; padding: 0 5px; background: var(--d); color: var(--p); }
+.cs-file .hors { opacity: .45; }
+.cs.sacre .cs-file { opacity: 0; }
+.cs.termine .cs-bas { visibility: hidden; }
+@media (min-width: 760px) { .cs-nom > span { font-size: 16px; } .cs-nom:is(.final, .pepin) > span { font-size: 22px; } }
+.cs .rb-sous { animation: pp-monte .35s .6s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+.cs-attente { align-self: end; font-weight: 600; animation: cs-attente .4s 3.6s backwards; }
+@keyframes cs-attente { from { opacity: 0; } }

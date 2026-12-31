@@ -360,6 +360,15 @@ export class Monster {
     }
     st += this.port - moral * 0.13 - this.appui * 0.2;
     if (this.tape && !s.legs && !s.pattes) st += Math.max(0, Math.sin(t * 10)) * 0.03 * this.tape;
+    // La foulée (course.js) : { k: intensité de 0 à 1, ph: phase, bras: il pompe des bras }
+    const f = this.foulee,
+      fk = f?.k ?? 0;
+    if (fk) {
+      st += Math.sin(f.ph * 2) * 0.07 * fk;
+      lz += 0.2 * fk;
+      lx += Math.sin(f.ph) * 0.09 * fk;
+      tw += Math.cos(f.ph) * 0.16 * fk;
+    }
     const a = this.act;
     if (a) {
       a.t += dt;
@@ -448,7 +457,9 @@ export class Monster {
           T.z = this.m.Z(0.2, Math.max(s.mouth.y - 0.2, 0.8)) + 0.24;
         }
         T.y += fl * 0.0 + (this.y > 0 ? 0.25 : 0);
-        springV(l.tip, T, p === 1 ? 3.6 : 2.2, 0.62, dt);
+        const pompe = fk > 0.3 && f.bras;
+        if (pompe) T.set(R.x + k * 0.2, R.y - L * 0.25 + Math.cos(f.ph * 2) * 0.08, R.z + 0.12 + Math.cos(f.ph) * -k * L * 0.75);
+        springV(l.tip, T, pompe ? 7 : p === 1 ? 3.6 : 2.2, 0.62, dt);
         A3.set(l.tip.x, l.tip.y, l.tip.z).sub(R);
         const d = A3.length(),
           mx = L * 1.18;
@@ -467,7 +478,12 @@ export class Monster {
           step = dance && !still ? Math.max(0, Math.sin(beat + (k > 0 ? 0 : PI))) * 0.06 * dance : 0,
           tap = k > 0 ? Math.max(0, Math.sin(t * 10)) * 0.13 * this.tape : 0;
         T.set(F.x + (this.y > 0 ? k * 0.1 : 0), F.y + this.y * 0.92 + step + tap + (this.y > 0 ? -0.06 : 0), F.z + step * 0.5);
-        springV(l.tip, T, this.y > 0 ? 6 : 9, 0.6, dt);
+        if (fk) {
+          const p = f.ph + (k > 0 ? 0 : PI) + (c.rest[0].z > 0.1 ? 0.9 : 0);
+          T.y += Math.max(0, Math.sin(p)) * 0.42 * fk;
+          T.z += Math.cos(p) * -0.5 * fk;
+        }
+        springV(l.tip, T, this.y > 0 ? 6 : fk ? 14 : 9, 0.6, dt);
         if (this.y <= 0) l.tip.y = Math.max(l.tip.y, F.y - 0.01);
         T.set(
           (R.x + l.tip.x) / 2 + k * (clamp((1 - b.st) * 0.5, -0.02, 0.22) + (c.genou?.[0] ?? 0)),
@@ -480,7 +496,7 @@ export class Monster {
         const A = c.a + Math.sin(t * 0.7 + c.a * 3) * 0.12,
           w = Math.sin(t * 0.9 + c.a * 2.3),
           r = 1.12 + w * 0.05,
-          lift = Math.max(0, Math.sin(t * 0.7 + c.a * 4)) * (0.06 + dance * 0.1);
+          lift = Math.max(0, Math.sin(t * 0.7 + c.a * 4)) * (0.06 + dance * 0.1) + Math.max(0, Math.sin((f?.ph ?? 0) + c.a * 2)) * 0.35 * fk;
         T.set(Math.sin(A) * r + b.hx * 0.5, 0.14 + lift + this.y * 0.7, Math.cos(A) * r * 0.95);
         springV(l.tip, T, 2.2, 0.65, dt);
         T.set(Math.sin(A) * (0.82 + w * 0.06), 0.2 + (this.y > 0 ? this.y * 0.8 + 0.1 : 0) - lift * 0.2, Math.cos(A) * 0.78);
@@ -644,7 +660,7 @@ export class Monster {
         e.blink += dt;
         if (e.blink > 0.2) e.blink = 0;
       }
-      const c = e.blink > 0 ? Math.sin((e.blink / 0.2) * PI) : 0,
+      const c = this.dort ? 1 : e.blink > 0 ? Math.sin((e.blink / 0.2) * PI) : 0,
         op = mix(rest[0], 1.35, w) * (1 - c) * (1 - 0.6 * this.moral),
         lo = mix(rest[1], cfg.bouche === 2 || w > 0 ? 0.3 : 0.12, w);
       e.up.rotation.set(-op + 0.06, 0, cfg.yeux === 2 ? -e.side * 0.3 : e.side * 0.06);

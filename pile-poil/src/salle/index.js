@@ -36,6 +36,10 @@ const differer = (charger) => (el, donnees, rappels) => {
 export const ouvrirPari = differer(() => import('./pari.js').then((m) => m.creerPari));
 export const ouvrirRevelation = differer(() => import('./mises.js').then((m) => m.creerMise));
 
+// À appeler quand on sait que la révélation va venir : le code et les monstres sont là quand on appuie sur le bouton.
+export const preparerRevelation = (monstres) =>
+  Promise.all([import('./mises.js'), import('./moules.js').then((m) => m.chargerMonstres(monstres.map((x) => x.type)))]).catch(() => {});
+
 let webgl;
 function aWebgl() {
   if (webgl === undefined) {

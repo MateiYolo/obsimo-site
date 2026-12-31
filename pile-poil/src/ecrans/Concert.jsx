@@ -4,7 +4,7 @@ import { Tete, Vedette, Vivant } from '../Tete.jsx';
 import { CopierLien, EnGrand, Enveloppe, Erreur, Grimpe, Icone, Lien, Partager, Rebours, Soleil } from '../commun.jsx';
 import { aRevoir, deCombien, erreur as proportion, lienEquipe, suite, urgence, vantardise, verdict } from '../jeu.js';
 import { NOM_DUREE, api, bientot, enumerer, jour, lieu, nb, ordinal, pari, pluriel, vibrer } from '../outils.js';
-import { ouvrirPari, ouvrirRevelation } from '../salle/index.js';
+import { ouvrirPari, ouvrirRevelation, preparerRevelation } from '../salle/index.js';
 
 export function Concert({ concert: c, donnees, recharger, garderPari }) {
   const [parie, setParie] = useState(!c.monPari || aRevoir(c));
@@ -104,6 +104,8 @@ function Revele({ c, donnees, recharger }) {
   const [erreur, setErreur] = useState('');
   const [show, setShow] = useState(false);
   useEffect(() => { api(`concerts/${c.id}/revelation`).then(setR, (e) => setErreur(e.message)); }, [c.id]);
+
+  useEffect(() => { if (r && !c.vu) preparerRevelation(r.joueurs.map((j) => j.monstre)); }, [r, c.vu]);
 
   // le gagnant est à l'écran : on peut fermer là, le résultat est vu. L'app se met à jour en sortant.
   const noterVu = () => { if (!c.vu) api(`concerts/${c.id}/vu`, {}).catch(() => {}); };
