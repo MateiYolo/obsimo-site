@@ -3,14 +3,14 @@ import { useEffect, useState } from 'react';
 import { jourParis } from '../../server/regles.js';
 import { EnGrand, Erreur, Grimpe, Icone, Lien, Partager, Soleil, useEnvoi } from '../commun.jsx';
 import { Tete } from '../Tete.jsx';
-import { annonce, annonces, correction, invitation, invitations } from '../jeu.js';
+import { annonce, annonces, correction, inscription, invitation, invitations } from '../jeu.js';
 import { DUREES, NOM_DUREE, aller, api, bientot, dire, enumerer, finParis, jourCourt, lieu, nb, pluriel, vibrer } from '../outils.js';
 import { encres } from '../palettes.js';
 import { Affiche } from './Accueil.jsx';
 import { Annuler } from './Fiche.jsx';
 
 export function Billetterie({ donnees }) {
-  const { concerts, equipe } = donnees;
+  const { concerts, equipe, invitation: cle } = donnees;
   const groupe = (etat) => concerts.filter((c) => c.etat === etat);
   const pret = (c) => jourParis() >= c.releve;
   const absents = (c) => equipe.filter((j) => j.inscrit && !c.parieurs.some((p) => p.id === j.id)).map((j) => j.pseudo);
@@ -30,8 +30,8 @@ export function Billetterie({ donnees }) {
       {!aRentrer.length && <p>{enAttente.length ? `Rien à faire. Prochain chiffre à rentrer ${bientot(enAttente[0].releve)} : ${enAttente[0].artiste}.` : 'Rien à faire pour l’instant.'}</p>}
       <Lien className="gros-bouton" vers="/billetterie/nouveau"><Icone nom="plus" />Ajouter un concert</Lien>
 
-      <Groupe nom="Paris ouverts" liste={ouverts} tous={ouverts.length > 1 && <Partager texte={invitations(ouverts)}>Relancer pour les {ouverts.length}</Partager>} info={(c) => <>Fin des paris {finParis(c.cloture)}. {c.parieurs.length} sur {equipe.length} ont parié{absents(c).length > 0 && `. Pas encore : ${enumerer(absents(c), 4)}`}</>}>
-        {(c) => <><Partager texte={invitation(c)}>Relancer</Partager><Lien className="bouton" vers={`/billetterie/${c.id}`}>Modifier</Lien></>}
+      <Groupe nom="Paris ouverts" liste={ouverts} tous={ouverts.length > 1 && <Partager texte={invitations(ouverts, cle)}>Relancer pour les {ouverts.length}</Partager>} info={(c) => <>Fin des paris {finParis(c.cloture)}. {c.parieurs.length} sur {equipe.length} ont parié{absents(c).length > 0 && `. Pas encore : ${enumerer(absents(c), 4)}`}</>}>
+        {(c) => <><Partager texte={invitation(c, cle)}>Relancer</Partager><Lien className="bouton" vers={`/billetterie/${c.id}`}>Modifier</Lien></>}
       </Groupe>
       <Groupe nom="En attente du résultat" liste={enAttente} info={(c) => `Chiffre à rentrer ${bientot(c.releve)}`}>
         {(c) => <><Lien className="bouton" vers={`/billetterie/${c.id}/chiffre`}>Déjà complet ?</Lien><Lien className="bouton" vers={`/billetterie/${c.id}`}>Modifier</Lien></>}
@@ -131,12 +131,12 @@ export function Chiffre({ c, recharger }) {
 }
 
 // Après chaque publication, une seule chose à faire : prévenir l'équipe. L'affiche mène au concert, les onglets au reste.
-export function Pret({ c, concerts, corrige }) {
+export function Pret({ c, concerts, donnees, corrige }) {
   const ouvert = c.etat === 'ouvert';
   const suivant = !ouvert && concerts.filter((x) => x.etat === 'ferme' && x.releve <= jourParis()).sort((a, b) => a.releve.localeCompare(b.releve))[0];
   // les chiffres publiés le même jour partent dans le même message
   const lot = corrige ? [c] : concerts.filter((x) => x.etat === 'revele' && x.releve === c.releve);
-  const message = corrige ? correction(c) : ouvert ? invitation(c) : lot.length > 1 ? annonces(lot) : annonce(c);
+  const message = corrige ? correction(c) : ouvert ? invitation(c, donnees.invitation) : lot.length > 1 ? annonces(lot) : annonce(c);
   const prevenir = ouvert ? 'Envoyer le lien à l’équipe' : lot.length > 1 ? `Prévenir pour les ${lot.length} résultats` : 'Prévenir l’équipe';
   return (
     <main className="page pret">
@@ -169,6 +169,7 @@ export function Equipe() {
   const [emails, setEmails] = useState('');
   const [codes, setCodes] = useState({});
   const [retrait, setRetrait] = useState(null);
+  const [change, setChange] = useState(false);
   const charger = () => api('equipe').then(setR);
   const action = useEnvoi(async (f) => { await f(); await charger(); });
   useEffect(() => { action.lancer(async () => {}); /* premier chargement */ }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -178,10 +179,22 @@ export function Equipe() {
     <main className="equipe">
       <Haut titre="L’équipe" sous={r && pluriel(presents.length, 'personne')} />
       <div className="page">
+        {r?.mail && (
+          <>
+            <p>Envoie ce lien à l’équipe : chacun s’inscrit avec son mail et choisit son monstre.</p>
+            <Partager className="gros-bouton" texte={inscription(r.invitation)}>Envoyer le lien d’inscription</Partager>
+            {change ? (
+              <div className="boutons">
+                <button className="bouton fort" disabled={action.envoi} onClick={() => action.lancer(async () => { await api('invitation', {}); setChange(false); dire('Le lien a changé, envoie le nouveau'); })}>Couper l’ancien lien</button>
+                <button className="bouton" onClick={() => setChange(false)}>Le garder</button>
+              </div>
+            ) : <button className="lien" onClick={() => setChange(true)}>Lien envoyé à la mauvaise personne ?</button>}
+          </>
+        )}
+        <Erreur>{action.erreur}</Erreur>
         <form className="formulaire" onSubmit={(e) => { e.preventDefault(); action.lancer(async () => { await api('equipe', { emails }); setEmails(''); dire('C’est ajouté'); }); }}>
-          <label className="champ"><span>Ajouter des gens</span><textarea rows="2" required value={emails} onChange={(e) => setEmails(e.target.value)} placeholder="Colle une ou plusieurs adresses mail" /></label>
-          <Erreur>{action.erreur}</Erreur>
-          <button className="gros-bouton" disabled={action.envoi || !emails.trim()}>Ajouter</button>
+          <label className="champ"><span>{r?.mail ? 'Ou ajouter quelqu’un par son mail' : 'Ajouter des gens'}</span><textarea rows="2" required value={emails} onChange={(e) => setEmails(e.target.value)} placeholder="Colle une ou plusieurs adresses mail" /></label>
+          <button className="bouton" disabled={action.envoi || !emails.trim()}>Ajouter</button>
         </form>
         {r && !r.mail && <p>L’envoi des codes par mail n’est pas encore branché : donne son code à chacun, il marche 24 h.</p>}
         <ul className="membres">
@@ -193,7 +206,7 @@ export function Equipe() {
                   {!r.mail && <button className="bouton" onClick={() => action.lancer(async () => { const { code } = await api(`equipe/${j.id}/code`, {}); setCodes({ ...codes, [j.id]: code }); })}>Donner un code</button>}
                   <button className="bouton" onClick={() => action.lancer(() => api(`equipe/${j.id}/admin`, { admin: !j.admin }))}>{j.admin ? 'Retirer la billetterie' : 'Confier la billetterie'}</button>
                   {retrait === j.id
-                    ? <button className="bouton fort" onClick={() => action.lancer(() => api(`equipe/${j.id}/retirer`, {}))}>Confirmer le départ</button>
+                    ? <button className="bouton fort" onClick={() => action.lancer(async () => { await api(`equipe/${j.id}/retirer`, {}); dire('C’est retiré, et le lien d’inscription a changé'); })}>Confirmer le départ</button>
                     : <button className="bouton" onClick={() => setRetrait(j.id)}>Retirer</button>}
                 </div>
                 {codes[j.id] && <p>Code à lui donner : <strong className="code">{codes[j.id]}</strong></p>}

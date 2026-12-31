@@ -80,6 +80,11 @@ export async function api(chemin, corps) {
 
 /* ---------- Navigation ---------- */
 
+// Le lien que Jeanne envoie porte un secret (?i=…) qui permet de s'inscrire. Une fois connecté, il quitte la barre
+// d'adresse, pour ne pas repartir avec un lien copié de là.
+export const INVITATION = new URLSearchParams(location.search).get('i') ?? undefined;
+export const oublierInvitation = () => { if (new URLSearchParams(location.search).has('i')) history.replaceState(null, '', location.pathname); };
+
 export const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const chemin = () => location.pathname.slice(BASE.length).replace(/\/+$/, '') || '/';
 const abonner = (f) => { addEventListener('popstate', f); return () => removeEventListener('popstate', f); };

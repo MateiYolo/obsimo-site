@@ -15,7 +15,7 @@ before(async () => {
   if (skip) return;
   sql = postgres(URL_BASE, { prepare: false, onnotice() {} });
   await sql`drop schema if exists pilepoil cascade`;
-  for (const f of ['20261228000000_pile_poil', '20261228120000_pile_poil_accessoires', '20261230150000_pile_poil_changements']) await sql.unsafe(await readFile(new URL(`../../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
+  for (const f of ['20261228000000_pile_poil', '20261228120000_pile_poil_accessoires', '20261230150000_pile_poil_changements', '20261231090000_pile_poil_invitation']) await sql.unsafe(await readFile(new URL(`../../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
   await sql`insert into pilepoil.joueurs (email, pseudo, admin, arrivee) values ('jeanne@test.fr', 'Jeanne', true, now() - interval '1 year')`;
   app = creerApp({ sql, envoyer: async (m) => { mails.push(m); } });
 });
@@ -216,6 +216,57 @@ test('équipe : une liste collée depuis un mail, l’adresse qui cloche est nom
   await sql`update pilepoil.joueurs set depart = now() - interval '6 months' where email = 'bob@test.fr'`;
   await appel(jeanne, 'equipe', { emails: 'bob@test.fr' });
   assert.ok(await arrivee() > 2020);
+});
+
+test('inscription avec le lien', { skip }, async () => {
+  const jeanne = await connecter('jeanne@test.fr');
+  const lien = async () => (await appel(jeanne, 'equipe')).invitation;
+  const demander = (email, invitation) => appel(null, 'connexion', { email, invitation });
+  const inscrit = async (email) => (await appel(jeanne, 'equipe')).joueurs.some((j) => j.email === email && !j.parti);
+  const premier = await lien();
+  assert.match(premier, /^[0-9a-f]{20}$/);
+  assert.equal((await appel(jeanne, 'accueil')).invitation, premier);
+
+  let avant = mails.length;
+  assert.equal((await demander('neuf@test.fr', 'faux')).invitation, false);
+  assert.equal((await demander('neuf@test.fr')).invitation, undefined);
+  assert.equal(mails.length, avant, 'sans le bon lien, aucun code');
+  assert.equal((await demander('Neuf@test.fr', premier)).invitation, true);
+  await demander('neuf@test.fr', premier);
+  assert.equal(mails.length, avant + 1, 'un seul mail par tranche de 20 s');
+  assert.equal(await inscrit('neuf@test.fr'), false, 'pas dans l’équipe avant le bon code');
+  const code = mails.at(-1).sujet.slice(0, 6);
+  assert.equal((await appel(null, 'code', { email: 'autre@test.fr', code })).status, 400);
+  const neuf = { cookie: (await appel(null, 'code', { email: 'neuf@test.fr', code })).cookie };
+  const arrivee = await appel(neuf, 'accueil');
+  assert.deepEqual([arrivee.moi.pseudo, arrivee.moi.admin, arrivee.invitation], [null, false, undefined]);
+  assert.equal((await appel(null, 'code', { email: 'neuf@test.fr', code })).status, 400, 'un code ne sert qu’une fois');
+  assert.equal((await appel(neuf, 'invitation', {})).status, 403);
+
+  // changer le lien coupe l'ancien, même pour un code déjà envoyé ; un joueur inscrit se connecte quand même
+  await demander('lent@test.fr', premier);
+  const lent = mails.at(-1).sujet.slice(0, 6);
+  await appel(jeanne, 'invitation', {});
+  const second = await lien();
+  assert.notEqual(second, premier);
+  assert.equal((await appel(null, 'code', { email: 'lent@test.fr', code: lent })).status, 400);
+  avant = mails.length;
+  await demander('lent@test.fr', premier);
+  assert.equal(mails.length, avant);
+  await demander('neuf@test.fr', premier);
+  assert.equal(mails.length, avant + 1);
+
+  // quelqu'un de retiré ne revient pas tout seul, et le lien qu'il connaît ne marche plus
+  await appel(jeanne, `equipe/${(await appel(jeanne, 'equipe')).joueurs.find((j) => j.email === 'neuf@test.fr').id}/retirer`, {});
+  const troisieme = await lien();
+  assert.notEqual(troisieme, second);
+  assert.equal((await demander('neuf@test.fr', troisieme)).status, 403);
+  assert.equal((await demander('neuf@test.fr', second)).status, 200, 'ne dit rien sans le bon lien');
+  assert.equal(await inscrit('neuf@test.fr'), false);
+
+  await sql`insert into pilepoil.codes (email, empreinte, expire) select 'x' || n, '', now() from generate_series(1, 60) n`;
+  assert.equal((await demander('encore@test.fr', troisieme)).status, 429);
+  await sql`delete from pilepoil.codes where joueur is null`;
 });
 
 test('prévente : pari minimum, et prévenu si elle change ; vente repoussée : les paris rouvrent au grand jour', { skip }, async () => {

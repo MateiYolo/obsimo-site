@@ -10,7 +10,7 @@ import { Fiche } from './ecrans/Fiche.jsx';
 import { Gain } from './ecrans/Gain.jsx';
 import { Atelier, Moi } from './ecrans/Moi.jsx';
 import { aFaire } from './jeu.js';
-import { DEMO, aller, api, dire, useChemin } from './outils.js';
+import { DEMO, aller, api, dire, oublierInvitation, useChemin } from './outils.js';
 import { PALETTES, encres } from './palettes.js';
 import { avancerRideau, leverRideau, rideauLeve } from './rideau.js';
 
@@ -27,6 +27,7 @@ export function App() {
   const recharger = useCallback(async () => {
     try {
       setDonnees(await api('accueil'));
+      oublierInvitation();
       setErreur('');
     } catch (e) {
       if (e.status === 401) { setDonnees(false); setErreur(''); } else setErreur(e.message);

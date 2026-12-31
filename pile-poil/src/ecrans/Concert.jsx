@@ -88,7 +88,7 @@ function Pose({ c, donnees, changer }) {
         {ouvert && attendus.length > 0 && <p>Pas encore de pari de {enumerer(attendus.map((j) => j.pseudo))}.</p>}
         <div className="actions">
           <div className="boutons">
-            {ouvert && <Partager texte={invitation(c)}>Relancer l’équipe</Partager>}
+            {ouvert && <Partager texte={invitation(c, donnees.invitation)}>Relancer l’équipe</Partager>}
             {ouvert && <button className="bouton" onClick={changer}>Changer mon pari</button>}
           </div>
         </div>
