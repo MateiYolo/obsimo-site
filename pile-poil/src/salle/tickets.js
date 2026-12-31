@@ -100,11 +100,11 @@ export class Tickets {
 
 // Confettis en papier découpé, aux encres du concert.
 export class Confettis {
-  constructor(scene, n = 170) {
+  constructor(scene, n = 170, taille = 1) {
     this.n = n;
     this.vie = [];
     this.o = new THREE.Object3D();
-    const m = (this.m = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.28, 0.17), mat('#ffffff'), n));
+    const m = (this.m = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.28 * taille, 0.17 * taille), mat('#ffffff'), n));
     m.frustumCulled = false;
     m.castShadow = false;
     const c = new THREE.Color(),

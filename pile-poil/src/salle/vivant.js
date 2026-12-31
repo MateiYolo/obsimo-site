@@ -70,7 +70,7 @@ function studio() {
   return { scene, cam };
 }
 // Montre un carré de monde de `l` sur `h` centré en (x, y).
-function viser(cam, x, y, l, h, aspect) {
+export function viser(cam, x, y, l, h, aspect) {
   const D = Math.max(h, l / aspect) / 2 / TAN;
   cam.aspect = aspect;
   cam.position.set(x, y + Math.sin(PLONGEE) * D, Math.cos(PLONGEE) * D);
@@ -80,6 +80,19 @@ function viser(cam, x, y, l, h, aspect) {
 }
 
 // ——— Portraits ———
+// Le carré qui cadre la tête d'un monstre : [hauteur du centre, côté].
+export function cadreTete(m) {
+  const gueule = m.s.mouth,
+    haut = m.top + 0.12,
+    bas = gueule.y - (gueule.big ? 0.8 : 0.42),
+    // Certaines formes ne se reconnaissent qu'en entier : elles donnent leur propre cadre.
+    [y, l] = m.s.portrait ?? [haut - Math.max(haut - bas, 1.75) / 2, Math.max(haut - bas, 1.75)],
+    // le cadre s'agrandit pour ce qui dépasse : chapeau, casque, micro (en bas)
+    sommet = m.chapeau ? Math.max(y + l / 2, haut + 0.06) : y + l / 2,
+    c = Math.max(l + sommet - (y + l / 2) + (m.mic ? 0.25 : 0), m.chapeau?.large ?? 0);
+  return [sommet - c / 2, c];
+}
+
 const album = new Map();
 let file = Promise.resolve();
 
@@ -94,15 +107,7 @@ async function photographier(monstre, palette, taille, dpr) {
     avecEncres(palette, () => {
       const { scene, cam } = studio(),
         m = new Monster(monstre, graine(monstre)),
-        gueule = m.s.mouth,
-        haut = m.top + 0.12,
-        bas = gueule.y - (gueule.big ? 0.8 : 0.42),
-        // Certaines formes ne se reconnaissent qu'en entier : elles donnent leur propre cadre.
-        [y, l] = m.s.portrait ?? [haut - Math.max(haut - bas, 1.75) / 2, Math.max(haut - bas, 1.75)],
-        // le cadre s'agrandit pour ce qui dépasse : chapeau, casque, micro (en bas)
-        sommet = m.chapeau ? Math.max(y + l / 2, haut + 0.06) : y + l / 2,
-        c = Math.max(l + sommet - (y + l / 2) + (m.mic ? 0.25 : 0), m.chapeau?.large ?? 0),
-        milieu = sommet - c / 2;
+        [milieu, c] = cadreTete(m);
       if (m.mic) m.mood = MICRO;
       m.quiet = m.watched = true;
       m.lookTo = m.look = { x: 0, y: 0 };

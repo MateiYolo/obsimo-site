@@ -1,13 +1,14 @@
 # La salle : le contrat entre la boucle de jeu et la 3D
 
 Ce dossier appartient à la salle et à la révélation. Le reste de l'app n'importe que `index.js`, qui exporte
-quatre fonctions sans framework.
+cinq fonctions sans framework.
 
 Page d'essai sans serveur ni compte : `npm run dev`, puis `/pile-poil/demo/salle` (données inventées dans `demo.js`).
 
 ```js
 ouvrirPari(el, { concert, moi, valeur }, { surChange(pari), surValider(pari), surScelle() })  → { detruire() }
 ouvrirRevelation(el, { concert, vendus, complet, duree, moiId, joueurs, rumeurs, tour }, { surGagnant(), surFin() }) → { detruire() }
+preparerRevelation([monstre])  // télécharge d'avance ce qu'il faudra à la révélation
 ouvrirMonstre(el, { monstre, palette, humeur }, { surPret(), surPanne() }) → { changer({ monstre, palette, humeur }), detruire() } ou null
 portraits([monstre], { palette, taille }) → Promise de [url], ou de null
 ```
@@ -76,19 +77,25 @@ le curseur (`billet.js`). Une seule grande forme, exprès : une salle qui se rem
 illisible. On règle le chiffre au curseur (chiffres ronds, avec plus de place pour les petits), avec − et + (au billet près), en touchant le billet ou au
 clavier. Le monstre du joueur ne quitte pas la scène. À la validation, le talon se détache et part dans l'enveloppe.
 
-**La révélation** : il y en a quatre, qui tournent d'un concert à l'autre (`mises.js`), jamais deux fois la même de suite et
+**La révélation** : il y en a cinq, qui tournent d'un concert à l'autre (`mises.js`), jamais deux fois la même de suite et
 la même pour toute l'équipe. Trois sont un compte à rebours : le nombre de billets vendus, une affiche par joueur du dernier
 au premier, puis les deux meilleurs face à face. Elles diffèrent par leur finale (`finales.js`) : `projecteur` (la lumière
-hésite), `podium` (une seule marche continue de monter), `paris` (les deux chiffres d'abord, les noms après). La quatrième
-est le théâtre. Règle : on doit tout comprendre sans calculer, donc pas d'écart en billets à l'écran pendant le compte à rebours.
+hésite), `podium` (une seule marche continue de monter), `paris` (les deux chiffres d'abord, les noms après). Les deux
+autres sont le théâtre et la course. Règle : on doit tout comprendre sans calculer, donc pas d'écart en billets à l'écran pendant le compte à rebours.
 
 **Le théâtre** : la salle vue depuis la scène. Les gradins montent face à nous, le soleil porte le chiffre, et la hauteur
 est le nombre de billets. Les monstres sont réservés aux joueurs, le reste des places se remplit de tickets. Les places
 suivent l'ordre des paris sans être proportionnelles (`placer`), sinon des paris serrés seraient illisibles.
 
+**La course** : l'ordre d'arrivée est le classement. Le nombre de billets vendus n'apparaît qu'après la course, et rien avant
+ne doit le trahir (pas même qu'un concert est complet). Jusqu'à quatre des plus loin ont un pépin (`PEPINS`), les deux
+meilleurs finissent côte à côte. Tout ce qui précède l'arrivée est tiré au sort avec le numéro du concert. La question du
+début couvre le chargement. Avec les animations réduites, la course laisse la place au compte à rebours.
+
 - `index.js` : les fonctions du contrat, chargées à la demande
 - `pari.js` : l'écran de pari ; `revelation.js` : le théâtre, une partition, `scenario()`, à lire de haut en bas
 - `mises.js` : quelle révélation pour quel concert ; `rebours.js` : le compte à rebours ; `finales.js` : ses trois fins
+- `course.js` : la course, sa caméra et ses pépins ; `piste.js` : la piste, le ruban d'arrivée et la lumière qui suit
 - `billet.js` : le décor du pari ; `decor.js` : celui du théâtre ; `plateau.js` : rendu, caméra, nuit, projecteurs, boucle
 - `tickets.js` : les tickets qui remplissent la salle et les confettis ; `acteurs.js` : le monstre d'un joueur et son enveloppe
 - `monstres.js`, `anatomie.js`, `pate.js` : les monstres, leur squelette mou et leur peau

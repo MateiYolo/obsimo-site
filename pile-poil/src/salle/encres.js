@@ -10,6 +10,7 @@ export const U = {
   uNoir: { value: new THREE.Color() },
   uPx: { value: 2 }, // pixels d'écran par point CSS
   uDot: { value: 1.6 }, // finesse de la trame
+  uGrain: { value: 1 }, // les manques de l'encre ; 0 quand la caméra voyage, sinon on dirait de la poussière
   uNuit: { value: 0 }, // 0 plein jour, 1 salle éteinte
   uSpots: { value: [...Array(SPOTS)].map(() => new THREE.Vector4(0, 0, 0, 0)) }, // x, y, rayon (pixels d'écran), force
 };
@@ -40,7 +41,7 @@ export function avecEncres(i, faire) {
 // Les ombres sont des points d'encre qui grossissent. La nuit est la même trame, qui avance jusqu'à tout couvrir,
 // sauf sous les projecteurs.
 const TRAME = `
-  uniform vec3 uShade,uNoir; uniform float uPx,uDot,uNuit; uniform vec4 uSpots[${SPOTS}];
+  uniform vec3 uShade,uNoir; uniform float uPx,uDot,uNuit,uGrain; uniform vec4 uSpots[${SPOTS}];
   float hsh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   vec3 imprimer(vec3 encre,float tone){
     vec2 f=gl_FragCoord.xy/uPx, q=mat2(.866,-.5,.5,.866)*f*uDot;
@@ -54,7 +55,7 @@ const TRAME = `
     float kn=smoothstep(-.09,.09,n*1.12-.06-(.5+.25*(cos(q2.x)+cos(q2.y))));
     c=mix(c,mix(c*uNoir*1.45,uNoir*dot(c,vec3(.3,.5,.2))*1.5,.5)+uNoir*.1,kn);
     // l'encre ne couvre jamais tout à fait le papier
-    c=mix(c,vec3(1.,.95,.86),step(.985,hsh(floor(f*1.6)))*.3*(1.-.75*kn)); c*=.975+.05*hsh(floor(f)+7.);
+    c=mix(c,vec3(1.,.95,.86),step(.985,hsh(floor(f*1.6)))*.3*(1.-.75*kn)*uGrain); c*=.975+.05*hsh(floor(f)+7.);
     return c; }`;
 
 const brancher = (s) => Object.assign(s.uniforms, U);
