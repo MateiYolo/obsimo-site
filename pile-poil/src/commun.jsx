@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Tete } from './Tete.jsx';
-import { adresse, aller, calme, nb, partager, useRebours, vibrer } from './outils.js';
+import { adresse, aller, calme, copier, nb, partager, useRebours, vibrer } from './outils.js';
 
 export function Lien({ vers, ...props }) {
   const suivre = (e) => {
@@ -35,6 +35,9 @@ export function Champ({ nom, aide, ...props }) {
   return <label className="champ"><span>{nom}</span><input {...props} />{aide && <small>{aide}</small>}</label>;
 }
 
+export const CopierLien = ({ lien, children = 'Copier le lien', className = 'bouton' }) => (
+  <button type="button" className={className} onClick={() => copier(lien)}><Icone nom="copier" />{children}</button>
+);
 export const Partager = ({ texte, children, className = 'bouton' }) => (
   <button type="button" className={className} onClick={() => partager(texte)}><Icone nom="envoyer" />{children}</button>
 );
@@ -130,6 +133,7 @@ const TRACES = {
   billetterie: <><path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z" /><path d="M14.5 6v12" strokeDasharray="2.2 2.2" /></>,
   retour: <path d="M20 12H5M11.5 5 4.5 12l7 7" />,
   suite: <path d="M4 12h15M12.5 5l7 7-7 7" />,
+  copier: <path d="M8 8h12.5v12.5H8zM16 8V3.5H3.5V16H8" />,
   envoyer: <path d="M12 15.5V3.5M7 8l5-5 5 5M4.5 13v7.5h15V13" />,
   de: <><path d="M4 4h16v16H4z" /><g fill="currentColor" stroke="none"><circle cx="8.5" cy="8.5" r="1.6" /><circle cx="15.5" cy="15.5" r="1.6" /><circle cx="15.5" cy="8.5" r="1.6" /><circle cx="8.5" cy="15.5" r="1.6" /></g></>,
   feu: <path d="M12 2.5c1 4.5 6 6 6 11.5a6 6 0 0 1-12 0c0-2.5 1.5-3.5 2-5.5 1.5.8 2 2 2 3.2 1.8-2 2.5-5 2-9.2Z" fill="currentColor" />,

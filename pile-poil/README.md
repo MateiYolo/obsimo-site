@@ -16,7 +16,7 @@ dans le terminal.
 
 - `src/ecrans/` : les écrans (React) ; `Billetterie.jsx` est l’espace de Jeanne, `Fiche.jsx` la création d’un concert
 - `server/app.js` : l'API, `server/index.ts` : son enveloppe Supabase
-- `src/jeu.js` : quoi faire ensuite, verdicts, messages à partager ; `src/Tete.jsx` : les monstres hors de la salle
+- `src/jeu.js` : quoi faire ensuite, verdicts, liens et textes à partager ; `src/Tete.jsx` : les monstres hors de la salle
 - `src/demo/` : le jeu entier dans le navigateur avec une équipe inventée ; `/pile-poil/demo/salle` pour la 3D seule
 - `server/vues.js` : ce que chaque joueur a le droit de voir (partagé avec la démo)
 - `server/regles.js` : points, classement, trimestres, date du relevé
@@ -38,7 +38,7 @@ dans le terminal.
   codes de connexion se prennent dans Billetterie → L'équipe.
 
 **S'inscrire** : le site est public, il faut donc un lien avec un secret (`?i=…`, table `pilepoil.invitation`). Jeanne l'envoie
-depuis Billetterie → L'équipe, et il est aussi dans ses messages « paris ouverts ». Le compte se crée quand le code reçu par
+depuis Billetterie → L'équipe, et il est aussi dans les liens de paris ouverts qu'elle copie. Le compte se crée quand le code reçu par
 mail est rentré. Retirer quelqu'un change le secret, et son adresse ne peut plus s'inscrire seule.
 
 Un pari ne sort du serveur que vers son auteur, jusqu'à ce que le résultat soit déclaré. Les scores ne sont pas stockés :

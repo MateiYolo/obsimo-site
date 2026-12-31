@@ -1,9 +1,9 @@
 // L'espace de Jeanne : rentrer le chiffre, relancer, tenir la liste de l'équipe. Créer un concert : Fiche.jsx.
 import { useEffect, useState } from 'react';
 import { jourParis } from '../../server/regles.js';
-import { EnGrand, Erreur, Grimpe, Icone, Lien, Partager, Soleil, useEnvoi } from '../commun.jsx';
+import { CopierLien, EnGrand, Erreur, Grimpe, Icone, Lien, Soleil, useEnvoi } from '../commun.jsx';
 import { Tete } from '../Tete.jsx';
-import { annonce, annonces, correction, inscription, invitation, invitations } from '../jeu.js';
+import { lienEquipe } from '../jeu.js';
 import { DUREES, NOM_DUREE, aller, api, bientot, dire, enumerer, finParis, jourCourt, lieu, nb, pluriel, vibrer } from '../outils.js';
 import { encres } from '../palettes.js';
 import { Affiche } from './Accueil.jsx';
@@ -30,14 +30,14 @@ export function Billetterie({ donnees }) {
       {!aRentrer.length && <p>{enAttente.length ? `Rien à faire. Prochain chiffre à rentrer ${bientot(enAttente[0].releve)} : ${enAttente[0].artiste}.` : 'Rien à faire pour l’instant.'}</p>}
       <Lien className="gros-bouton" vers="/billetterie/nouveau"><Icone nom="plus" />Ajouter un concert</Lien>
 
-      <Groupe nom="Paris ouverts" liste={ouverts} tous={ouverts.length > 1 && <Partager texte={invitations(ouverts, cle)}>Relancer pour les {ouverts.length}</Partager>} info={(c) => <>Fin des paris {finParis(c.cloture)}. {c.parieurs.length} sur {equipe.length} ont parié{absents(c).length > 0 && `. Pas encore : ${enumerer(absents(c), 4)}`}</>}>
-        {(c) => <><Partager texte={invitation(c, cle)}>Relancer</Partager><Lien className="bouton" vers={`/billetterie/${c.id}`}>Modifier</Lien></>}
+      <Groupe nom="Paris ouverts" liste={ouverts} tous={ouverts.length > 1 && <CopierLien lien={lienEquipe('/', cle)}>Copier le lien des {ouverts.length} paris</CopierLien>} info={(c) => <>Fin des paris {finParis(c.cloture)}. {c.parieurs.length} sur {equipe.length} ont parié{absents(c).length > 0 && `. Pas encore : ${enumerer(absents(c), 4)}`}</>}>
+        {(c) => <><CopierLien lien={lienEquipe(`/concert/${c.id}`, cle)} /><Lien className="bouton" vers={`/billetterie/${c.id}`}>Modifier</Lien></>}
       </Groupe>
       <Groupe nom="En attente du résultat" liste={enAttente} info={(c) => `Chiffre à rentrer ${bientot(c.releve)}`}>
         {(c) => <><Lien className="bouton" vers={`/billetterie/${c.id}/chiffre`}>Déjà complet ?</Lien><Lien className="bouton" vers={`/billetterie/${c.id}`}>Modifier</Lien></>}
       </Groupe>
       <Groupe nom="Terminés" replie liste={finis} info={(c) => `Résultat du ${jourCourt(c.releve)}`}>
-        {(c) => <><Partager texte={annonce(c)}>Annoncer</Partager><Lien className="bouton" vers={`/billetterie/nouveau/${c.id}`}>Dupliquer</Lien><Lien className="bouton" vers={`/billetterie/${c.id}/chiffre`}>Corriger</Lien></>}
+        {(c) => <><CopierLien lien={lienEquipe(`/concert/${c.id}`)} /><Lien className="bouton" vers={`/billetterie/nouveau/${c.id}`}>Dupliquer</Lien><Lien className="bouton" vers={`/billetterie/${c.id}/chiffre`}>Corriger</Lien></>}
       </Groupe>
 
       <Lien className="vers-equipe" vers="/billetterie/equipe">
@@ -134,17 +134,16 @@ export function Chiffre({ c, recharger }) {
 export function Pret({ c, concerts, donnees, corrige }) {
   const ouvert = c.etat === 'ouvert';
   const suivant = !ouvert && concerts.filter((x) => x.etat === 'ferme' && x.releve <= jourParis()).sort((a, b) => a.releve.localeCompare(b.releve))[0];
-  // les chiffres publiés le même jour partent dans le même message
-  const lot = corrige ? [c] : concerts.filter((x) => x.etat === 'revele' && x.releve === c.releve);
-  const message = corrige ? correction(c) : ouvert ? invitation(c, donnees.invitation) : lot.length > 1 ? annonces(lot) : annonce(c);
-  const prevenir = ouvert ? 'Envoyer le lien à l’équipe' : lot.length > 1 ? `Prévenir pour les ${lot.length} résultats` : 'Prévenir l’équipe';
+  // les chiffres publiés le même jour partent avec le même lien
+  const lot = corrige || ouvert ? [c] : concerts.filter((x) => x.etat === 'revele' && x.releve === c.releve);
+  const lien = lienEquipe(lot.length > 1 ? '/' : `/concert/${c.id}`, ouvert ? donnees.invitation : undefined);
   return (
     <main className="page pret">
       <h1>{ouvert ? 'Les paris sont ouverts' : corrige ? 'Le chiffre est corrigé' : 'Le résultat est publié'}</h1>
       <Lien className="lien-affiche" vers={`/concert/${c.id}`}><Affiche c={{ ...c, vu: false, monPari: null }} /></Lien>
       {ouvert && <p>L’équipe peut parier jusqu’au <strong>{finParis(c.cloture)}</strong>.</p>}
       {suivant && <Lien className="gros-bouton" vers={`/billetterie/${suivant.id}/chiffre`}>Chiffre suivant : {suivant.artiste}<Icone nom="suite" /></Lien>}
-      <Partager className={suivant ? 'bouton' : 'gros-bouton'} texte={message}>{prevenir}</Partager>
+      <CopierLien className={suivant ? 'bouton' : 'gros-bouton'} lien={lien}>{lot.length > 1 ? `Copier le lien des ${lot.length} résultats` : 'Copier le lien pour l’équipe'}</CopierLien>
       {ouvert && (
         <section>
           <h2>Un autre concert à ajouter ?</h2>
@@ -182,10 +181,10 @@ export function Equipe() {
         {r?.mail && (
           <>
             <p>Envoie ce lien à l’équipe : chacun s’inscrit avec son mail et choisit son monstre.</p>
-            <Partager className="gros-bouton" texte={inscription(r.invitation)}>Envoyer le lien d’inscription</Partager>
+            <CopierLien className="gros-bouton" lien={lienEquipe('/', r.invitation)}>Copier le lien d’inscription</CopierLien>
             {change ? (
               <div className="boutons">
-                <button className="bouton fort" disabled={action.envoi} onClick={() => action.lancer(async () => { await api('invitation', {}); setChange(false); dire('Le lien a changé, envoie le nouveau'); })}>Couper l’ancien lien</button>
+                <button className="bouton fort" disabled={action.envoi} onClick={() => action.lancer(async () => { await api('invitation', {}); setChange(false); dire('Le lien a changé, copie le nouveau'); })}>Couper l’ancien lien</button>
                 <button className="bouton" onClick={() => setChange(false)}>Le garder</button>
               </div>
             ) : <button className="lien" onClick={() => setChange(true)}>Lien envoyé à la mauvaise personne ?</button>}

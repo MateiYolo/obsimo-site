@@ -110,6 +110,15 @@ export function aller(vers, { remplacer } = {}) {
 
 export const vibrer = (motif = 8) => navigator.vibrate?.(motif);
 export const dire = (texte) => dispatchEvent(new CustomEvent('pp-dire', { detail: texte }));
+export async function copier(lien) {
+  vibrer();
+  try {
+    await navigator.clipboard.writeText(lien);
+    dire('Lien copié');
+  } catch {
+    dire(lien); // copie refusée par le navigateur : au moins le montrer
+  }
+}
 export async function partager(texte) {
   vibrer();
   if (navigator.share && matchMedia('(pointer: coarse)').matches) return navigator.share({ text: texte }).catch(() => {});
