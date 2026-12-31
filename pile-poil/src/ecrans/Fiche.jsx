@@ -127,7 +127,10 @@ export function Fiche({ c, modele, concerts, recharger }) {
     vente: () => (
       <>
         {question('En vente quel jour ?')}
-        <p className="fin-paris" role="status">{cloture && (c || cloture > new Date()) ? <span key={+cloture}>Fin des paris : <strong>{finParis(cloture)}</strong></span> : 'L’équipe peut parier jusqu’à la veille au soir.'}</p>
+        <div className="fin-paris" role="status">
+          <p key={+cloture}>En vente : <strong>{vente ? jour(vente) : 'choisis un jour'}</strong><br />Fin des paris : <strong>{vente ? finParis(cloture) : 'la veille à 23\u00a0h\u00a059'}</strong></p>
+          <small>Les paris s’arrêtent juste avant la mise en vente, pour que personne ne parie en ayant vu les ventes.</small>
+        </div>
         <Calendrier valeur={vente} min={c ? '' : plusJours(jourParis(), 1)} choisir={(d) => { vibrer(); if (d !== vente) poser({ vente: d, heure: MINUIT }); if (releveLibre && !(credible(f.releve) > d)) setReleveLibre(false); }} />
         {suite}
       </>
@@ -150,7 +153,7 @@ export function Fiche({ c, modele, concerts, recharger }) {
           <Ligne nom="Jauge" valeur={f.jauge && pluriel(Number(f.jauge), 'place')} ouvrir={() => pas.corriger('places')} />
           <div className="frise">
             {!c && <div className="ligne"><span><small>Début des paris</small><strong>Dès que tu ouvres les paris</strong></span></div>}
-            {cloture && <div className="ligne"><span><small>Fin des paris</small><strong>{finParis(cloture)}</strong></span></div>}
+            {cloture && <div className="ligne"><span><small>Fin des paris, juste avant la vente</small><strong>{finParis(cloture)}</strong></span></div>}
             <Ligne nom="Mise en vente" valeur={vente && jour(vente)} ouvrir={() => pas.corriger('vente')} />
             <Ligne nom="Tu rentres le nombre de billets vendus" valeur={releve && jour(releve)} ouvrir={() => pas.corriger('releve')} />
           </div>
